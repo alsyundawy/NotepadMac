@@ -33,8 +33,8 @@ Prebuilt signed Universal binaries are available via [GitHub Releases](https://g
 
 | Package                                | Architecture                 | Size     | SHA-256                                                            |
 | :------------------------------------- | :--------------------------- | :------- | :----------------------------------------------------------------- |
-| `NotepadMac-1.1.0-macOS-Universal.dmg` | Universal (`x86_64`/`arm64`) | `7.9 MB` | `1b8a94af6cd383c43b3efdf76c71eacb28b42bc75c3734f5fb6271cdcf34fd58` |
-| `NotepadMac-1.1.0-macOS-Universal.zip` | Universal (`x86_64`/`arm64`) | `7.1 MB` | `88298b4559cf78e7d6f09f31416876914563f526e7ea4742409bdc879facd3b4` |
+| `NotepadMac-1.1.0-macOS-Universal.dmg` | Universal (`x86_64`/`arm64`) | `7.9 MB` | `ddb7d23b623d513d8cbb3d4b258bfb48201e452285f90fe79ab1d7529d89a649` |
+| `NotepadMac-1.1.0-macOS-Universal.zip` | Universal (`x86_64`/`arm64`) | `7.1 MB` | `26fda1ab9d2d4fc6239f635a94d27b74e3d34678f7e6039b78add6fce6ae5f56` |
 
 See the complete walkthrough and keyboard shortcut table in [GUIDE.md](GUIDE.md).
 

@@ -253,7 +253,7 @@ public enum DeveloperTools {
             output = regexSpaces.stringByReplacingMatches(in: output, options: [], range: range, withTemplate: "><")
         }
 
-        if let regexMultiSpace = try? NSRegularExpression(pattern: "[\\t\\n\\r]+", options: []) {
+        if let regexMultiSpace = try? NSRegularExpression(pattern: "\\s+", options: []) {
             let range = NSRange(output.startIndex..<output.endIndex, in: output)
             output = regexMultiSpace.stringByReplacingMatches(in: output, options: [], range: range, withTemplate: " ")
         }
@@ -375,9 +375,16 @@ public enum DeveloperTools {
         let indentUnit = String(repeating: " ", count: max(1, indentSpaces))
         var formatted = ""
         var indentLevel = 0
+        var parenDepth = 0
 
         for char in minified {
-            if char == "{" {
+            if char == "(" {
+                parenDepth += 1
+                formatted.append(char)
+            } else if char == ")" {
+                parenDepth = max(0, parenDepth - 1)
+                formatted.append(char)
+            } else if char == "{" {
                 formatted += " {\n"
                 indentLevel += 1
                 formatted += String(repeating: indentUnit, count: indentLevel)
@@ -387,6 +394,8 @@ public enum DeveloperTools {
                 formatted += String(repeating: indentUnit, count: indentLevel) + "}\n\n"
             } else if char == ";" {
                 formatted += ";\n" + String(repeating: indentUnit, count: indentLevel)
+            } else if char == ":" && indentLevel > 0 && parenDepth == 0 {
+                formatted += ": "
             } else {
                 formatted.append(char)
             }
@@ -481,6 +490,11 @@ public enum DeveloperTools {
                 }
             } else if ch == ";" {
                 formatted += ";\n" + String(repeating: indentUnit, count: indentLevel)
+            } else if ch == "," {
+                formatted += ", "
+                while i + 1 < chars.count && chars[i + 1] == " " {
+                    i += 1
+                }
             } else {
                 formatted.append(ch)
             }

@@ -188,6 +188,19 @@ assert(jwtOut.error == nil && (jwtOut.info?.payloadJson.contains("123?a>b") ?? f
 assert(DeveloperTools.formatJson("{\"a\":1}", indentSpaces: -4).error == nil, "Negative JSON indent failed")
 assert(DeveloperTools.formatXml("<root><item/></root>").error == nil, "XML format failed")
 
+let minHtml = DeveloperTools.minifyHtml("<div>\n  <!-- comment -->\n  <p>Hello   World</p>\n</div>").result
+assert(!minHtml.contains("<!-- comment -->") && minHtml.contains("<p>Hello World</p>"), "HTML minify failed: \(minHtml)")
+assert(DeveloperTools.formatHtml(minHtml).result.contains("<p>"), "HTML format failed")
+
+let minCss = DeveloperTools.minifyCss("body {\n  color: red;\n  margin: 0px;\n}").result
+assert(minCss == "body{color:red;margin:0px}", "CSS minify failed")
+let fmtCss = DeveloperTools.formatCss(minCss).result
+assert(fmtCss.contains("body {") && fmtCss.contains("color: red;"), "CSS format failed: \(fmtCss)")
+
+let minJs = DeveloperTools.minifyJs("function add(a, b) {\n  // add\n  return a + b;\n}").result
+assert(!minJs.contains("// add") && minJs.contains("return a+b;"), "JS minify failed")
+assert(DeveloperTools.formatJs(minJs).result.contains("function add(a, b)"), "JS format failed")
+
 let smokeDir = FileManager.default.temporaryDirectory.appendingPathComponent("npmac-\(UUID().uuidString)", isDirectory: true)
 try FileManager.default.createDirectory(at: smokeDir, withIntermediateDirectories: true)
 defer { try? FileManager.default.removeItem(at: smokeDir) }

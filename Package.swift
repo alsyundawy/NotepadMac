@@ -45,6 +45,10 @@ let package = Package(
         .library(
             name: "CUchardet",
             targets: ["CUchardet"]
+        ),
+        .library(
+            name: "CPCRE2",
+            targets: ["CPCRE2"]
         )
     ],
     dependencies: [],
@@ -104,12 +108,32 @@ let package = Package(
                 .define("BUILDING_UCHARDET")
             ]
         ),
+        .target(
+            name: "CPCRE2",
+            path: "Sources/CPCRE2",
+            exclude: [
+                "LICENCE.md",
+                "src/pcre2_ucptables.c"
+            ],
+            sources: [
+                "src"
+            ],
+            publicHeadersPath: "include",
+            cSettings: [
+                .headerSearchPath("src"),
+                .define("HAVE_CONFIG_H"),
+                .define("SUPPORT_UNICODE"),
+                .define("PCRE2_CODE_UNIT_WIDTH", to: "8"),
+                .define("PCRE2_STATIC")
+            ]
+        ),
         .executableTarget(
             name: "NotepadMac",
             dependencies: [
                 "ScintillaCocoa",
                 "CLua",
-                "CUchardet"
+                "CUchardet",
+                "CPCRE2"
             ],
             path: "Sources/NotepadMac"
         ),
@@ -119,7 +143,8 @@ let package = Package(
                 "NotepadMac",
                 "ScintillaCocoa",
                 "CLua",
-                "CUchardet"
+                "CUchardet",
+                "CPCRE2"
             ],
             path: "Tests/NotepadMacTests"
         )

@@ -163,6 +163,31 @@ extension ScintillaEditorCoordinator {
         }
     }
 
+    func highlightRegexOccurrences(pattern: String, matchCase: Bool, wholeWord: Bool) {
+        guard let view = scintillaView else { return }
+        clearHighlights()
+        guard !pattern.isEmpty else { return }
+        let docLen = view.message(UInt32(2183))
+        guard docLen > 0, docLen <= 500_000, let fullText = view.string() else { return }
+
+        guard let matches = try? PCRE2RegexEngine.findAll(
+            pattern: pattern,
+            in: fullText,
+            matchCase: matchCase,
+            wholeWord: wholeWord,
+            maxMatches: 2000
+        ) else {
+            return
+        }
+
+        view.message(UInt32(2500), wParam: 8) // SCI_SETINDICATORCURRENT
+        for match in matches {
+            let start = match.utf8Range.lowerBound
+            let len = max(1, match.utf8Range.count)
+            view.message(UInt32(2504), wParam: UInt(start), lParam: len) // SCI_INDICATORFILLRANGE
+        }
+    }
+
     // MARK: - Find Execution
 
     struct SearchMatchOptions {
@@ -220,37 +245,70 @@ extension ScintillaEditorCoordinator {
         query: String,
         options: SearchMatchOptions
     ) {
-        var flags: UInt = 0x00200000 // SCFIND_REGEXP
-        if options.matchCase { flags |= 0x4 } // SCFIND_MATCHCASE
-        if options.wholeWord { flags |= 0x2 } // SCFIND_WHOLEWORD
-
-        _ = view.message(UInt32(2366)) // SCI_SEARCHANCHOR
-        let msg = options.backwards ? UInt32(2368) : UInt32(2367) // SCI_SEARCHPREV : SCI_SEARCHNEXT
-        var res = query.withCString { cStr in
-            view.message(msg, wParam: flags, lParam: Int(bitPattern: cStr))
-        }
-
-        if res < 0 && options.wrap {
-            let docLen = view.message(UInt32(2183))
-            if options.backwards {
-                _ = view.message(UInt32(2142), wParam: UInt(docLen)) // SCI_SETSELECTIONSTART
-                _ = view.message(UInt32(2144), wParam: UInt(docLen)) // SCI_SETSELECTIONEND
-            } else {
-                _ = view.message(UInt32(2142), wParam: 0)
-                _ = view.message(UInt32(2144), wParam: 0)
-            }
-            _ = view.message(UInt32(2366)) // SCI_SEARCHANCHOR
-            res = query.withCString { cStr in
-                view.message(msg, wParam: flags, lParam: Int(bitPattern: cStr))
-            }
-        }
-
-        if res >= 0 {
-            _ = view.message(UInt32(2169)) // SCI_SCROLLCARET
-            notifySearchFound(view: view)
-            highlightOccurrences(of: query, matchCase: options.matchCase)
-        } else {
+        guard let fullText = view.string(), !fullText.isEmpty else {
             notifySearchStatus(loc("no_matches_found"))
+            return
+        }
+
+        let selStart = max(0, view.message(UInt32(2143))) // SCI_GETSELECTIONSTART
+        let selEnd = max(0, view.message(UInt32(2145))) // SCI_GETSELECTIONEND
+
+        do {
+            var matched: RegexMatchResult?
+            if options.backwards {
+                matched = try PCRE2RegexEngine.findPrevious(
+                    pattern: query,
+                    in: fullText,
+                    matchCase: options.matchCase,
+                    wholeWord: options.wholeWord,
+                    beforeByteOffset: selStart
+                )
+                if matched == nil && options.wrap {
+                    matched = try PCRE2RegexEngine.findPrevious(
+                        pattern: query,
+                        in: fullText,
+                        matchCase: options.matchCase,
+                        wholeWord: options.wholeWord,
+                        beforeByteOffset: fullText.utf8.count
+                    )
+                }
+            } else {
+                matched = try PCRE2RegexEngine.findFirst(
+                    pattern: query,
+                    in: fullText,
+                    matchCase: options.matchCase,
+                    wholeWord: options.wholeWord,
+                    startByteOffset: selEnd
+                )
+                if matched == nil && options.wrap {
+                    matched = try PCRE2RegexEngine.findFirst(
+                        pattern: query,
+                        in: fullText,
+                        matchCase: options.matchCase,
+                        wholeWord: options.wholeWord,
+                        startByteOffset: 0
+                    )
+                }
+            }
+
+            if let match = matched {
+                _ = view.message(
+                    UInt32(2160), // SCI_SETSEL
+                    wParam: UInt(match.utf8Range.lowerBound),
+                    lParam: match.utf8Range.upperBound
+                )
+                _ = view.message(UInt32(2169)) // SCI_SCROLLCARET
+                notifySearchFound(view: view)
+                highlightRegexOccurrences(
+                    pattern: query,
+                    matchCase: options.matchCase,
+                    wholeWord: options.wholeWord
+                )
+            } else {
+                notifySearchStatus(loc("no_matches_found"))
+            }
+        } catch {
+            notifySearchStatus(error.localizedDescription)
         }
     }
 
@@ -277,6 +335,7 @@ extension ScintillaEditorCoordinator {
         let selStart = view.message(UInt32(2143)) // SCI_GETSELECTIONSTART
         let selEnd = view.message(UInt32(2145)) // SCI_GETSELECTIONEND
         var selectionMatches = false
+        var effectiveReplacement = replace
 
         if selEnd > selStart, let fullText = view.string() {
             let utf8 = fullText.utf8
@@ -292,12 +351,18 @@ extension ScintillaEditorCoordinator {
             ) ?? utf8.endIndex
             if let selected = String(utf8[startIdx..<endIdx]) {
                 if isRegex {
-                    var options: NSRegularExpression.Options = []
-                    if !matchCase { options.insert(.caseInsensitive) }
-                    let pattern = wholeWord ? "^\\b(?:\(query))\\b$" : "^\(query)$"
-                    if let rx = try? NSRegularExpression(pattern: pattern, options: options) {
-                        let range = NSRange(selected.startIndex..<selected.endIndex, in: selected)
-                        selectionMatches = rx.numberOfMatches(in: selected, options: [], range: range) > 0
+                    let anchored = wholeWord ? "\\A\\b(?:\(query))\\b\\z" : "\\A(?:\(query))\\z"
+                    if let rxMatch = try? PCRE2RegexEngine.findFirst(
+                        pattern: anchored,
+                        in: selected,
+                        matchCase: matchCase
+                    ) {
+                        selectionMatches = true
+                        effectiveReplacement = PCRE2RegexEngine.expandReplacement(
+                            template: replace,
+                            in: selected,
+                            match: rxMatch
+                        )
                     }
                 } else if matchCase {
                     selectionMatches = (selected == query)
@@ -309,7 +374,7 @@ extension ScintillaEditorCoordinator {
 
         if selectionMatches {
             // Replace selection atomically
-            replace.withCString { cRepl in
+            effectiveReplacement.withCString { cRepl in
                 _ = view.message(UInt32(2170), wParam: 0, lParam: Int(bitPattern: cRepl))
             }
             notifySearchStatus("Replaced 1 match")
@@ -340,29 +405,25 @@ extension ScintillaEditorCoordinator {
 
         if isRegex {
             guard let fullText = view.string() else { return }
-            let pattern = wholeWord ? "\\b(?:\(query))\\b" : query
-            var options: NSRegularExpression.Options = []
-            if !matchCase { options.insert(.caseInsensitive) }
-
-            guard let regex = try? NSRegularExpression(pattern: pattern, options: options) else {
-                notifySearchStatus("Invalid regex pattern")
-                return
-            }
-            let fullRange = NSRange(fullText.startIndex..<fullText.endIndex, in: fullText)
-            let count = regex.numberOfMatches(in: fullText, options: [], range: fullRange)
-            if count > 0 {
-                let replaced = regex.stringByReplacingMatches(
+            do {
+                let replacement = try PCRE2RegexEngine.replaceAll(
+                    pattern: query,
+                    template: replace,
                     in: fullText,
-                    options: [],
-                    range: fullRange,
-                    withTemplate: replace
+                    matchCase: matchCase,
+                    wholeWord: wholeWord
                 )
-                view.message(UInt32(2078)) // SCI_BEGINUNDOACTION
-                view.setString(replaced)
-                view.message(UInt32(2079)) // SCI_ENDUNDOACTION
-                notifySearchStatus("Replaced \(count) occurrence(s)")
-            } else {
-                notifySearchStatus("No match to replace")
+                if replacement.count > 0 {
+                    view.message(UInt32(2078)) // SCI_BEGINUNDOACTION
+                    view.setString(replacement.result)
+                    view.message(UInt32(2079)) // SCI_ENDUNDOACTION
+                    notifySearchStatus("Replaced \(replacement.count) occurrence(s)")
+                } else {
+                    notifySearchStatus("No match to replace")
+                }
+            } catch {
+                notifySearchStatus(error.localizedDescription)
+                return
             }
         } else {
             let count = view.findAndReplaceText(
@@ -397,18 +458,32 @@ extension ScintillaEditorCoordinator {
             ?? parent.documentManager?.isRegex ?? false
 
         let fullText = view.string() ?? ""
+        if isRegex {
+            do {
+                let matches = try PCRE2RegexEngine.findAll(
+                    pattern: query,
+                    in: fullText,
+                    matchCase: matchCase,
+                    wholeWord: wholeWord
+                )
+                highlightRegexOccurrences(pattern: query, matchCase: matchCase, wholeWord: wholeWord)
+                notifySearchStatus("Count: \(matches.count) occurrence(s) found")
+            } catch {
+                notifySearchStatus(error.localizedDescription)
+            }
+            return
+        }
+
         let count = countMatches(
             in: fullText,
             query: query,
             matchCase: matchCase,
             wholeWord: wholeWord,
-            isRegex: isRegex
+            isRegex: false
         )
 
         // Highlight counted matches visually for the user
-        if !isRegex {
-            highlightOccurrences(of: query, matchCase: matchCase)
-        }
+        highlightOccurrences(of: query, matchCase: matchCase)
 
         notifySearchStatus("Count: \(count) occurrence(s) found")
     }
@@ -421,13 +496,16 @@ extension ScintillaEditorCoordinator {
         isRegex: Bool
     ) -> Int {
         guard !text.isEmpty, !query.isEmpty else { return 0 }
-        let pattern: String
         if isRegex {
-            pattern = wholeWord ? "\\b(?:\(query))\\b" : query
-        } else {
-            let escaped = NSRegularExpression.escapedPattern(for: query)
-            pattern = wholeWord ? "\\b\(escaped)\\b" : escaped
+            return (try? PCRE2RegexEngine.findAll(
+                pattern: query,
+                in: text,
+                matchCase: matchCase,
+                wholeWord: wholeWord
+            ).count) ?? 0
         }
+        let escaped = NSRegularExpression.escapedPattern(for: query)
+        let pattern = wholeWord ? "\\b\(escaped)\\b" : escaped
 
         var options: NSRegularExpression.Options = []
         if !matchCase {
@@ -472,53 +550,65 @@ extension ScintillaEditorCoordinator {
 
         var totalMatches = 0
         var bookmarkedLines = Set<Int>()
+        view.message(UInt32(2500), wParam: 8) // SCI_SETINDICATORCURRENT (Indicator 8)
+        let recordMark = { (startByte: Int, lenByte: Int) in
+            totalMatches += 1
+            view.message(UInt32(2504), wParam: UInt(startByte), lParam: max(1, lenByte))
+            if bookmarkLine {
+                let line = view.message(UInt32(2166), wParam: UInt(startByte))
+                if bookmarkedLines.insert(line).inserted {
+                    view.message(UInt32(2043), wParam: UInt(line), lParam: 20)
+                }
+            }
+        }
 
-        let pattern: String
         if isRegex {
-            pattern = wholeWord ? "\\b(?:\(query))\\b" : query
+            let matches: [RegexMatchResult]
+            do {
+                matches = try PCRE2RegexEngine.findAll(
+                    pattern: query,
+                    in: fullText,
+                    matchCase: matchCase,
+                    wholeWord: wholeWord
+                )
+            } catch {
+                notifySearchStatus(error.localizedDescription)
+                return
+            }
+
+            for match in matches {
+                recordMark(match.utf8Range.lowerBound, match.utf8Range.count)
+            }
         } else {
             let escaped = NSRegularExpression.escapedPattern(for: query)
-            pattern = wholeWord ? "\\b\(escaped)\\b" : escaped
-        }
+            let pattern = wholeWord ? "\\b\(escaped)\\b" : escaped
+            var regexOptions: NSRegularExpression.Options = []
+            if !matchCase { regexOptions.insert(.caseInsensitive) }
 
-        var regexOptions: NSRegularExpression.Options = []
-        if !matchCase { regexOptions.insert(.caseInsensitive) }
-
-        guard let regex = try? NSRegularExpression(pattern: pattern, options: regexOptions) else {
-            notifySearchStatus("Invalid search query or pattern")
-            return
-        }
-
-        view.message(UInt32(2500), wParam: 8) // SCI_SETINDICATORCURRENT (Indicator 8)
-
-        let nsRange = NSRange(fullText.startIndex..<fullText.endIndex, in: fullText)
-        var lastStringIndex = fullText.startIndex
-        var runningUtf8ByteOffset = 0
-
-        regex.enumerateMatches(in: fullText, options: [], range: nsRange) { match, _, _ in
-            guard let matchRange = match?.range,
-                  let stringRange = Range(matchRange, in: fullText) else { return }
-
-            totalMatches += 1
-
-            let startByte: Int
-            if stringRange.lowerBound >= lastStringIndex {
-                runningUtf8ByteOffset += fullText[lastStringIndex..<stringRange.lowerBound].utf8.count
-                startByte = runningUtf8ByteOffset
-            } else {
-                startByte = fullText[..<stringRange.lowerBound].utf8.count
+            guard let regex = try? NSRegularExpression(pattern: pattern, options: regexOptions) else {
+                notifySearchStatus("Invalid search query or pattern")
+                return
             }
-            let lenByte = fullText[stringRange].utf8.count
-            lastStringIndex = stringRange.lowerBound
 
-            view.message(UInt32(2504), wParam: UInt(startByte), lParam: lenByte) // SCI_INDICATORFILLRANGE
+            let nsRange = NSRange(fullText.startIndex..<fullText.endIndex, in: fullText)
+            var lastStringIndex = fullText.startIndex
+            var runningUtf8ByteOffset = 0
 
-            if bookmarkLine {
-                let line = view.message(UInt32(2166), wParam: UInt(startByte)) // SCI_LINEFROMPOSITION
-                if !bookmarkedLines.contains(line) {
-                    bookmarkedLines.insert(line)
-                    view.message(UInt32(2043), wParam: UInt(line), lParam: 20) // SCI_MARKERADD
+            regex.enumerateMatches(in: fullText, options: [], range: nsRange) { match, _, _ in
+                guard let matchRange = match?.range,
+                      let stringRange = Range(matchRange, in: fullText) else { return }
+
+                let startByte: Int
+                if stringRange.lowerBound >= lastStringIndex {
+                    runningUtf8ByteOffset += fullText[lastStringIndex..<stringRange.lowerBound].utf8.count
+                    startByte = runningUtf8ByteOffset
+                } else {
+                    startByte = fullText[..<stringRange.lowerBound].utf8.count
                 }
+                let lenByte = fullText[stringRange].utf8.count
+                lastStringIndex = stringRange.lowerBound
+
+                recordMark(startByte, lenByte)
             }
         }
 

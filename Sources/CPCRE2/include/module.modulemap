@@ -1,0 +1,4 @@
+module CPCRE2 {
+    umbrella header "CPCRE2Bridge.h"
+    export *
+}

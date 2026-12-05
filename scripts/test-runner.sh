@@ -240,6 +240,21 @@ dm.openDocument(from: sjisURL)
 let openedSjis = dm.documents.first(where: { $0.fileURL == sjisURL })
 require(openedSjis?.content == sjisSample && openedSjis?.encoding == .shiftJIS, "DocumentManager Shift-JIS open failed")
 
+// 10. PCRE2RegexEngine checks (lookbehind, Unicode, capture replace, invalid syntax, ReDoS guard)
+let lb = try PCRE2RegexEngine.findFirst(pattern: "(?<=foo)bar", in: "bazbar foobar")
+require(lb?.utf8Range == 10..<13, "PCRE2 positive lookbehind failed")
+let uniText = "Intro: CAFÉ naïve"
+let uniRes = try PCRE2RegexEngine.findFirst(pattern: "café\\s+(\\p{L}+)", in: uniText, matchCase: false)
+require(uniRes != nil && uniRes!.groups.count >= 2 && uniRes!.groups[1] != nil, "PCRE2 Unicode match failed")
+let replRes = try PCRE2RegexEngine.findFirst(pattern: "(\\w+)-(\\d+)", in: "item-42")!
+require(PCRE2RegexEngine.expandReplacement(template: "$2:$1", in: "item-42", match: replRes) == "42:item", "PCRE2 capture expand failed")
+var threwInvalid = false
+do { _ = try PCRE2RegexEngine.findFirst(pattern: "(unclosed", in: "abc") } catch { threwInvalid = true }
+require(threwInvalid, "PCRE2 invalid syntax should throw")
+var threwRedos = false
+do { _ = try PCRE2RegexEngine.findFirst(pattern: "(a+)+$", in: String(repeating: "a", count: 32) + "!") } catch { threwRedos = true }
+require(threwRedos, "PCRE2 ReDoS guard failed")
+
 print("✅ All NotepadMac v\(AppMetadata.version) empirical checks PASSED!")
 print("   Languages verified in Lexilla \(AppMetadata.lexillaVersion): \(registry.languages.count)")
 print("   Scintilla Cocoa \(AppMetadata.scintillaVersion) + CLua \(AppMetadata.luaVersion) verified OK")
@@ -262,6 +277,8 @@ swiftc \
   -Xcc -I -Xcc "${REPO_ROOT}/Sources/CLua/include" \
   -Xcc -fmodule-map-file="${REPO_ROOT}/Sources/CUchardet/include/module.modulemap" \
   -Xcc -I -Xcc "${REPO_ROOT}/Sources/CUchardet/include" \
+  -Xcc -fmodule-map-file="${REPO_ROOT}/Sources/CPCRE2/include/module.modulemap" \
+  -Xcc -I -Xcc "${REPO_ROOT}/Sources/CPCRE2/include" \
   -L "${BIN_PATH}" \
   "${OBJECT_FILES[@]}" \
   "${RUNNER_SRC}" \

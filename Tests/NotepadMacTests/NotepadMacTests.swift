@@ -973,5 +973,44 @@ final class NotepadMacTests: XCTestCase {
         XCTAssertEqual(opened?.content, sjisText)
         XCTAssertEqual(opened?.encoding, .shiftJIS)
     }
+
+    // MARK: - v1.2.0 Task 2: PCRE2RegexEngine
+
+    func testPCRE2LookbehindUnicodeReplacementInvalidAndReDoSBounds() throws {
+        // 1. Positive and negative lookbehind (unsupported cleanly before PCRE2)
+        let lookMatch = try PCRE2RegexEngine.findFirst(pattern: "(?<=foo)bar", in: "bazbar foobar")
+        XCTAssertEqual(lookMatch?.utf8Range, 10..<13)
+
+        let negLookMatch = try PCRE2RegexEngine.findFirst(pattern: "(?<!foo)bar", in: "foobar bazbar")
+        XCTAssertEqual(negLookMatch?.utf8Range, 10..<13)
+
+        // 2. Case-insensitive Unicode + UTF-8 byte ranges
+        let text = "Intro: CAFÉ naïve"
+        let uniMatch = try PCRE2RegexEngine.findFirst(
+            pattern: "café\\s+(\\p{L}+)",
+            in: text,
+            matchCase: false
+        )
+        let match = try XCTUnwrap(uniMatch)
+        let utf8 = Array(text.utf8)
+        let matchedStr = String(bytes: utf8[match.utf8Range], encoding: .utf8)
+        XCTAssertEqual(matchedStr, "CAFÉ naïve")
+        let groupRange = try XCTUnwrap(match.groups[1])
+        XCTAssertEqual(String(bytes: utf8[groupRange], encoding: .utf8), "naïve")
+
+        // 3. Capture replacement
+        let replMatch = try XCTUnwrap(PCRE2RegexEngine.findFirst(pattern: "(\\w+)-(\\d+)", in: "item-42"))
+        let expanded = PCRE2RegexEngine.expandReplacement(template: "$2:$1", in: "item-42", match: replMatch)
+        XCTAssertEqual(expanded, "42:item")
+
+        // 4. Invalid pattern throws error with descriptive offset
+        XCTAssertThrowsError(try PCRE2RegexEngine.findFirst(pattern: "(unclosed", in: "abc")) { err in
+            XCTAssertFalse(err.localizedDescription.isEmpty)
+        }
+
+        // 5. ReDoS pattern hits match_limit safely without hang
+        let evilInput = String(repeating: "a", count: 32) + "!"
+        XCTAssertThrowsError(try PCRE2RegexEngine.findFirst(pattern: "(a+)+$", in: evilInput))
+    }
 }
 #endif

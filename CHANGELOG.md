@@ -58,6 +58,9 @@ NotepadMac v1.1.0 upgrades the core native C++20 editing and syntax highlighting
   - **Negative Offset & Indent Clamping**: Clamped `editorInsertText(at:)` offsets cleanly (`max(0, min(...))`), clamped `formatJson` `indentSpaces` (`1...16`), and added Base64URL normalization (`-`/`_`) to `decodeJwt`.
   - **Non-UTF-8 File Open Safety (`DocumentManager.swift`)**: Added UTF-8 -> UTF-16 BOM -> ISO-Latin-1 decoding fallback in `openDocument(from:)` to prevent silent empty-string truncation.
   - **Semantic Update Comparison (`CheckUpdateDialogView.swift`)**: Added numeric semver comparison (preventing older release tags from showing upgrade prompts), verified `https://github.com/alsyundawy/NotepadMac` prefix on release URLs, reported offline failures accurately, and removed dead `@State private var releaseNotes`.
+- **Scintilla C++ Integer Multiplication Overflow Hardening (`CodeQL #1`, `#2`)**:
+  - Updated `Sources/ScintillaCocoa/src/Editor.cxx` (`PositionUpOrDown`) to cast `skipLines`, `direction`, and `vs.lineHeight` to `Sci::Line` prior to multiplication so `lineDelta` cannot overflow signed 32-bit `int` before widening.
+  - Updated `Sources/ScintillaCocoa/src/XPM.cxx` (`XPM::Init`, `Draw`, `PixelAt`, `RGBAImage::SetPixel`) with non-positive dimension guards, `size_t` arithmetic bounded by `maxPixels` (`16 * 1024 * 1024`), and `std::min(len, widthPixels)` pixel row clamping.
 - **Dead Code & Build/CI/Linter Hygiene**:
   - Fixed `ScintillaBridge.mm` (`ScintillaSetLexer`) to pass `nullptr` to `SCI_SETILEXER` cleanly when clearing lexers.
   - Removed dead variable `activeModifiedDocIds` in `AutosaveRecoveryManager.swift` and duplicate identical branches in `ToolsDialogView.loadInitialText()`.

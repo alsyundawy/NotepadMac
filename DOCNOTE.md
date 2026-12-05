@@ -46,6 +46,7 @@
   - **CWE-22**: Blocked directory separators and relative traversal (`.`, `..`) in `DocumentManager.applyRenameDocument()`.
   - **CWE-798**: Removed hardcoded `"notepad"` fallback passphrase in password-protected HTML encryption.
   - **UTF-16 / ISO-Latin-1 Read Safety**: Added BOM & Latin-1 fallback decoding in `DocumentManager.openDocument(from:)`.
+  - **CWE-190 / CodeQL `#1` & `#2` (`ScintillaCocoa`)**: Cast `Sci::Line` and `size_t` operands prior to multiplication in `Editor.cxx` (`PositionUpOrDown`) and `XPM.cxx` (`XPM::Init`, `Draw`, `PixelAt`, `RGBAImage::SetPixel`), adding explicit pixel-count limits and row-length clamping.
 - **VoiceOver Accessibility**:
   - Added `.accessibility(addTraits: .isButton)` and icon `.accessibility(label:)` / `.accessibility(hidden: true)` annotations compatible with macOS 10.15+.
 
@@ -53,8 +54,8 @@
 
 | Artifact                                     | Architecture       | Min OS Target    | Size     | SHA-256                                                            |
 | :------------------------------------------- | :----------------- | :--------------- | :------- | :----------------------------------------------------------------- |
-| `build/NotepadMac-1.1.0-macOS-Universal.dmg` | `x86_64` + `arm64` | `10.15` / `11.0` | `7.9 MB` | `ddb7d23b623d513d8cbb3d4b258bfb48201e452285f90fe79ab1d7529d89a649` |
-| `build/NotepadMac-1.1.0-macOS-Universal.zip` | `x86_64` + `arm64` | `10.15` / `11.0` | `7.1 MB` | `26fda1ab9d2d4fc6239f635a94d27b74e3d34678f7e6039b78add6fce6ae5f56` |
+| `build/NotepadMac-1.1.0-macOS-Universal.dmg` | `x86_64` + `arm64` | `10.15` / `11.0` | `5.9 MB` | `38df4de714aa3e53b4000b11e84c07d9c3ec83fc46b69b1eb95d3606920cea27` |
+| `build/NotepadMac-1.1.0-macOS-Universal.zip` | `x86_64` + `arm64` | `10.15` / `11.0` | `5.1 MB` | `89c20cf0aa676c71e24b48aa9cf5eff0df54441481edb006d22ecfcf6189ff28` |
 
 - `otool -L` verified: zero Homebrew or third-party dynamic library dependencies (`/usr/lib/` and `/System/Library/Frameworks/` only).
 - `hdiutil verify`: `VALID` CRC32 disk image verification.

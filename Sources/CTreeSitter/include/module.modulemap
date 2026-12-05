@@ -1,0 +1,4 @@
+module CTreeSitter {
+    umbrella header "CTreeSitterBridge.h"
+    export *
+}

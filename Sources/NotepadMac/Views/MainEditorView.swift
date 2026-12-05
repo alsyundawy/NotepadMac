@@ -90,6 +90,24 @@ public struct MainEditorView: View {
     private var editorCoreSection: some View {
         if let doc = documentManager.activeDocument {
             HStack(spacing: 0) {
+                if documentManager.isSymbolOutlineVisible {
+                    SymbolOutlineSidebar(
+                        documentID: doc.id,
+                        source: doc.content,
+                        languageID: doc.language.id,
+                        theme: documentManager.activeTheme,
+                        onSelectLine: { line in
+                            documentManager.goToLine(line)
+                        },
+                        onClose: {
+                            documentManager.isSymbolOutlineVisible = false
+                        }
+                    )
+                    .frame(minWidth: 190, idealWidth: 230, maxWidth: 320)
+                    .frame(maxHeight: .infinity)
+                    Divider()
+                }
+
                 ScintillaEditorRepresentable(
                     text: Binding(
                         get: { doc.content },
@@ -297,6 +315,9 @@ private extension View {
             }
             .onReceive(NotificationCenter.default.publisher(for: .notepadToggleMarkdownPreview)) { _ in
                 manager.isMarkdownPreviewVisible.toggle()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .notepadToggleSymbolOutline)) { _ in
+                manager.isSymbolOutlineVisible.toggle()
             }
             .onReceive(NotificationCenter.default.publisher(for: .notepadQuitApp)) { _ in
                 NSApp.terminate(nil)

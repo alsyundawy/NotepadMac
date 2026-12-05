@@ -294,6 +294,41 @@ let globalExtCheck = luaExt.execute(
 require(globalExtCheck.success && globalExtCheck.output.contains("v551:4:2"), "Lua 5.5.1 + extensions check failed")
 require(!luaExt.execute(script: "local lfs = require('lfs')", delegate: nil).success, "lfs must remain unavailable in strict Lua sandbox")
 
+// 14. Tree-sitter SymbolOutlineService checks
+let outlineSvc = SymbolOutlineService.shared
+require(outlineSvc.supportsLanguage(languageID: "swift"), "SymbolOutline must support swift")
+require(outlineSvc.supportsLanguage(languageID: "cpp"), "SymbolOutline must support c/cpp")
+require(outlineSvc.supportsLanguage(languageID: "python"), "SymbolOutline must support python")
+require(outlineSvc.supportsLanguage(languageID: "javascript"), "SymbolOutline must support javascript")
+require(outlineSvc.supportsLanguage(languageID: "lua"), "SymbolOutline must support lua")
+require(outlineSvc.supportsLanguage(languageID: "json"), "SymbolOutline must support json")
+require(outlineSvc.supportsLanguage(languageID: "rust"), "SymbolOutline must support rust")
+
+let swiftSyms = outlineSvc.extractSymbols(
+    source: "// 👋\nstruct Point {\n    func distance() -> Int { return 0 }\n}\nfunc topHelper() {}\n",
+    languageID: "swift"
+)
+require(swiftSyms.map(\.name) == ["Point", "topHelper"] && swiftSyms.first?.startLine == 2, "Swift tree-sitter symbols failed")
+require(swiftSyms.first?.children.map(\.name) == ["distance"], "Swift nested method failed")
+
+let pySyms = outlineSvc.extractSymbols(source: "class Engine:\n    def run(self): pass\n", languageID: "python")
+require(pySyms.first?.name == "Engine" && pySyms.first?.children.first?.name == "run", "Python tree-sitter symbols failed")
+
+let jsSyms = outlineSvc.extractSymbols(source: "class Widget { render() {} }\nfunction initApp() {}\n", languageID: "javascript")
+require(jsSyms.map(\.name) == ["Widget", "initApp"] && jsSyms.first?.children.first?.name == "render", "JS tree-sitter symbols failed")
+
+let cSyms = outlineSvc.extractSymbols(source: "struct Node { int v; };\nint compute(int n) { return n; }\n", languageID: "cpp")
+require(cSyms.contains { $0.name == "Node" } && cSyms.contains { $0.name == "compute" }, "C tree-sitter symbols failed")
+
+let luaSyms = outlineSvc.extractSymbols(source: "local function helper(a) return a end\n", languageID: "lua")
+require(luaSyms.contains { $0.name == "helper" }, "Lua tree-sitter symbols failed")
+
+let rustSyms = outlineSvc.extractSymbols(source: "struct Config { port: u16 }\nimpl Config { fn load() {} }\nfn main() {}\n", languageID: "rust")
+require(rustSyms.contains { $0.name == "Config" } && rustSyms.contains { $0.name == "main" }, "Rust tree-sitter symbols failed")
+
+let jsonSyms = outlineSvc.extractSymbols(source: "{\"server\": {\"host\": \"localhost\"}, \"debug\": true}", languageID: "json")
+require(jsonSyms.map(\.name) == ["server", "debug"] && jsonSyms.first?.children.first?.name == "host", "JSON tree-sitter symbols failed")
+
 print("✅ All NotepadMac v\(AppMetadata.version) empirical checks PASSED!")
 print("   Languages verified in Lexilla \(AppMetadata.lexillaVersion): \(registry.languages.count)")
 print("   Scintilla Cocoa \(AppMetadata.scintillaVersion) + CLua \(AppMetadata.luaVersion) verified OK")
@@ -322,6 +357,8 @@ swiftc \
   -Xcc -I -Xcc "${REPO_ROOT}/Sources/CPCRE2/include" \
   -Xcc -fmodule-map-file="${REPO_ROOT}/Sources/CMarkdown/include/module.modulemap" \
   -Xcc -I -Xcc "${REPO_ROOT}/Sources/CMarkdown/include" \
+  -Xcc -fmodule-map-file="${REPO_ROOT}/Sources/CTreeSitter/include/module.modulemap" \
+  -Xcc -I -Xcc "${REPO_ROOT}/Sources/CTreeSitter/include" \
   -L "${BIN_PATH}" \
   "${OBJECT_FILES[@]}" \
   "${RUNNER_SRC}" \

@@ -57,6 +57,10 @@ let package = Package(
         .library(
             name: "CMarkdown",
             targets: ["CMarkdown"]
+        ),
+        .library(
+            name: "CTreeSitter",
+            targets: ["CTreeSitter"]
         )
     ],
     dependencies: [
@@ -173,6 +177,34 @@ let package = Package(
                 .headerSearchPath("include")
             ]
         ),
+        .target(
+            name: "CTreeSitter",
+            path: "Sources/CTreeSitter",
+            exclude: [
+                "licenses",
+                "src/runtime/alloc.c",
+                "src/runtime/get_changed_ranges.c",
+                "src/runtime/language.c",
+                "src/runtime/lexer.c",
+                "src/runtime/node.c",
+                "src/runtime/parser.c",
+                "src/runtime/point.c",
+                "src/runtime/query.c",
+                "src/runtime/stack.c",
+                "src/runtime/subtree.c",
+                "src/runtime/tree_cursor.c",
+                "src/runtime/tree.c",
+                "src/runtime/wasm_store.c"
+            ],
+            sources: [
+                "src"
+            ],
+            publicHeadersPath: "include",
+            cSettings: [
+                .headerSearchPath("include"),
+                .headerSearchPath("src/runtime")
+            ]
+        ),
         .executableTarget(
             name: "NotepadMac",
             dependencies: [
@@ -182,6 +214,7 @@ let package = Package(
                 "CUchardet",
                 "CPCRE2",
                 "CMarkdown",
+                "CTreeSitter",
                 .product(name: "Differ", package: "Differ")
             ],
             path: "Sources/NotepadMac"
@@ -196,6 +229,7 @@ let package = Package(
                 "CUchardet",
                 "CPCRE2",
                 "CMarkdown",
+                "CTreeSitter",
                 .product(name: "Differ", package: "Differ")
             ],
             path: "Tests/NotepadMacTests"

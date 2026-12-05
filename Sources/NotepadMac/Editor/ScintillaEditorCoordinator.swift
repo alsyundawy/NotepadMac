@@ -181,8 +181,9 @@ public final class ScintillaEditorCoordinator: NSObject, ScintillaNotificationPr
             guard let view = self?.scintillaView,
                   let line = notif.userInfo?["line"] as? Int else { return }
             let target = max(0, line - 1)
-            view.message(UInt32(2024), wParam: UInt(target))
-            view.message(UInt32(2169))
+            view.message(UInt32(2234), wParam: UInt(target)) // SCI_ENSUREVISIBLEENFORCEPOLICY
+            view.message(UInt32(2024), wParam: UInt(target)) // SCI_GOTOLINE
+            view.message(UInt32(2169)) // SCI_SCROLLCARET
         })
         observers.append(center.addObserver(
             forName: .notepadZoomIn,

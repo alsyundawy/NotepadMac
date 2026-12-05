@@ -12,6 +12,7 @@ excluded:
   - Sources/CLuaExtensions
   - Sources/CMarkdown
   - Sources/CPCRE2
+  - Sources/CTreeSitter
   - Sources/CUchardet
   - Sources/ScintillaCocoa
   - scripts

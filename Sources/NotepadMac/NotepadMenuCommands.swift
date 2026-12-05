@@ -376,6 +376,11 @@ struct ViewMenuCommands: Commands {
             }
             .keyboardShortcut("m", modifiers: [.command, .option])
 
+            Button(localization.localized("symbol_outline")) {
+                NotificationCenter.default.post(name: .notepadToggleSymbolOutline, object: nil)
+            }
+            .keyboardShortcut("o", modifiers: [.command, .option])
+
             Divider()
 
             Button {

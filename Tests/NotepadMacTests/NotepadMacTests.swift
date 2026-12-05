@@ -1120,5 +1120,65 @@ final class NotepadMacTests: XCTestCase {
         let sandboxRes = lua.execute(script: "local lfs = require('lfs')", delegate: nil)
         XCTAssertFalse(sandboxRes.success)
     }
+
+    func testTreeSitterSymbolOutlineAcrossLanguages() {
+        let service = SymbolOutlineService.shared
+        XCTAssertTrue(service.supportsLanguage(languageID: "swift"))
+        XCTAssertTrue(service.supportsLanguage(languageID: "cpp"))
+        XCTAssertTrue(service.supportsLanguage(languageID: "python"))
+        XCTAssertTrue(service.supportsLanguage(languageID: "javascript"))
+        XCTAssertTrue(service.supportsLanguage(languageID: "lua"))
+        XCTAssertTrue(service.supportsLanguage(languageID: "json"))
+        XCTAssertTrue(service.supportsLanguage(languageID: "rust"))
+        XCTAssertFalse(service.supportsLanguage(languageID: "plain_text"))
+
+        let swiftSrc = """
+        // 👋 unicode offset check
+        struct Point {
+            func distance() -> Int { return 0 }
+        }
+        func topHelper() {}
+        """
+        let swiftSyms = service.extractSymbols(source: swiftSrc, languageID: "swift")
+        XCTAssertEqual(swiftSyms.map(\.name), ["Point", "topHelper"])
+        XCTAssertEqual(swiftSyms.first?.kind, .struct)
+        XCTAssertEqual(swiftSyms.first?.startLine, 2)
+        XCTAssertEqual(swiftSyms.first?.children.map(\.name), ["distance"])
+        XCTAssertEqual(swiftSyms.last?.startLine, 5)
+
+        let pySrc = "class Engine:\n    def run(self):\n        pass\ndef boot():\n    return 1\n"
+        let pySyms = service.extractSymbols(source: pySrc, languageID: "python")
+        XCTAssertEqual(pySyms.map(\.name), ["Engine", "boot"])
+        XCTAssertEqual(pySyms.first?.children.map(\.name), ["run"])
+
+        let jsSrc = "class Widget { render() {} }\nfunction initApp() {}\n"
+        let jsSyms = service.extractSymbols(source: jsSrc, languageID: "javascript")
+        XCTAssertEqual(jsSyms.map(\.name), ["Widget", "initApp"])
+        XCTAssertEqual(jsSyms.first?.children.map(\.name), ["render"])
+
+        let cSrc = "struct Node { int v; };\nint compute(int n) { return n; }\n"
+        let cSyms = service.extractSymbols(source: cSrc, languageID: "cpp")
+        XCTAssertTrue(cSyms.contains { $0.name == "Node" && $0.startLine == 1 })
+        XCTAssertTrue(cSyms.contains { $0.name == "compute" && $0.startLine == 2 })
+
+        let luaSrc = "local function helper(a) return a end\nfunction Foo:bar() end\n"
+        let luaSyms = service.extractSymbols(source: luaSrc, languageID: "lua")
+        XCTAssertTrue(luaSyms.contains { $0.name == "helper" && $0.startLine == 1 })
+        XCTAssertTrue(luaSyms.contains { $0.name.contains("bar") && $0.startLine == 2 })
+
+        let rustSrc = "struct Config { port: u16 }\nimpl Config { fn load() {} }\nfn main() {}\n"
+        let rustSyms = service.extractSymbols(source: rustSrc, languageID: "rust")
+        XCTAssertTrue(rustSyms.contains { $0.name == "Config" && $0.kind == .struct })
+        XCTAssertTrue(rustSyms.contains { $0.name == "main" && $0.kind == .function })
+
+        let jsonSrc = "{\n  \"server\": {\n    \"host\": \"localhost\",\n    \"port\": 8080\n  },\n  \"debug\": true\n}"
+        let jsonSyms = service.extractSymbols(source: jsonSrc, languageID: "json")
+        XCTAssertEqual(jsonSyms.map(\.name), ["server", "debug"])
+        XCTAssertEqual(jsonSyms.first?.children.map(\.name), ["host", "port"])
+
+        XCTAssertTrue(service.extractSymbols(source: "", languageID: "swift").isEmpty)
+        XCTAssertTrue(service.extractSymbols(source: "struct A {}", languageID: "plain_text").isEmpty)
+        _ = service.extractSymbols(source: "func broken( { {", languageID: "swift")
+    }
 }
 #endif

@@ -283,6 +283,15 @@ public struct NotepadToolbar: View {
             ) {
                 documentManager.isMarkdownPreviewVisible.toggle()
             }
+            ToolbarButton(
+                icon: "list.bullet.indent",
+                title: loc("symbol_outline"),
+                shortcut: "⌥⌘O",
+                isEnabled: true,
+                isActive: documentManager.isSymbolOutlineVisible
+            ) {
+                documentManager.isSymbolOutlineVisible.toggle()
+            }
         }
     }
 

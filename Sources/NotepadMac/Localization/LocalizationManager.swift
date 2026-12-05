@@ -347,7 +347,11 @@ public final class LocalizationManager: ObservableObject {
             "removed_label": "removed",
             "modified_label": "modified",
             "no_differences_found": "No differences between selected documents",
-            "markdown_preview": "Markdown Preview"
+            "markdown_preview": "Markdown Preview",
+            "symbol_outline": "Symbol Outline",
+            "filter_symbols": "Filter symbols...",
+            "no_symbols_found": "No symbols found in this document",
+            "unsupported_outline_language": "Symbol outline is available for Swift, C/C++, Python, JavaScript, Lua, JSON, and Rust"
         ],
         .indonesian: [
             // App & General
@@ -614,7 +618,11 @@ public final class LocalizationManager: ObservableObject {
             "removed_label": "dihapus",
             "modified_label": "diubah",
             "no_differences_found": "Tidak ada perbedaan antar dokumen yang dipilih",
-            "markdown_preview": "Pratinjau Markdown"
+            "markdown_preview": "Pratinjau Markdown",
+            "symbol_outline": "Kerangka Simbol",
+            "filter_symbols": "Saring simbol...",
+            "no_symbols_found": "Tidak ada simbol ditemukan di dokumen ini",
+            "unsupported_outline_language": "Kerangka simbol tersedia untuk Swift, C/C++, Python, JavaScript, Lua, JSON, dan Rust"
         ]
     ]
 }

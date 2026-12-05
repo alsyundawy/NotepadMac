@@ -84,11 +84,20 @@ public final class DocumentManager: ObservableObject, EditorActionDelegate {
 
     public let luaEngine = LuaEngine()
 
+    public static var isHeadlessTesting: Bool {
+        ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+            || NSClassFromString("XCTestCase") != nil
+    }
+
     public init() {
         DocumentManager.mainInstance = self
         // Create an initial default empty document
         newDocument()
         startAutosaveTimer()
+    }
+
+    deinit {
+        recoveryManager.stop()
     }
 
     private func startAutosaveTimer() {
@@ -219,6 +228,7 @@ public final class DocumentManager: ObservableObject, EditorActionDelegate {
 
     @discardableResult
     public func promptSaveAsModal(for doc: EditorDocument, window: NSWindow? = nil) -> Bool {
+        guard !Self.isHeadlessTesting else { return false }
         let savePanel = NSSavePanel()
         savePanel.nameFieldStringValue = doc.title
         savePanel.canCreateDirectories = true
@@ -234,6 +244,7 @@ public final class DocumentManager: ObservableObject, EditorActionDelegate {
     /// Returns true if it is safe to proceed with closing, or false if the user cancelled.
     public func confirmCloseDocument(_ doc: EditorDocument, window: NSWindow? = nil) -> Bool {
         guard doc.isModified else { return true }
+        guard !Self.isHeadlessTesting else { return false }
 
         let alert = NSAlert()
         alert.alertStyle = .warning
@@ -288,11 +299,11 @@ public final class DocumentManager: ObservableObject, EditorActionDelegate {
     }
 
     @discardableResult
-    public func closeDocument(id: UUID) -> Bool {
+    public func closeDocument(id: UUID, force: Bool = false) -> Bool {
         guard let index = documents.firstIndex(where: { $0.id == id }) else { return true }
         let doc = documents[index]
 
-        if doc.isModified {
+        if !force && doc.isModified {
             activeDocumentID = doc.id
             if !confirmCloseDocument(doc) {
                 return false

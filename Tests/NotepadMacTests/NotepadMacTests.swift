@@ -221,9 +221,10 @@ final class NotepadMacTests: XCTestCase {
         activeDoc?.content = "Updated content"
         XCTAssertTrue(activeDoc?.isModified ?? false)
 
-        // Close document
+        // Close document (modified doc blocked cleanly without modal in headless tests; force closes cleanly)
         if let docID = activeDoc?.id {
-            manager.closeDocument(id: docID)
+            XCTAssertFalse(manager.closeDocument(id: docID))
+            XCTAssertTrue(manager.closeDocument(id: docID, force: true))
             XCTAssertEqual(manager.documents.count, initialDocCount)
         }
     }
@@ -450,6 +451,8 @@ final class NotepadMacTests: XCTestCase {
 
     func testLocalizationManager() {
         let manager = LocalizationManager.shared
+        let prev = manager.currentLanguage
+        defer { manager.currentLanguage = prev }
         manager.currentLanguage = .english
         XCTAssertEqual(manager.localized("ready"), "Ready")
         XCTAssertEqual(manager.localized("new_tab"), "New Tab")

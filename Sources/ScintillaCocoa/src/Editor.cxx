@@ -3389,7 +3389,10 @@ SelectionPosition Editor::PositionUpOrDown(SelectionPosition spStart, int direct
 		}
 	}
 
-	const Sci::Line newY = static_cast<Sci::Line>(pt.y) + (1 + skipLines) * direction * vs.lineHeight;
+	const Sci::Line lineDelta = (1 + static_cast<Sci::Line>(skipLines))
+		* static_cast<Sci::Line>(direction)
+		* static_cast<Sci::Line>(vs.lineHeight);
+	const Sci::Line newY = static_cast<Sci::Line>(pt.y) + lineDelta;
 	if (lastX < 0) {
 		lastX = static_cast<int>(pt.x) + xOffset;
 	}

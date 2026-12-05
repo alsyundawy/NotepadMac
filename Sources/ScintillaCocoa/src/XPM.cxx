@@ -116,7 +116,20 @@ void XPM::Init(const char *const *linesForm) {
 	width = atoi(line0);
 	line0 = NextField(line0);
 	height = atoi(line0);
-	pixels.resize(width*height);
+	if (width <= 0 || height <= 0) {
+		width = 1;
+		height = 1;
+		return;
+	}
+	const size_t widthPixels = static_cast<size_t>(width);
+	const size_t heightPixels = static_cast<size_t>(height);
+	constexpr size_t maxPixels = size_t{16} * size_t{1024} * size_t{1024};
+	if (widthPixels > maxPixels / heightPixels) {
+		width = 1;
+		height = 1;
+		return;
+	}
+	pixels.resize(widthPixels * heightPixels);
 	line0 = NextField(line0);
 	nColours = atoi(line0);
 	line0 = NextField(line0);
@@ -141,8 +154,11 @@ void XPM::Init(const char *const *linesForm) {
 	for (ptrdiff_t y=0; y<height; y++) {
 		const char *lform = linesForm[y+nColours+1];
 		const size_t len = MeasureLength(lform);
-		for (size_t x = 0; x<len; x++)
-			pixels[(y * width) + x] = lform[x];
+		const size_t rowOffset = static_cast<size_t>(y) * widthPixels;
+		const size_t rowLen = std::min(len, widthPixels);
+		for (size_t x = 0; x < rowLen; x++) {
+			pixels[rowOffset + x] = static_cast<unsigned char>(lform[x]);
+		}
 	}
 }
 
@@ -153,11 +169,13 @@ void XPM::Draw(Surface *surface, const PRectangle &rc) {
 	// Centre the pixmap
 	const int startY = static_cast<int>(rc.top + ((rc.Height() - height) / 2));
 	const int startX = static_cast<int>(rc.left + ((rc.Width() - width) / 2));
+	const size_t widthPixels = static_cast<size_t>(width);
 	for (int y=0; y<height; y++) {
 		int prevCode = 0;
 		int xStartRun = 0;
+		const size_t rowOffset = static_cast<size_t>(y) * widthPixels;
 		for (int x=0; x<width; x++) {
-			const int code = pixels[(y * width) + x];
+			const int code = pixels[rowOffset + static_cast<size_t>(x)];
 			if (code != prevCode) {
 				FillRun(surface, prevCode, startX + xStartRun, startY + y, startX + x);
 				xStartRun = x;
@@ -173,7 +191,8 @@ ColourRGBA XPM::PixelAt(int x, int y) const noexcept {
 		// Out of bounds -> transparent black
 		return {0, 0, 0, 0};
 	}
-	const int code = pixels[(y * width) + x];
+	const size_t pixelOffset = (static_cast<size_t>(y) * static_cast<size_t>(width)) + static_cast<size_t>(x);
+	const int code = pixels[pixelOffset];
 	return ColourFromCode(code);
 }
 
@@ -250,7 +269,8 @@ const unsigned char *RGBAImage::Pixels() const noexcept {
 }
 
 void RGBAImage::SetPixel(int x, int y, ColourRGBA colour) noexcept {
-	unsigned char *pixel = pixelBytes.data() + (((y * width) + x) * 4);
+	const size_t offset = ((static_cast<size_t>(y) * static_cast<size_t>(width)) + static_cast<size_t>(x)) * bytesPerPixel;
+	unsigned char *pixel = pixelBytes.data() + offset;
 	// RGBA
 	pixel[0] = colour.GetRed();
 	pixel[1] = colour.GetGreen();

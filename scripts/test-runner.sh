@@ -229,7 +229,10 @@ SWIFT_TEST_EOF
 LINK_LIST_CLEAN=$(
   tr -d '"' <"${BIN_PATH}/NotepadMac.product/Objects.LinkFileList"
 )
-mapfile -t OBJECT_FILES <<<"${LINK_LIST_CLEAN}"
+OBJECT_FILES=()
+while IFS= read -r obj_line; do
+  [[ -n ${obj_line} ]] && OBJECT_FILES+=("${obj_line}")
+done <<<"${LINK_LIST_CLEAN}"
 
 swiftc \
   -j "${SWIFT_BUILD_JOBS}" \

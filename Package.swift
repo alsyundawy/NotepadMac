@@ -41,6 +41,10 @@ let package = Package(
         .library(
             name: "CLua",
             targets: ["CLua"]
+        ),
+        .library(
+            name: "CUchardet",
+            targets: ["CUchardet"]
         )
     ],
     dependencies: [],
@@ -80,11 +84,32 @@ let package = Package(
                 .unsafeFlags(["-fobjc-arc"])
             ]
         ),
+        .target(
+            name: "CUchardet",
+            path: "Sources/CUchardet",
+            exclude: [
+                "COPYING",
+                "src/Big5Freq.tab",
+                "src/EUCKRFreq.tab",
+                "src/EUCTWFreq.tab",
+                "src/GB2312Freq.tab",
+                "src/JISFreq.tab"
+            ],
+            sources: [
+                "src"
+            ],
+            publicHeadersPath: "include",
+            cxxSettings: [
+                .headerSearchPath("src"),
+                .define("BUILDING_UCHARDET")
+            ]
+        ),
         .executableTarget(
             name: "NotepadMac",
             dependencies: [
                 "ScintillaCocoa",
-                "CLua"
+                "CLua",
+                "CUchardet"
             ],
             path: "Sources/NotepadMac"
         ),
@@ -93,7 +118,8 @@ let package = Package(
             dependencies: [
                 "NotepadMac",
                 "ScintillaCocoa",
-                "CLua"
+                "CLua",
+                "CUchardet"
             ],
             path: "Tests/NotepadMacTests"
         )

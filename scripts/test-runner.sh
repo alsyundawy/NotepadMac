@@ -221,6 +221,25 @@ assert(locMgr.localized("file_menu") == "Berkas", "Indonesian localization faile
 locMgr.currentLanguage = .english
 assert(locMgr.localized("file_menu") == "File", "English localization failed")
 
+// 9. EncodingDetector (uchardet) checks
+let utf8BomDet = EncodingDetector.detect(data: Data([0xEF, 0xBB, 0xBF]) + Data("BOM".utf8))
+require(utf8BomDet.encoding == .utf8 && utf8BomDet.hasBOM, "UTF-8 BOM detection failed")
+let utf16LeDet = EncodingDetector.detect(data: Data([0xFF, 0xFE, 0x41, 0x00]))
+require(utf16LeDet.encoding == .utf16 && utf16LeDet.hasBOM, "UTF-16LE BOM detection failed")
+let sjisSample = "日本語の文字コード自動判定テスト。NotepadMac は Shift-JIS を正しく読み込みます。"
+let sjisBytes = sjisSample.data(using: .shiftJIS)!
+let sjisDet = EncodingDetector.detect(data: sjisBytes)
+require(sjisDet.encoding == .shiftJIS && !sjisDet.hasBOM, "Shift-JIS detection failed: \(sjisDet.ianaName)")
+let cp1252Bytes = "Total: €125 — “Quoted”".data(using: .windowsCP1252)!
+require(EncodingDetector.detect(data: cp1252Bytes).encoding == .windowsCP1252, "CP1252 detection failed")
+require(EncodingDetector.detect(data: Data()).encoding == .utf8, "Empty data fallback failed")
+require(EncodingDetector.detect(data: Data([0x00, 0xFF, 0x01, 0x81, 0x00, 0xFE])).encoding == .utf8, "Binary fallback failed")
+let sjisURL = smokeDir.appendingPathComponent("sjis.txt")
+try sjisBytes.write(to: sjisURL)
+dm.openDocument(from: sjisURL)
+let openedSjis = dm.documents.first(where: { $0.fileURL == sjisURL })
+require(openedSjis?.content == sjisSample && openedSjis?.encoding == .shiftJIS, "DocumentManager Shift-JIS open failed")
+
 print("✅ All NotepadMac v\(AppMetadata.version) empirical checks PASSED!")
 print("   Languages verified in Lexilla \(AppMetadata.lexillaVersion): \(registry.languages.count)")
 print("   Scintilla Cocoa \(AppMetadata.scintillaVersion) + CLua \(AppMetadata.luaVersion) verified OK")
@@ -241,6 +260,8 @@ swiftc \
   -Xcc -I -Xcc "${REPO_ROOT}/Sources/ScintillaCocoa/include" \
   -Xcc -fmodule-map-file="${REPO_ROOT}/Sources/CLua/include/module.modulemap" \
   -Xcc -I -Xcc "${REPO_ROOT}/Sources/CLua/include" \
+  -Xcc -fmodule-map-file="${REPO_ROOT}/Sources/CUchardet/include/module.modulemap" \
+  -Xcc -I -Xcc "${REPO_ROOT}/Sources/CUchardet/include" \
   -L "${BIN_PATH}" \
   "${OBJECT_FILES[@]}" \
   "${RUNNER_SRC}" \

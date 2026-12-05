@@ -9,6 +9,7 @@ excluded:
   - .build
   - build
   - Sources/CLua
+  - Sources/CUchardet
   - Sources/ScintillaCocoa
   - scripts
 

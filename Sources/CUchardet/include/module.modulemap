@@ -1,0 +1,5 @@
+module CUchardet {
+    umbrella header "CUchardetBridge.h"
+    export *
+    link "c++"
+}

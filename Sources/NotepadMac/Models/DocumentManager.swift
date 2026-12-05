@@ -167,15 +167,12 @@ public final class DocumentManager: ObservableObject, EditorActionDelegate {
     }
 
     private static func decodeFileData(_ data: Data) -> (text: String, encoding: String.Encoding) {
+        let detected = EncodingDetector.detect(data: data)
+        if let decodedText = String(bytes: data, encoding: detected.encoding) {
+            return (decodedText, detected.encoding)
+        }
         if let utf8Text = String(bytes: data, encoding: .utf8) {
             return (utf8Text, .utf8)
-        }
-        if data.count >= 2 {
-            let bom = (data[0], data[1])
-            let isUtf16Bom = bom == (0xFF, 0xFE) || bom == (0xFE, 0xFF)
-            if isUtf16Bom, let utf16Text = String(bytes: data, encoding: .utf16) {
-                return (utf16Text, .utf16)
-            }
         }
         if let latinText = String(bytes: data, encoding: .isoLatin1) {
             return (latinText, .isoLatin1)

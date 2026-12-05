@@ -911,5 +911,67 @@ final class NotepadMacTests: XCTestCase {
         XCTAssertEqual(locManager.localized("file_menu"), "Berkas")
         XCTAssertEqual(locManager.localized("no_matches_found"), "Tidak ada kecocokan ditemukan")
     }
+
+    // MARK: - v1.2.0 Task 1: EncodingDetector (uchardet)
+
+    func testEncodingDetectorHandlesBomShiftJisWindows1252AndFallback() throws {
+        // 1. UTF-8 BOM
+        let utf8BomData = Data([0xEF, 0xBB, 0xBF]) + Data("Hello UTF-8 BOM".utf8)
+        let utf8Bom = EncodingDetector.detect(data: utf8BomData)
+        XCTAssertEqual(utf8Bom.encoding, .utf8)
+        XCTAssertEqual(utf8Bom.ianaName, "UTF-8")
+        XCTAssertTrue(utf8Bom.hasBOM)
+
+        // 2. UTF-16LE / UTF-16BE BOM
+        let utf16LeData = Data([0xFF, 0xFE, 0x48, 0x00, 0x69, 0x00])
+        let utf16Le = EncodingDetector.detect(data: utf16LeData)
+        XCTAssertEqual(utf16Le.encoding, .utf16)
+        XCTAssertEqual(utf16Le.ianaName, "UTF-16LE")
+        XCTAssertTrue(utf16Le.hasBOM)
+
+        let utf16BeData = Data([0xFE, 0xFF, 0x00, 0x48, 0x00, 0x69])
+        let utf16Be = EncodingDetector.detect(data: utf16BeData)
+        XCTAssertEqual(utf16Be.encoding, .utf16)
+        XCTAssertEqual(utf16Be.ianaName, "UTF-16BE")
+        XCTAssertTrue(utf16Be.hasBOM)
+
+        // 3. Shift-JIS multi-byte Japanese text
+        let sjisText = "日本語の文字コード自動判定テスト。NotepadMac は Shift-JIS を正しく読み込みます。"
+        let sjisData = try XCTUnwrap(sjisText.data(using: .shiftJIS))
+        let sjisDetected = EncodingDetector.detect(data: sjisData)
+        XCTAssertEqual(sjisDetected.encoding, .shiftJIS)
+        XCTAssertEqual(sjisDetected.ianaName, "SHIFT_JIS")
+        XCTAssertFalse(sjisDetected.hasBOM)
+
+        // 4. Windows-1252 text with CP1252-only punctuation (0x80..0x9F)
+        let cp1252Text = "Total: €125 — “Quoted”"
+        let cp1252Data = try XCTUnwrap(cp1252Text.data(using: .windowsCP1252))
+        let cp1252Detected = EncodingDetector.detect(data: cp1252Data)
+        XCTAssertEqual(cp1252Detected.encoding, .windowsCP1252)
+        XCTAssertFalse(cp1252Detected.hasBOM)
+
+        // 5. Empty & binary ambiguous data fall back safely to UTF-8
+        let emptyDetected = EncodingDetector.detect(data: Data())
+        XCTAssertEqual(emptyDetected.encoding, .utf8)
+        XCTAssertFalse(emptyDetected.hasBOM)
+
+        let binaryDetected = EncodingDetector.detect(data: Data([0x00, 0xFF, 0x01, 0x81, 0x00, 0xFE]))
+        XCTAssertEqual(binaryDetected.encoding, .utf8)
+        XCTAssertFalse(binaryDetected.hasBOM)
+
+        // 6. DocumentManager opens Shift-JIS file end-to-end
+        let tempDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("notepadmac-sjis-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: tempDir) }
+
+        let sjisURL = tempDir.appendingPathComponent("sample-sjis.txt")
+        try sjisData.write(to: sjisURL)
+        let manager = DocumentManager()
+        manager.openDocument(from: sjisURL)
+        let opened = manager.documents.first(where: { $0.fileURL == sjisURL })
+        XCTAssertEqual(opened?.content, sjisText)
+        XCTAssertEqual(opened?.encoding, .shiftJIS)
+    }
 }
 #endif

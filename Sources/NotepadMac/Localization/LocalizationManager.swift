@@ -354,7 +354,24 @@ public final class LocalizationManager: ObservableObject {
             "unsupported_outline_language": "Symbol outline is available for Swift, C/C++, Python, JavaScript, Lua, JSON, and Rust",
             "check_spelling_while_typing": "Check Spelling While Typing",
             "ignore_spelling": "Ignore Spelling",
-            "learn_spelling": "Learn Spelling"
+            "learn_spelling": "Learn Spelling",
+
+            // Preferences & Lua API Documentation
+            "gplv3_macos_subtitle": "GPLv3 Open Source • Designed for macOS",
+            "lua_api_header": "Lua Automation API (Lua 5.5.1 • LPeg • luautf8)",
+            "lua_api_subtitle": "Write scripts in Lua Console (⌥⌘L) using 'editor', 'lpeg', and 'utf8':",
+            "lua_doc_get_text": "Returns the full text content of active document.",
+            "lua_doc_set_text": "Replaces document text with the given string.",
+            "lua_doc_get_selection": "Returns currently selected text.",
+            "lua_doc_replace_selection": "Replaces current selection with the given string.",
+            "lua_doc_get_line_count": "Returns total line count.",
+            "lua_doc_get_current_line": "Returns 1-indexed line where cursor is located.",
+            "lua_doc_insert_text": "Inserts text at specified character offset.",
+            "lua_doc_clear": "Clears the document buffer.",
+            "lua_doc_zoom": "Adjusts font zoom level.",
+            "lua_doc_print": "Prints output to the Lua Console log.",
+            "lua_doc_lpeg": "Matches Parsing Expression Grammars via Lua LPeg.",
+            "lua_doc_utf8": "Performs Unicode-aware UTF-8 operations via luautf8."
         ],
         .indonesian: [
             // App & General
@@ -628,7 +645,24 @@ public final class LocalizationManager: ObservableObject {
             "unsupported_outline_language": "Kerangka simbol tersedia untuk Swift, C/C++, Python, JavaScript, Lua, JSON, dan Rust",
             "check_spelling_while_typing": "Periksa Ejaan Saat Mengetik",
             "ignore_spelling": "Abaikan Ejaan",
-            "learn_spelling": "Pelajari Ejaan"
+            "learn_spelling": "Pelajari Ejaan",
+
+            // Preferences & Lua API Documentation
+            "gplv3_macos_subtitle": "Sumber Terbuka GPLv3 • Dirancang untuk macOS",
+            "lua_api_header": "API Otomasi Lua (Lua 5.5.1 • LPeg • luautf8)",
+            "lua_api_subtitle": "Tulis skrip di Konsol Lua (⌥⌘L) memakai 'editor', 'lpeg', dan 'utf8':",
+            "lua_doc_get_text": "Mengembalikan seluruh isi teks dari dokumen aktif.",
+            "lua_doc_set_text": "Mengganti teks dokumen dengan string yang diberikan.",
+            "lua_doc_get_selection": "Mengembalikan teks yang sedang dipilih.",
+            "lua_doc_replace_selection": "Mengganti teks terpilih dengan string baru.",
+            "lua_doc_get_line_count": "Mengembalikan total jumlah baris.",
+            "lua_doc_get_current_line": "Mengembalikan nomor baris berbasis 1 di posisi kursor.",
+            "lua_doc_insert_text": "Menyisipkan teks pada offset karakter tertentu.",
+            "lua_doc_clear": "Mengosongkan buffer dokumen.",
+            "lua_doc_zoom": "Mengatur tingkat perbesaran font.",
+            "lua_doc_print": "Mencetak keluaran ke log Konsol Lua.",
+            "lua_doc_lpeg": "Mencocokkan Parsing Expression Grammar melalui LPeg Lua.",
+            "lua_doc_utf8": "Menjalankan operasi UTF-8 sadar Unicode melalui luautf8."
         ]
     ]
 }

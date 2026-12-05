@@ -38,7 +38,7 @@ Target audience: Developers, sysadmins, writers, and power users who want a ligh
 - **Editor Area**: `NSViewRepresentable` (`ScintillaView` 5.7.0) with lexer-aware syntax styling (`LexerSyntaxStyleMap`), line numbers, code folding margin, Git CLI diff gutter (Margin `3`), `NSSpellChecker` red squiggles (Indicator `9`) + right-click suggestions, PCRE2 regex find/replace, multi-selection + column-to-multi-edit, and native context menu.
 - **Sidebars & Split Panes**: Tree-sitter AST Document Symbol Outline (`⌥⌘O`), sandboxed `cmark-gfm` `WKWebView` Markdown Live Preview (`⌥⌘M`), and side-by-side `Differ` Document Compare (`Compare Documents...`).
 - **Status Bar**: Live cursor position, selection length, line count, Git branch indicator, encoding, line endings (LF/CRLF/CR), lexer switcher, and theme picker.
-- **Lua Scripting Console & Tools Hub**: Interactive Lua 5.5.1 sheet (`⌘K`) + Hash, MIME, Converter, AES-256-GCM Crypto, and Web/JSON/HTML Formatter/Encryptor tools.
+- **Lua Scripting Console & Tools Hub**: Interactive Lua 5.5.1 sheet (`⌥⌘L`) + Hash, MIME, Converter, AES-256-GCM Crypto, and Web/JSON/HTML Formatter/Encryptor tools (`⌃⌘T`).
 
 ## 6. Commands
 

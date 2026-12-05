@@ -122,7 +122,8 @@ public struct CheckUpdateDialogView: View {
     private var footerSection: some View {
         HStack {
             Button(loc("visit_releases")) {
-                if let url = URL(string: releaseUrl) {
+                if let url = URL(string: releaseUrl),
+                   url.scheme?.lowercased() == "https" {
                     NSWorkspace.shared.open(url)
                 }
             }

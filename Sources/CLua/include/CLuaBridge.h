@@ -18,10 +18,6 @@ extern "C" {
 
 #include <string.h>
 
-static inline void lua_open_all_libs(lua_State * _Nonnull L) {
-    luaL_openselectedlibs(L, ~0, 0);
-}
-
 static inline void lua_open_sandbox_libs(lua_State * _Nonnull L) {
     /* Allowlist safe standard libraries: omit debug and io completely. */
     const int allowed = LUA_GLIBK | LUA_LOADLIBK | LUA_COLIBK |

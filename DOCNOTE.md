@@ -38,10 +38,10 @@
   - `CatalinaAppRunner` boots an `NSWindow` + `NSHostingController(rootView: MainEditorView())` and native `NSMenu` on macOS 10.15 while `NotepadMacApp` (`SwiftUI App`) runs on macOS 11.0+.
   - `CompatSymbol`, `CompatTextEditor`, `CompatColorPicker`, `CompatMenuButton`, `CompatProgressView`, and `CompatScrollContainer` provide smooth feature parity across macOS 10.15–26.
 
-## 3. Localization, Accessibility, Security & Reliability Hardening (`v1.1.0`)
+## 3. Localization, Accessibility, Security & Reliability Hardening (`v1.1.0` -> `v1.2.0`)
 
-- **Full Bilingual Synchronization (226 EN / 226 ID Keys)**:
-  - Menus (`NotepadMenuCommands.swift`, `CatalinaAppRunner`), right-click context menu (`ScintillaEditorCoordinator+ContextMenu.swift`), `MainEditorView`, `NotepadStatusBar`, `PreferencesView`, `AboutView`, `LuaConsoleSheet`, `CrashRecoverySheet`, `CheckUpdateDialogView`, `FindReplaceDialogView`, and `ToolsDialogView` react immediately via `LocalizationManager.shared`.
+- **Full Bilingual Synchronization (259 EN / 259 ID Keys)**:
+  - Menus (`NotepadMenuCommands.swift`, `CatalinaAppRunner` with full `v1.2.0` menu parity), right-click context menu (`ScintillaEditorCoordinator+ContextMenu.swift`), `MainEditorView`, `NotepadStatusBar`, `PreferencesView` (About & Lua/LPeg/luautf8 API guide), `AboutView`, `LuaConsoleSheet`, `CrashRecoverySheet`, `CheckUpdateDialogView` (HTTPS scheme validation before external URL open), `FindReplaceDialogView`, `DocumentCompareView` (`@State` diff caching outside `body`), `SymbolOutlineSidebar`, `MarkdownPreviewPane`, and `ToolsDialogView` react immediately via `LocalizationManager.shared`.
 - **Input & Shortcut Correctness**:
   - Moved **Time/Date** shortcut from bare `'5'` to `F5` (`\u{F708}`) so numeric typing is never intercepted; removed duplicate Zoom shortcut bindings from `Format -> Font Size`.
 - **Preferences & Status Bar Parity**:
@@ -55,7 +55,7 @@
   - **CWE-22**: Blocked directory separators and relative traversal (`.`, `..`) in `DocumentManager.applyRenameDocument()`.
   - **CWE-798**: Removed hardcoded `"notepad"` fallback passphrase in password-protected HTML encryption.
   - **UTF-16 / ISO-Latin-1 Read Safety**: Added BOM & Latin-1 fallback decoding in `DocumentManager.openDocument(from:)`.
-  - **CWE-190 / CodeQL `#1` & `#2` (`ScintillaCocoa`)**: Cast `Sci::Line` and `size_t` operands prior to multiplication in `Editor.cxx` (`PositionUpOrDown`) and `XPM.cxx` (`XPM::Init`, `Draw`, `PixelAt`, `RGBAImage::SetPixel`), adding explicit pixel-count limits and row-length clamping.
+  - **CWE-190 / CodeQL `#1`–`#3` (`ScintillaCocoa` & `CTreeSitter`)**: Cast `Sci::Line` and `size_t` operands prior to multiplication in `Editor.cxx` (`PositionUpOrDown`) and `XPM.cxx` (`XPM::Init`, `Draw`, `PixelAt`, `RGBAImage::SetPixel`), bounded `TSSymbol` lookahead iteration via `uint32_t` + `UINT16_MAX` in `Sources/CTreeSitter/src/runtime/language.h`, and added OOM/overflow/capture-depth guards in `luautf8.c`.
 - **VoiceOver Accessibility**:
   - Added `.accessibility(addTraits: .isButton)` and icon `.accessibility(label:)` / `.accessibility(hidden: true)` annotations compatible with macOS 10.15+.
 
@@ -63,12 +63,12 @@
 
 | Artifact                                     | Architecture       | Min OS Target    | Size       | SHA-256                                                            |
 | :------------------------------------------- | :----------------- | :--------------- | :--------- | :----------------------------------------------------------------- |
-| `build/NotepadMac-1.2.0-macOS-Universal.dmg` | `x86_64` + `arm64` | `10.15` / `11.0` | `11.2 MiB` | `80c5a69f17b7ca01928e8ff5fd2252046da88612bcc433aa78f6134b64d26c7a` |
-| `build/NotepadMac-1.2.0-macOS-Universal.zip` | `x86_64` + `arm64` | `10.15` / `11.0` | `10.0 MiB` | `3e96734f642062e3bd741115fef6898f4ce405fde4b0c07ef0b660c52d4607de` |
+| `build/NotepadMac-1.2.0-macOS-Universal.dmg` | `x86_64` + `arm64` | `10.15` / `11.0` | `11.2 MiB` | `b7ebaf485b10401bdc43599e8b1de626dfa67015d9746a5d14ba461fefbfb30d` |
+| `build/NotepadMac-1.2.0-macOS-Universal.zip` | `x86_64` + `arm64` | `10.15` / `11.0` | `10.1 MiB` | `7ad4ec42737710aa082fb19107b33c3bfaff0832695f0b820788dd9ed47a478f` |
 
 - `otool -L` verified: zero Homebrew or third-party dynamic library dependencies (`/usr/lib/` and `/System/Library/Frameworks/` only).
 - `hdiutil verify`: `VALID` CRC32 disk image verification.
-- `compile_commands.json` regenerated with all 209 active `.cxx`, `.mm`, and `.c` compilation units (`-std=c++20`, `/usr/bin/clang++`), zero stale references, paired with `.yamllint.yml` and exact SonarLint standalone globs in `.vscode/settings.json`.
+- `compile_commands.json` regenerated with all **346** active `.cxx`, `.mm`, and `.c` compilation entries across all 7 native C/C++ targets (`ScintillaCocoa`, `CLua`, `CUchardet`, `CPCRE2`, `CMarkdown`, `CLuaExtensions`, `CTreeSitter`) paired with `.yamllint.yml`, `.trunk/trunk.yaml`, `.mega-linter.yml`, `.gitleaks.toml`, `sonar-project.properties`, and `.vscode/settings.json`.
 
 ## 5. Third-Party Credits & Acknowledgments
 

@@ -201,7 +201,11 @@ private enum CatalinaAppRunner {
         editMenu.addItem(item(loc("cut"), .notepadCut, "x"))
         editMenu.addItem(item(loc("copy_action"), .notepadCopy, "c"))
         editMenu.addItem(item(loc("paste"), .notepadPaste, "v"))
+        editMenu.addItem(item(loc("duplicate_line"), .notepadDuplicateLine, "d"))
+        editMenu.addItem(item(loc("delete_line"), .notepadDeleteLine, "k", [.command, .shift]))
         editMenu.addItem(item(loc("select_all"), .notepadSelectAll, "a"))
+        editMenu.addItem(NSMenuItem.separator())
+        editMenu.addItem(item(loc("check_spelling_while_typing"), .notepadToggleSpellCheck, ";", [.command, .option]))
         editMenu.addItem(NSMenuItem.separator())
         editMenu.addItem(item(loc("find_dots"), .notepadShowFindDialog, "f"))
         editMenu.addItem(item(loc("find_next"), .notepadFindNext, "g"))
@@ -213,8 +217,12 @@ private enum CatalinaAppRunner {
         let toolsItem = NSMenuItem()
         mainMenu.addItem(toolsItem)
         let toolsMenu = NSMenu(title: loc("tools"))
-        toolsMenu.addItem(item(loc("tools_hub"), .notepadShowTools, ""))
-        toolsMenu.addItem(item(loc("lua_console"), .notepadToggleLuaConsole, ""))
+        toolsMenu.addItem(item(loc("tools_hub"), .notepadShowTools, "t", [.control, .command]))
+        toolsMenu.addItem(item(loc("lua_console"), .notepadToggleLuaConsole, "l", [.command, .option]))
+        toolsMenu.addItem(item(loc("markdown_preview"), .notepadToggleMarkdownPreview, "m", [.command, .option]))
+        toolsMenu.addItem(item(loc("symbol_outline"), .notepadToggleSymbolOutline, "o", [.command, .option]))
+        toolsMenu.addItem(item(loc("compare_documents") + "...", .notepadShowDocumentCompare, ""))
+        toolsMenu.addItem(NSMenuItem.separator())
         toolsMenu.addItem(item(loc("word_wrap"), .notepadToggleWordWrap, ""))
         toolsMenu.addItem(item(loc("zoom_in"), .notepadZoomIn, "+"))
         toolsMenu.addItem(item(loc("zoom_out"), .notepadZoomOut, "-"))
@@ -224,12 +232,20 @@ private enum CatalinaAppRunner {
         return mainMenu
     }
 
-    private static func item(_ title: String, _ notif: Notification.Name, _ key: String) -> NSMenuItem {
+    private static func item(
+        _ title: String,
+        _ notif: Notification.Name,
+        _ key: String,
+        _ modifiers: NSEvent.ModifierFlags? = nil
+    ) -> NSMenuItem {
         let mi = NSMenuItem(
             title: title,
             action: #selector(CatalinaMenuTarget.dispatchMenuNotification(_:)),
             keyEquivalent: key
         )
+        if let modifiers {
+            mi.keyEquivalentModifierMask = modifiers
+        }
         mi.target = CatalinaMenuTarget.shared
         mi.representedObject = notif
         return mi

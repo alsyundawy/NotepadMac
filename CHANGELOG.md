@@ -32,9 +32,16 @@ NotepadMac v1.2.0 delivers eight statically linked developer capabilities with z
 - **Git CLI Gutter & Branch Badge (`GitGutterService`)**:
   - Added asynchronous timeout-guarded `/usr/bin/git` CLI inspection (`diff --unified=0`, `symbolic-ref --short HEAD`) rendering added/modified/deleted line indicators in Scintilla Margin `3` alongside an active branch badge in the status bar.
 
+### Fixed & Hardened in v1.2.0
+
+- **CodeQL & C/C++ Safety**: Fixed CodeQL `cpp/comparison-with-wider-type` in `Sources/CTreeSitter/src/runtime/language.h`, eliminated `const` cast in `Sources/CPCRE2/src/CPCRE2Bridge.c`, resolved `uint8_t` narrowing + OOM/overflow/capture-depth guards in `Sources/CLuaExtensions/src/luautf8.c`, and removed dead `lua_open_all_libs` declaration in `Sources/CLua/include/CLuaBridge.h`.
+- **Spellcheck CI & UTF-16 Safety (`SpellCheckService`)**: Filtered tokens containing underscores directly (`word.contains("_")`) so `snake_case_tok` and identifiers are reliably ignored across all macOS SDKs, and added `found.location >= anchorUTF16Offset` bounds checks.
+- **UI Performance, Security & Catalina Parity**: Cached `DocumentDiffService.compare` results in `DocumentCompareView` `@State` outside `body`, validated `https` scheme before opening external release URLs in `CheckUpdateDialogView`, added missing `v1.2.0` menu items and shortcuts to `CatalinaAppRunner`, and expanded synchronized EN/ID localization (`259` keys each) across Preferences About/Lua documentation (`LPeg` + `luautf8`).
+- **Linter & IDE Hygiene**: Updated `compile_commands.json` (`346` C/C++ entries) and third-party vendor exclusions across `.trunk/trunk.yaml`, `sonar-project.properties`, `.mega-linter.yml`, `.yamllint.yml`, `.gitleaks.toml`, and `.vscode/settings.json`.
+
 ### Verified in v1.2.0
 
-- Verified clean Universal Mach-O build (`build/NotepadMac-1.2.0-macOS-Universal.dmg` `11.2 MiB`, SHA-256 `80c5a69f17b7ca01928e8ff5fd2252046da88612bcc433aa78f6134b64d26c7a`; `.zip` `10.0 MiB`, SHA-256 `3e96734f642062e3bd741115fef6898f4ce405fde4b0c07ef0b660c52d4607de`), `vtool` (`x86_64` minos `10.15`, `arm64` minos `11.0`), `otool -L` static linkage gate, `swiftlint --strict`, `shellcheck`, `shfmt`, and `./scripts/test-runner.sh`.
+- Verified clean Universal Mach-O build (`build/NotepadMac-1.2.0-macOS-Universal.dmg` `11.2 MiB`, SHA-256 `b7ebaf485b10401bdc43599e8b1de626dfa67015d9746a5d14ba461fefbfb30d`; `.zip` `10.1 MiB`, SHA-256 `7ad4ec42737710aa082fb19107b33c3bfaff0832695f0b820788dd9ed47a478f`), `vtool` (`x86_64` minos `10.15`, `arm64` minos `11.0`), `otool -L` static linkage gate, `hdiutil verify`, `trunk check --all --ci`, `swiftlint --strict`, `shellcheck`, `shfmt`, `actionlint`, `yamllint`, `markdownlint`, `cppcheck`, `clangd --check`, and `./scripts/test-runner.sh`.
 
 ---
 

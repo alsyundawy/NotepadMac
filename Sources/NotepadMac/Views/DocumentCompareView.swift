@@ -69,16 +69,21 @@ private struct DocumentCompareBody: View {
     @ObservedObject var rightDocument: EditorDocument
     @ObservedObject private var localization = LocalizationManager.shared
     @Binding var showOnlyChanges: Bool
+    @State private var cachedRows: [DiffRow] = []
 
     private var theme: Theme {
         documentManager.activeTheme
     }
 
-    var body: some View {
-        let allRows = DocumentDiffService.compare(
+    private func recomputeDiff() {
+        cachedRows = DocumentDiffService.compare(
             left: leftDocument.content,
             right: rightDocument.content
         )
+    }
+
+    var body: some View {
+        let allRows = cachedRows
         let addedCount = allRows.filter { $0.kind == .inserted }.count
         let removedCount = allRows.filter { $0.kind == .deleted }.count
         let modifiedCount = allRows.filter { $0.kind == .modified }.count
@@ -94,6 +99,11 @@ private struct DocumentCompareBody: View {
         .frame(minWidth: 880, minHeight: 540)
         .background(theme.backgroundSwiftUIColor)
         .compatCancelAction()
+        .onAppear { recomputeDiff() }
+        .compatOnChange(of: leftDocument.id) { _ in recomputeDiff() }
+        .compatOnChange(of: rightDocument.id) { _ in recomputeDiff() }
+        .compatOnChange(of: leftDocument.content) { _ in recomputeDiff() }
+        .compatOnChange(of: rightDocument.content) { _ in recomputeDiff() }
     }
 
     private func headerBar(added: Int, removed: Int, modified: Int) -> some View {

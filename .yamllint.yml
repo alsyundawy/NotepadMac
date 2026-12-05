@@ -7,6 +7,11 @@ ignore: |
   build/
   Sources/ScintillaCocoa/
   Sources/CLua/
+  Sources/CLuaExtensions/
+  Sources/CMarkdown/
+  Sources/CPCRE2/
+  Sources/CTreeSitter/
+  Sources/CUchardet/
 
 rules:
   document-start: disable

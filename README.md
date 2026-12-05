@@ -7,7 +7,7 @@
 
 **NotepadMac v1.2.0** is a native, fast, security-hardened macOS text & source code editor built with **SwiftUI**, **AppKit**, **Scintilla Cocoa 5.7.0**, **Lexilla 5.6.0**, and an embedded sandboxed **Lua 5.5.1** scripting engine—running natively as a Universal Mach-O binary on **Apple Silicon (`arm64`, macOS 11.0+)** and **Intel (`x86_64`, macOS 10.15 Catalina+)**.
 
-> **Documentation & Guides**: [User & Developer Guide (`GUIDE.md`)](GUIDE.md) • [Changelog (`CHANGELOG.md`)](CHANGELOG.md) • [Engineering Notes (`DOCNOTE.md`)](DOCNOTE.md) • [Technical Spec (`SPEC.md`)](SPEC.md) • [Third-Party Notices (`THIRD_PARTY_NOTICES.md`)](THIRD_PARTY_NOTICES.md)
+> **Documentation & Guides**: [Project Wiki (`WIKI.md`)](WIKI.md) • [User & Developer Guide (`GUIDE.md`)](GUIDE.md) • [Changelog (`CHANGELOG.md`)](CHANGELOG.md) • [Engineering Notes (`DOCNOTE.md`)](DOCNOTE.md) • [Technical Spec (`SPEC.md`)](SPEC.md) • [Third-Party Notices (`THIRD_PARTY_NOTICES.md`)](THIRD_PARTY_NOTICES.md)
 
 ---
 
@@ -37,8 +37,8 @@ Prebuilt signed Universal binaries are available via [GitHub Releases](https://g
 
 | Package                                | Architecture                 | Size       | SHA-256                                                            |
 | :------------------------------------- | :--------------------------- | :--------- | :----------------------------------------------------------------- |
-| `NotepadMac-1.2.0-macOS-Universal.dmg` | Universal (`x86_64`/`arm64`) | `11.2 MiB` | `80c5a69f17b7ca01928e8ff5fd2252046da88612bcc433aa78f6134b64d26c7a` |
-| `NotepadMac-1.2.0-macOS-Universal.zip` | Universal (`x86_64`/`arm64`) | `10.0 MiB` | `3e96734f642062e3bd741115fef6898f4ce405fde4b0c07ef0b660c52d4607de` |
+| `NotepadMac-1.2.0-macOS-Universal.dmg` | Universal (`x86_64`/`arm64`) | `11.2 MiB` | `b7ebaf485b10401bdc43599e8b1de626dfa67015d9746a5d14ba461fefbfb30d` |
+| `NotepadMac-1.2.0-macOS-Universal.zip` | Universal (`x86_64`/`arm64`) | `10.1 MiB` | `7ad4ec42737710aa082fb19107b33c3bfaff0832695f0b820788dd9ed47a478f` |
 
 See the complete walkthrough and keyboard shortcut table in [GUIDE.md](GUIDE.md).
 

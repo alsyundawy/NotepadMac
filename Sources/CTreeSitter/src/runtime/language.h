@@ -172,19 +172,19 @@ static inline bool ts_lookahead_iterator__next(LookaheadIterator *self) {
   // is found that has valid actions.
   else {
     const uint16_t *row = self->data;
-    TSSymbol symbol = self->phase == LookaheadFresh ? 0 : self->symbol + 1;
-    while (symbol < self->language->symbol_count && !row[symbol]) symbol++;
-    if (symbol >= self->language->symbol_count) {
+    uint32_t symbol = self->phase == LookaheadFresh ? 0U : (uint32_t)self->symbol + 1U;
+    while (symbol < self->language->symbol_count && symbol <= UINT16_MAX && !row[symbol]) symbol++;
+    if (symbol >= self->language->symbol_count || symbol > UINT16_MAX) {
       self->phase = LookaheadDone;
       return false;
     }
-    self->symbol = symbol;
+    self->symbol = (TSSymbol)symbol;
     self->table_value = row[symbol];
   }
 
   // Depending on if the symbol is terminal or non-terminal, the table value either
   // represents a list of actions or a successor state.
-  if (self->symbol < self->language->token_count) {
+  if ((uint32_t)self->symbol < self->language->token_count) {
     const TSParseActionEntry *entry = &self->language->parse_actions[self->table_value];
     self->action_count = entry->entry.count;
     self->actions = (const TSParseAction *)(entry + 1);

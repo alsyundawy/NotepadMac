@@ -119,8 +119,8 @@ static int luU_range(lu_Slice s, lua_Integer *i, lua_Integer *j) {
 }
 
 /* Indexed by top nibble of first byte in code unit */
-static uint8_t lu_code_unit_len[] = {1,  1,  1,  1,  1, 1, 1, 1,
-                                     -1, -1, -1, -1, 2, 2, 3, 4};
+static const uint8_t lu_code_unit_len[] = {1,     1,     1,     1,     1, 1, 1, 1,
+                                           0xFFU, 0xFFU, 0xFFU, 0xFFU, 2, 2, 3, 4};
 
 /* Check a multi-byte sequence; return s if invalid, else NULL */
 static const char *luU_invalidseq(lu_Slice sl, uint8_t c) {
@@ -455,20 +455,6 @@ static void luN_stableinsert(uint32_t *v, size_t size, size_t i) {
 
 static void luL_addutf8char(luaL_Buffer *b, utfint ch);
 
-static void luV_grow(
-        uint32_t **pv, uint32_t *onstack, size_t *size, size_t needed) {
-    size_t current_size = *size;
-    if (needed >= current_size) {
-        /* `needed` is never bigger than `current_size * 2`. */
-        size_t    new_size = current_size * 2;
-        uint32_t *new_vector = malloc(new_size * sizeof(uint32_t));
-        memcpy(new_vector, *pv, current_size * sizeof(uint32_t));
-        *size = new_size;
-        if (*pv != onstack) free(*pv);
-        *pv = new_vector;
-    }
-}
-
 /*
  * NFC conversion works on one starter plus the following combining-mark run
  * (or a directly following starter).  If the sequence is already NFC we copy
@@ -497,12 +483,47 @@ static void luN_free(lu_NFC *ctx)
 { if (ctx->vector != ctx->onstack) free(ctx->vector); }
 /* clang-format on */
 
+/* Free any heap vector before raising a Lua out-of-memory error. */
+static void luN_oom(lu_NFC *ctx) {
+    luN_free(ctx);
+    ctx->vector = ctx->onstack;
+    luaL_error(ctx->L, "out of memory");
+}
+
+/* Grow ctx->vector on OOM-checked heap allocation without leaking prior storage. */
+static void luV_grow(lu_NFC *ctx, size_t needed) {
+    size_t current_size = ctx->vec_max;
+    if (needed >= current_size) {
+        /* `needed` is never bigger than `current_size * 2`. */
+        size_t    new_size;
+        uint32_t *new_vector;
+        if (current_size > SIZE_MAX / (2 * sizeof(uint32_t))) {
+            luN_oom(ctx);
+            return;
+        }
+        new_size = current_size * 2;
+        new_vector = (uint32_t *)malloc(new_size * sizeof(uint32_t));
+        if (new_vector == NULL) {
+            luN_oom(ctx);
+            return;
+        }
+        memcpy(new_vector, ctx->vector, current_size * sizeof(uint32_t));
+        ctx->vec_max = new_size;
+        luN_free(ctx);
+        ctx->vector = new_vector;
+    }
+}
+
 /* Sort accumulated combining marks if they are out of canonical order. */
 static void luN_sort(lu_NFC *ctx) {
     size_t i;
     for (i = 1; i < ctx->vec_size; i++) {
         if ((ctx->vector[i - 1] & 0xFF) > (ctx->vector[i] & 0xFF)) {
-            uint32_t *scratch = malloc(ctx->vec_size * sizeof(uint32_t));
+            uint32_t *scratch = (uint32_t *)malloc(ctx->vec_size * sizeof(uint32_t));
+            if (scratch == NULL) {
+                luN_oom(ctx);
+                return;
+            }
             luN_stablesort(ctx->vector, scratch, ctx->vec_size);
             free(scratch);
             ctx->fixedup = 1;
@@ -522,7 +543,7 @@ static int luN_fixmust1(lu_NFC *ctx, size_t i) {
 /* Handle a combining mark that must become two codepoints; returns continue. */
 static int luN_fixmust2(lu_NFC *ctx, size_t i) {
     nfc_table *mark_entry = luN_quickcheck(ctx->vector[i] >> 8);
-    luV_grow(&ctx->vector, ctx->onstack, &ctx->vec_max, ctx->vec_size + 1);
+    luV_grow(ctx, ctx->vec_size + 1);
     memmove(&ctx->vector[i + 2], &ctx->vector[i + 1],
             sizeof(uint32_t) * (ctx->vec_size - i - 1));
     ctx->vector[i] = (mark_entry->data1 << 8)
@@ -541,7 +562,7 @@ static int luN_fixdecomp2(
     if (!decomp2 || decomp2->canon_cls2 <= markcc
         || !luN_combine(decomp2->to1, mark, &ctx->starter))
         return 0;
-    luV_grow(&ctx->vector, ctx->onstack, &ctx->vec_max, ctx->vec_size + 1);
+    luV_grow(ctx, ctx->vec_size + 1);
     memmove(&ctx->vector[i + 2], &ctx->vector[i + 1],
             sizeof(uint32_t) * (ctx->vec_size - i - 1));
     memmove(&ctx->vector[2], &ctx->vector[0], sizeof(uint32_t) * i);
@@ -625,7 +646,7 @@ static int luN_process(lu_NFC *ctx) {
 }
 
 static void luN_accumulate(lu_NFC *ctx) {
-    luV_grow(&ctx->vector, ctx->onstack, &ctx->vec_max, ctx->vec_size + 1);
+    luV_grow(ctx, ctx->vec_size + 1);
     ctx->vector[ctx->vec_size++] = (ctx->ch << 8) | (ctx->canon_cls & 0xFF);
 }
 
@@ -639,7 +660,7 @@ static int luN_splitstarter(lu_NFC *ctx, const char *new_s) {
     if (!cc1) return 0;
     conv2 = ctx->entry->data2;
     cc2 = luN_findcanon(conv2);
-    luV_grow(&ctx->vector, ctx->onstack, &ctx->vec_max, ctx->vec_size + 2);
+    luV_grow(ctx, ctx->vec_size + 2);
     ctx->vector[ctx->vec_size++] = (conv1 << 8) | (cc1 & 0xFF);
     ctx->vector[ctx->vec_size++] = (conv2 << 8) | (cc2 & 0xFF);
     ctx->s = new_s;
@@ -1622,7 +1643,10 @@ static const char *luM_startcapture(
         lu_MatchState *ms, const char *s, const char *p, int what) {
     const char *res;
     int         level = ms->level;
-    if (level >= LU_MAXCAPTURES) luaL_error(ms->L, "too many captures");
+    if (level < 0 || level >= LU_MAXCAPTURES) {
+        luaL_error(ms->L, "too many captures");
+        return NULL;
+    }
     ms->capture[level].init = s;
     ms->capture[level].len = what;
     ms->level = level + 1;

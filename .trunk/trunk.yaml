@@ -16,6 +16,24 @@ runtimes:
     - python@3.14.4
 # This is the section where you manage your linters. (https://docs.trunk.io/check/configuration)
 lint:
+  ignore:
+    - linters: [ALL]
+      paths:
+        - Sources/ScintillaCocoa/**
+        - Sources/CLua/**
+        - Sources/CLuaExtensions/LICENSE_lpeg.html
+        - Sources/CLuaExtensions/LICENSE_luautf8
+        - Sources/CLuaExtensions/src/lp*
+        - Sources/CLuaExtensions/src/unidata.h
+        - Sources/CPCRE2/LICENCE.md
+        - Sources/CPCRE2/src/pcre2*
+        - Sources/CTreeSitter/licenses/**
+        - Sources/CTreeSitter/src/runtime/**
+        - Sources/CTreeSitter/src/grammars/**
+        - Sources/CMarkdown/COPYING
+        - Sources/CMarkdown/src/extensions/**
+        - Sources/CUchardet/COPYING
+        - Sources/CUchardet/src/LangModels/**
   definitions:
     - name: shfmt
       commands:

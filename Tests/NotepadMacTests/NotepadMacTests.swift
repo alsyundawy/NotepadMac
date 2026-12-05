@@ -1185,12 +1185,14 @@ final class NotepadMacTests: XCTestCase {
         let service = SpellCheckService()
         defer { service.closeDocument() }
 
-        let sample = "Hello writting 👋 recieve snake_case_tok https://example.com/writting"
+        let sample = "Hello writting 👋 recieve snake_case_tok foo_bar_baz myCamelVar https://example.com/writting"
         let misses = service.misspelledRanges(in: sample)
         let words = misses.map(\.word)
         XCTAssertTrue(words.contains("writting"))
         XCTAssertTrue(words.contains("recieve"))
         XCTAssertFalse(words.contains("snake_case_tok"))
+        XCTAssertFalse(words.contains("foo_bar_baz"))
+        XCTAssertFalse(words.contains("myCamelVar"))
 
         if let recMiss = misses.first(where: { $0.word == "recieve" }) {
             let utf8 = Array(sample.utf8)

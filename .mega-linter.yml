@@ -6,8 +6,8 @@ APPLY_FIXES: none
 VALIDATE_ALL_CODEBASE: true
 DEFAULT_BRANCH: main
 
-# Exclude generated artifacts, build outputs, and vendor C/C++ engine sources (Scintilla & Lua)
-FILTER_REGEX_EXCLUDE: '(\.build/.*|build/.*|Sources/CLua/.*|Sources/ScintillaCocoa/.*|\.git/.*|__pycache__/.*|Resources/AppIcon\.iconset/.*)'
+# Exclude generated artifacts, build outputs, and vendor C/C++ engine sources
+FILTER_REGEX_EXCLUDE: '(\.build/.*|build/.*|Sources/(CLua|CLuaExtensions|CMarkdown|CPCRE2|CTreeSitter|CUchardet|ScintillaCocoa)/.*|\.git/.*|__pycache__/.*|Resources/AppIcon\.iconset/.*)'
 
 # --- ACTIVATED LANGUAGES & FORMATS ---
 ENABLE_LINTERS:

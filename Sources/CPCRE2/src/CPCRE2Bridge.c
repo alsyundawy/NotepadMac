@@ -74,9 +74,9 @@ static pcre2_match_context *np_create_match_context(uint32_t match_limit, uint32
     return ctx;
 }
 
-static int np_copy_match_result(const pcre2_match_data *match_data, NpPcre2Match *dst) {
-    const PCRE2_SIZE *ovector = pcre2_get_ovector_pointer((pcre2_match_data *)match_data);
-    const uint32_t ovec_count = pcre2_get_ovector_count((pcre2_match_data *)match_data);
+static int np_copy_match_result(pcre2_match_data *match_data, NpPcre2Match *dst) {
+    const PCRE2_SIZE *ovector = pcre2_get_ovector_pointer(match_data);
+    const uint32_t ovec_count = pcre2_get_ovector_count(match_data);
     if (ovector == NULL || ovec_count == 0) {
         return -1;
     }

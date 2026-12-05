@@ -204,7 +204,7 @@ public struct PreferencesView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("NotepadMac v\(AppMetadata.version) (Build \(AppMetadata.buildNumber))")
                         .font(.system(size: 12, weight: .semibold))
-                    Text("GPLv3 Open Source • Designed for macOS")
+                    Text(loc("gplv3_macos_subtitle"))
                         .font(.caption)
                         .foregroundColor(.secondary)
                 }
@@ -245,54 +245,62 @@ public struct PreferencesView: View {
 
     private var luaScriptingTab: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Lua Automation API (Lua 5.5.1)")
+            Text(loc("lua_api_header"))
                 .font(.headline)
                 .foregroundColor(Color(NSColor.labelColor))
 
-            Text("Write scripts in Lua Console (⌥⌘L) using 'editor' table:")
+            Text(loc("lua_api_subtitle"))
                 .font(.subheadline)
                 .foregroundColor(Color(NSColor.secondaryLabelColor))
 
             VStack(alignment: .leading, spacing: 6) {
                 ApiDocRow(
                     signature: "editor.getText() -> string",
-                    description: "Returns the full text content of active document."
+                    description: loc("lua_doc_get_text")
                 )
                 ApiDocRow(
                     signature: "editor.setText(string)",
-                    description: "Replaces document text with the given string."
+                    description: loc("lua_doc_set_text")
                 )
                 ApiDocRow(
                     signature: "editor.getSelection() -> string",
-                    description: "Returns currently selected text."
+                    description: loc("lua_doc_get_selection")
                 )
                 ApiDocRow(
                     signature: "editor.replaceSelection(string)",
-                    description: "Replaces current selection with the given string."
+                    description: loc("lua_doc_replace_selection")
                 )
                 ApiDocRow(
                     signature: "editor.getLineCount() -> number",
-                    description: "Returns total line count."
+                    description: loc("lua_doc_get_line_count")
                 )
                 ApiDocRow(
                     signature: "editor.getCurrentLine() -> number",
-                    description: "Returns 1-indexed line where cursor is located."
+                    description: loc("lua_doc_get_current_line")
                 )
                 ApiDocRow(
                     signature: "editor.insertText(position, string)",
-                    description: "Inserts text at specified character offset."
+                    description: loc("lua_doc_insert_text")
                 )
                 ApiDocRow(
                     signature: "editor.clear()",
-                    description: "Clears the document buffer."
+                    description: loc("lua_doc_clear")
                 )
                 ApiDocRow(
                     signature: "editor.zoomIn() / editor.zoomOut()",
-                    description: "Adjusts font zoom level."
+                    description: loc("lua_doc_zoom")
                 )
                 ApiDocRow(
                     signature: "print(...)",
-                    description: "Prints output to the Lua Console log."
+                    description: loc("lua_doc_print")
+                )
+                ApiDocRow(
+                    signature: "lpeg.match(pattern, text)",
+                    description: loc("lua_doc_lpeg")
+                )
+                ApiDocRow(
+                    signature: "utf8.len(str) / utf8.upper(str)",
+                    description: loc("lua_doc_utf8")
                 )
             }
             .padding(10)

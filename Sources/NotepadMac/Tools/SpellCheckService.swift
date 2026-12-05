@@ -108,6 +108,7 @@ public final class SpellCheckService {
             )
             guard found.location != NSNotFound,
                   found.length > 0,
+                  found.location >= anchorUTF16Offset,
                   NSMaxRange(found) <= totalUTF16 else {
                 break
             }
@@ -199,7 +200,10 @@ public final class SpellCheckService {
            scalars.dropFirst().contains(where: { CharacterSet.uppercaseLetters.contains($0) }) {
             return true
         }
-        // Skip snake_case / identifier chains adjacent to '_'
+        // Skip snake_case / identifier tokens containing or adjacent to '_'
+        if word.contains("_") {
+            return true
+        }
         if range.location > 0, text.character(at: range.location - 1) == 95 { // '_'
             return true
         }

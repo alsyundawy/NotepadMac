@@ -73,33 +73,36 @@
 
 - **Fonts & Sizes**: Choose between `Menlo`, `SF Mono`, `Monaco`, or `Courier New` (`9–36 pt`).
 - **Indentation & Spacing**: Select `2`, `4`, or `8` space widths and toggle space-vs-tab indentation (`SCI_SETTABWIDTH`, `SCI_SETINDENT`, `SCI_SETUSETABS`).
-- **Themes**: Switch between `SparkNotePad Light`, `SparkNotePad Dark`, `One Dark Pro`, `Dracula`, `Monokai`, `GitHub Light`, and `Solarized Light`.
+- **Themes (15 Built-in)**: Switch between `SparkNotePad Light`, `SparkNotePad Dark`, `One Dark Pro`, `Dracula`, `Monokai`, `GitHub Light`, `Solarized Light`, `Catppuccin Mocha`, `Catppuccin Latte`, `Tokyo Night`, `Nord Dark`, `Gruvbox Dark`, `GitHub Dark`, `Solarized Dark`, and `Ayu Dark`.
 
 ---
 
 ## 6. Lua 5.5.1 Scripting Console (`⌥⌘L`)
 
-NotepadMac embeds an isolated **Lua 5.5.1** scripting runtime (`CLua`) with direct buffer automation APIs:
+NotepadMac embeds an isolated **Lua 5.5.1** scripting runtime (`CLua` + `CLuaExtensions` with **LPeg 1.1.0** and **luautf8 0.3.0**) with direct buffer automation APIs (`lfs` stays disabled for sandbox isolation):
 
 ```lua
--- Prefix timestamp and uppercase selection
-local lines = editor.getLineCount()
-print("Document lines:", lines)
-editor.insertText(0, "-- Audited: " .. os.date("%Y-%m-%d") .. "\n")
+-- Parse words with LPeg and inspect Unicode length via luautf8
+local lpeg = require("lpeg")
+local u8 = require("luautf8")
+local text = editor.getText()
+print("Codepoints:", u8.len(text), "Lines:", editor.getLineCount())
 ```
 
-| Lua API                                | Description                              |
-| :------------------------------------- | :--------------------------------------- |
-| `editor.getText()`                     | Returns full active document text        |
-| `editor.setText(text)`                 | Replaces full document text              |
-| `editor.getSelection()`                | Returns active selection string          |
-| `editor.replaceSelection(text)`        | Replaces current selection / appends     |
-| `editor.getLineCount()`                | Returns 1-based line count               |
-| `editor.getCurrentLine()`              | Returns current 1-based cursor line      |
-| `editor.insertText(pos, text)`         | Inserts text at clamped character offset |
-| `editor.clear()`                       | Clears active document text              |
-| `editor.zoomIn()` / `editor.zoomOut()` | Zooms editor view in/out                 |
-| `print(...)`                           | Prints zero or more values to output log |
+| Lua API                                | Description                                      |
+| :------------------------------------- | :----------------------------------------------- |
+| `editor.getText()`                     | Returns full active document text                |
+| `editor.setText(text)`                 | Replaces full document text                      |
+| `editor.getSelection()`                | Returns active selection string                  |
+| `editor.replaceSelection(text)`        | Replaces current selection / appends             |
+| `editor.getLineCount()`                | Returns 1-based line count                       |
+| `editor.getCurrentLine()`              | Returns current 1-based cursor line              |
+| `editor.insertText(pos, text)`         | Inserts text at clamped character offset         |
+| `editor.clear()`                       | Clears active document text                      |
+| `editor.zoomIn()` / `editor.zoomOut()` | Zooms editor view in/out                         |
+| `print(...)`                           | Prints zero or more values to output log         |
+| `lpeg.match(pattern, text)`            | Matches Parsing Expression Grammars via Lua LPeg |
+| `utf8.len(str)` / `utf8.upper(str)`    | Unicode-aware UTF-8 operations via `luautf8`     |
 
 ---
 

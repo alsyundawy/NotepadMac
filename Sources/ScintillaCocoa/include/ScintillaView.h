@@ -45,8 +45,8 @@ extern NSString *const SCIUpdateUINotification;
 /**
  * SCIScrollView provides pre-macOS 10.14 tiling behavior.
  */
-@interface SCIScrollView : NSScrollView
-@property (nonatomic) BOOL rtlMode;
+@interface SCIScrollView : NSScrollView;
+
 @end
 
 /**
@@ -83,9 +83,7 @@ extern NSString *const SCIUpdateUINotification;
 
 /// When YES (default), pressing an editing/navigation key (Backspace, arrows,
 /// Home/End, Return) on a column (rectangular) selection first converts it to a
-/// stream multi-selection — matching Notepad++'s "column selection to
-/// multi-editing" behavior, so e.g. Backspace at column 0 joins lines instead
-/// of doing nothing. Wired from the kPrefColumnSel2MultiEdit user default.
+/// stream multi-selection.
 @property(nonatomic) BOOL columnSelToMultiEdit;
 
 + (Class) contentViewClass;

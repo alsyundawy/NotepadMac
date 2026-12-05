@@ -20,14 +20,16 @@
 #include <cmath>
 
 #include <stdexcept>
+#include <string>
 #include <string_view>
 #include <vector>
 #include <map>
 #include <optional>
+#include <algorithm>
+#include <iterator>
 #include <functional>
 #include <memory>
 #include <numeric>
-#include <iterator>
 #include <pthread.h>
 
 #import <Foundation/NSGeometry.h>
@@ -1982,10 +1984,11 @@ void ListBoxImpl::Create(Window & /*parent*/, int /*ctrlID*/, Scintilla::Interna
 
 	table.target = ds;
 	table.doubleAction = @selector(doubleClick:);
-	table.selectionHighlightStyle = NSTableViewSelectionHighlightStyleSourceList;
-
 	if (@available(macOS 11.0, *)) {
+		table.selectionHighlightStyle = NSTableViewSelectionHighlightStyleRegular;
 		[table setStyle: NSTableViewStylePlain];
+	} else {
+		table.selectionHighlightStyle = NSTableViewSelectionHighlightStyleSourceList;
 	}
 
 	wid = (__bridge_retained WindowID)winLB;
@@ -2022,7 +2025,6 @@ PRectangle ListBoxImpl::GetDesiredRect() {
 	if (@available(macOS 11.0, *)) {
 		itemHeight = table.rowHeight;
 	} else {
-		// There appears to be an extra pixel above and below the row contents
 		itemHeight = table.rowHeight + 2;
 	}
 
@@ -2285,13 +2287,11 @@ void Menu::Show(Point, const Window &) {
 //----------------- Platform -----------------------------------------------------------------------
 
 ColourRGBA Platform::Chrome() {
-	if (@available(macOS 10.14, *)) {
-		NSAppearance *appearance = [NSApp effectiveAppearance];
-		if (appearance != nil) {
-			NSAppearanceName match = [appearance bestMatchFromAppearancesWithNames:@[NSAppearanceNameDarkAqua, NSAppearanceNameAqua]];
-			if ([match isEqualToString:NSAppearanceNameDarkAqua]) {
-				return ColourRGBA(0x21, 0x25, 0x2B);
-			}
+	NSAppearance *appearance = [NSApp effectiveAppearance];
+	if (appearance != nil) {
+		NSAppearanceName match = [appearance bestMatchFromAppearancesWithNames:@[NSAppearanceNameDarkAqua, NSAppearanceNameAqua]];
+		if ([match isEqualToString:NSAppearanceNameDarkAqua]) {
+			return ColourRGBA(0x21, 0x25, 0x2B);
 		}
 	}
 	return ColourRGBA(0xE0, 0xE0, 0xE0);
@@ -2300,13 +2300,11 @@ ColourRGBA Platform::Chrome() {
 //--------------------------------------------------------------------------------------------------
 
 ColourRGBA Platform::ChromeHighlight() {
-	if (@available(macOS 10.14, *)) {
-		NSAppearance *appearance = [NSApp effectiveAppearance];
-		if (appearance != nil) {
-			NSAppearanceName match = [appearance bestMatchFromAppearancesWithNames:@[NSAppearanceNameDarkAqua, NSAppearanceNameAqua]];
-			if ([match isEqualToString:NSAppearanceNameDarkAqua]) {
-				return ColourRGBA(0x28, 0x2C, 0x34);
-			}
+	NSAppearance *appearance = [NSApp effectiveAppearance];
+	if (appearance != nil) {
+		NSAppearanceName match = [appearance bestMatchFromAppearancesWithNames:@[NSAppearanceNameDarkAqua, NSAppearanceNameAqua]];
+		if ([match isEqualToString:NSAppearanceNameDarkAqua]) {
+			return ColourRGBA(0x28, 0x2C, 0x34);
 		}
 	}
 	return ColourRGBA(0xFF, 0xFF, 0xFF);

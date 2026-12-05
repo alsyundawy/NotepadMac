@@ -1,38 +1,33 @@
 # Implementation Plan: NotepadMac
 
-## Architecture Overview
+## Architecture Overview (v1.1.0)
 
 NotepadMac is structured in three clear architectural layers:
 
-1. **Core Engine Layer (C++17 / Objective-C++)**:
-   - `ScintillaCocoa`: Official Scintilla 5.6.9 Cocoa engine (`ScintillaView`, `ScintillaCocoa`, `PlatCocoa`, `CellBuffer`, `Editor`, etc.)
-   - `LexillaCore`: Official Lexilla 5.5.5 syntax lexers (`LexCPP`, `LexMarkdown`, `LexPython`, `LexBash`, `LexHTML`, `LexYAML`, `LexNull`, etc.)
-   - Clean bridging header exposing `ScintillaView` and Scintilla message constants to Swift.
-2. **Bridge & Scripting Layer (Swift 6.x / Swift 5.9+)**:
-   - `ScintillaEditorRepresentable`: `NSViewRepresentable` wrapping `ScintillaView` for SwiftUI.
-   - `ScintillaEditorCoordinator`: Delegate coordinator managing Scintilla notifications, keyboard shortcuts, and document updates.
-   - `LuaEngine`: Scripting service embedding official Lua 5.5.1 via native `CLua` C-bridge.
-   - `LexerRegistry`: Maps file extensions and user selections to Lexilla lexers and style rules across 30+ languages.
-   - `Theme`: Maps theme color definitions to Scintilla style slots and SwiftUI views.
-3. **User Interface Chrome (SwiftUI 11.0+)**:
-   - `DocumentManager`: Observable state handling open tabs, unsaved states, active documents, and search queries.
-   - `NotepadToolbar`: Permanent dark `#21252b` toolbar with high-productivity actions and tooltips.
-   - `NotepadTabBar`: Custom tab bar with close buttons, modified markers, file badges, and color tags.
-   - `FindReplaceBar`: Search and replace bar supporting regex, case sensitivity, and whole words driving Scintilla natively.
-   - `NotepadStatusBar`: Live status bar displaying line/col, encoding, line ending, and lexer.
-   - `PreferencesView`: Preferences panel for fonts, themes, tabs, and scripting.
-   - `AboutView`: Modern macOS modal sheet showcasing engine badges, architecture, and features.
-   - `LuaConsoleSheet`: Interactive scripting runner and console.
+1. **Core Engine Layer (C++20 / Objective-C++)**:
+   - `ScintillaCocoa`: Official Scintilla 5.7.0 Cocoa engine (`ScintillaView`, `ScintillaCocoa`, `PlatCocoa`, `CellBuffer`, `Editor`, etc.) compiled with C++20 targeting macOS 10.15+ (`x86_64`) and macOS 11.0+ (`arm64`).
+   - `Lexilla`: Official Lexilla 5.6.0 syntax lexers (125 lexer sources, 139 canonical factories across `LexCPP`, `LexRust`, `LexZig`, `LexPython`, `LexMarkdown`, `LexGDScript`, `LexRaku`, etc.).
+   - `CLua`: Official embedded Lua 5.5.1 C runtime.
+   - Clean Objective-C++ bridging header exposing `ScintillaView`, `ScintillaCreateLexer`, and `ScintillaSetLexer` to Swift.
+2. **Bridge, Styling & Scripting Layer (Swift 5.9+ / 6.x)**:
+   - `ScintillaEditorRepresentable` & `ScintillaEditorRepresentable+SyntaxStyling`: `NSViewRepresentable` wrapping `ScintillaView` with lexer-aware `LexerSyntaxStyleMap` (`SciLexer.h` slots, bold/italic/underline/eolfill) and multi-set keyword/property assignment.
+   - `ScintillaEditorCoordinator`: Delegate coordinator managing Scintilla notifications, search/mark, keyboard shortcuts, autocomplete, and document sync.
+   - `LuaEngine`: Sandboxed Lua 5.5.1 service exposing `editor.*` automation APIs.
+   - `LexerRegistry`: 94 language profiles across Core, Data/Web, Extended, and Modern Lexilla/compiler ecosystems with path-basename and shebang detection.
+   - `Theme`: 15 built-in dark and light developer themes with Scintilla BGR color conversion.
+3. **User Interface Chrome (SwiftUI + AppKit / macOS 10.15 Catalina+)**:
+   - `DocumentManager` & `AppMetadata`: Observable state handling open tabs, reorder actions, rename/coloring, unsaved-change guards, and centralized version metadata (`1.1.0`, `macOS 10.15`).
+   - `NotepadToolbar`: Permanent dark `#21252b` toolbar with productivity actions and tooltips.
+   - `NotepadTabBar`: Refined NotepadNext-style attached tabs (top two corners smoothly curved `6pt` via circular arcs, clean resting dividers, uniform `30pt` height, animation-free switching), custom tab colors, quick-actions Open Tabs switcher, double-click new tab, and tab reorder actions.
+   - `FindReplaceBar` & `FindReplaceDialogView`: Inline and modal search, replace, regex, and Mark hub.
+   - `ToolsDialogView`: Hash, MIME, Converter, AES-256-GCM Crypto, and HTML/CSS/JS/JSON Developer Tools.
+   - `NotepadStatusBar`, `PreferencesView`, `AboutView`, `LuaConsoleSheet`, `CrashRecoverySheet`, `RenameTabSheet`, `CheckUpdateDialogView`.
 
-## Execution Order
+## Execution Order (v1.1.0 Upgrade & Catalina Compatibility)
 
-1. Setup package structure (`Package.swift`, source folders, gitignore, licenses).
-2. Integrate Scintilla 5.6.9 and Lexilla 5.5.5 source files with C++17 compilation and bridging header.
-3. Integrate official Lua 5.5.1 via native `CLua` module.
-4. Implement theme engine and 7 developer themes.
-5. Implement lexer configuration for 30+ languages.
-6. Implement `ScintillaEditorRepresentable` and `DocumentManager`.
-7. Build SwiftUI Chrome (Toolbar, Tab bar, Find/Replace bar, Status bar, Preferences, Lua Console, About View).
-8. Implement Universal Binary build scripts (`build-app.sh` and `build-dmg.sh`).
-9. Verify universal binary (`arm64` + `x86_64`) with `lipo` and verify all features.
-10. Setup CI/CD with MegaLinter, CodeQL, and Universal Build GitHub Actions.
+1. Configure `Package.swift`, `Resources/Info.plist`, and throttled (`-j 2`) build scripts to C++20 and macOS 10.15 Catalina+ (`x86_64` 10.15+ & `arm64` 11.0+).
+2. Sync Scintilla 5.7.0 & Lexilla 5.6.0 into `Sources/ScintillaCocoa/` preserving Cocoa dark chrome, `columnSelToMultiEdit`, wheel snap/accel, and macOS delete shortcuts while adding macOS 10.15 runtime fallbacks and eliminating dead code.
+3. Centralize version constants in `AppMetadata.swift` (`1.1.0`, Build `2026.12`, `macOS 10.15`) and add `CatalinaCompat.swift` + `CatalinaAppRunner`.
+4. Upgrade `LexerRegistry` (94 profiles, Lua 5.5.1 `global`, native `gdscript`, `typescript`, `bibtex`, Lexilla 5.6.0 properties) and implement `LexerSyntaxStyleMap`.
+5. Refine `NotepadTabBar.swift` with attached top-two-corner rounded NotepadNext tabs (`6pt` arc curve, clean resting tabs, zero stiff animations) and quick-actions switcher + tab reorder support.
+6. Update all documentation, metadata references, unit tests, and run live engine verification, linters, and universal builds.

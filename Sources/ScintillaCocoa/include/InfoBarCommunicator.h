@@ -1,4 +1,5 @@
 #import <Cocoa/Cocoa.h>
+
 /*
  * InfoBarCommunicator.h - Definitions of a communication protocol and other data types used for
  *                         the info bar implementation.

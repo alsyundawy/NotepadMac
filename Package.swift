@@ -27,7 +27,7 @@ import PackageDescription
 let package = Package(
     name: "NotepadMac",
     platforms: [
-        .macOS(.v11)
+        .macOS(.v10_15)
     ],
     products: [
         .executable(
@@ -98,5 +98,5 @@ let package = Package(
             path: "Tests/NotepadMacTests"
         )
     ],
-    cxxLanguageStandard: .cxx17
+    cxxLanguageStandard: .cxx20
 )

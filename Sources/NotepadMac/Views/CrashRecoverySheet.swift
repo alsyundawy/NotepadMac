@@ -62,9 +62,8 @@ public struct CrashRecoverySheet: View {
 
     private var headerBar: some View {
         HStack(spacing: 10) {
-            Image(systemName: "arrow.counterclockwise.circle")
+            CompatSymbol("arrow.counterclockwise.circle", size: 16, weight: .semibold)
                 .foregroundColor(.blue)
-                .font(.system(size: 16, weight: .semibold))
 
             Text(loc("crash_recovery_title"))
                 .font(.system(size: 14, weight: .bold))
@@ -84,9 +83,8 @@ public struct CrashRecoverySheet: View {
 
     private var infoBanner: some View {
         HStack(spacing: 12) {
-            Image(systemName: "shield.lefthalf.filled")
+            CompatSymbol("shield.lefthalf.filled", size: 24)
                 .foregroundColor(.orange)
-                .font(.system(size: 24))
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(loc("crash_recovery_subtitle"))
@@ -132,11 +130,10 @@ public struct CrashRecoverySheet: View {
                     }
                 }
             ))
-            .toggleStyle(.checkbox)
+            .toggleStyle(CheckboxToggleStyle())
             .labelsHidden()
 
-            Image(systemName: snapshot.isUntitled ? "doc.badge.ellipsis" : "doc.text")
-                .font(.system(size: 14))
+            CompatSymbol(snapshot.isUntitled ? "doc.badge.ellipsis" : "doc.text", size: 14)
                 .foregroundColor(.blue)
 
             VStack(alignment: .leading, spacing: 2) {
@@ -182,6 +179,7 @@ public struct CrashRecoverySheet: View {
         .onTapGesture {
             previewedSnapshot = snapshot
         }
+        .accessibility(addTraits: .isButton)
     }
 
     // MARK: - Preview Section
@@ -189,11 +187,11 @@ public struct CrashRecoverySheet: View {
     private func previewSection(for snapshot: RecoverySnapshot) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Text("Content Preview — \(snapshot.title)")
+                Text("\(loc("content_preview")) — \(snapshot.title)")
                     .font(.system(size: 10, weight: .semibold))
                     .foregroundColor(.secondary)
                 Spacer()
-                Text("SHA-256 Verified")
+                Text(loc("sha256_verified"))
                     .font(.system(size: 9, weight: .medium))
                     .foregroundColor(.green)
             }
@@ -249,7 +247,7 @@ public struct CrashRecoverySheet: View {
             }
             .buttonStyle(ProminentButtonStyle())
             .font(.system(size: 12, weight: .semibold))
-            .keyboardShortcut(.defaultAction)
+            .compatDefaultAction()
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)

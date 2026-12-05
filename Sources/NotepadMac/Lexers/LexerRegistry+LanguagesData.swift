@@ -25,16 +25,57 @@ import Foundation
 extension LexerRegistry {
     static let langJavaScript = LanguageDefinition(
         id: "javascript",
-        displayName: "JavaScript / TypeScript",
+        displayName: "JavaScript",
         lexerID: "cpp",
-        fileExtensions: ["js", "jsx", "ts", "tsx", "mjs", "cjs"],
+        fileExtensions: ["js", "jsx", "mjs", "cjs"],
         keywords: (
-            "function var let const return if else switch case default for in " +
-            "of while do break continue try catch finally throw new typeof " +
-            "instanceof void delete import export from default async await " +
-            "class extends super this true false null undefined interface type " +
-            "enum namespace readonly declare abstract satisfies as"
+            "async await break case catch class const continue debugger " +
+            "default delete do else export extends false finally for from " +
+            "function if import in instanceof let new null of return static " +
+            "super switch this throw true try typeof undefined var void while " +
+            "with yield"
         ),
+        keywordSets: [
+            1: (
+                "Array Object String Number Boolean BigInt Symbol Math JSON " +
+                "Date RegExp Promise Map Set WeakMap WeakSet Error TypeError " +
+                "console window document globalThis process fetch Response Request"
+            )
+        ],
+        lexerProperties: [
+            "lexer.cpp.backquoted.strings": "1",
+            "lexer.cpp.digit.separator": "_",
+            "lexer.cpp.escape.sequence": "1"
+        ],
+        isFoldable: true
+    )
+
+    static let langTypeScript = LanguageDefinition(
+        id: "typescript",
+        displayName: "TypeScript",
+        lexerID: "cpp",
+        fileExtensions: ["ts", "tsx", "mts", "cts"],
+        keywords: (
+            "abstract as async await break case catch class const continue " +
+            "debugger declare default delete do else enum export extends " +
+            "false finally for from function get if implements import in " +
+            "infer instanceof interface is keyof let module namespace new " +
+            "null of override package private protected public readonly " +
+            "return satisfies set static super switch this throw true try " +
+            "type typeof undefined unique var void while with yield"
+        ),
+        keywordSets: [
+            1: (
+                "any bigint boolean never number object string symbol unknown " +
+                "void Array Record Partial Required Readonly Pick Omit Exclude " +
+                "Extract NonNullable ReturnType Parameters Awaited Promise Map Set"
+            )
+        ],
+        lexerProperties: [
+            "lexer.cpp.backquoted.strings": "1",
+            "lexer.cpp.digit.separator": "_",
+            "lexer.cpp.escape.sequence": "1"
+        ],
         isFoldable: true
     )
 
@@ -42,7 +83,7 @@ extension LexerRegistry {
         id: "html",
         displayName: "HTML",
         lexerID: "hypertext",
-        fileExtensions: ["html", "htm", "xhtml"],
+        fileExtensions: ["html", "htm", "xhtml", "shtml"],
         keywords: (
             "!doctype a abbr address area article aside audio b base bdi bdo " +
             "blockquote body br button canvas caption cite code col colgroup " +
@@ -53,8 +94,16 @@ extension LexerRegistry {
             "output p param picture pre progress q rb rp rt rtc ruby s samp " +
             "script section select small source span strong style sub summary " +
             "sup table tbody td template textarea tfoot th thead time title " +
-            "tr track u ul var video wbr"
+            "tr track u ul var video wbr class id style href src rel type"
         ),
+        keywordSets: [
+            1: "function const let var return if else for while import export async await"
+        ],
+        lexerProperties: [
+            "fold.html": "1",
+            "fold.html.preprocessor": "1",
+            "lexer.html.django": "1"
+        ],
         isFoldable: true
     )
 
@@ -64,11 +113,20 @@ extension LexerRegistry {
         lexerID: "css",
         fileExtensions: ["css", "scss", "sass", "less"],
         keywords: (
-            "color background margin padding border font display position " +
-            "width height top left right bottom z-index opacity flex grid " +
-            "transform transition animation overflow box-shadow border-radius " +
-            "content cursor align-items justify-content"
+            "align-content align-items align-self all animation aspect-ratio " +
+            "backdrop-filter background background-color border border-radius " +
+            "bottom box-shadow box-sizing color column-gap container content " +
+            "cursor display flex flex-direction flex-wrap float font-family " +
+            "font-size font-weight gap grid grid-template-columns grid-template-rows " +
+            "height inset justify-content left line-height margin max-width " +
+            "min-height opacity order outline overflow padding place-items " +
+            "pointer-events position right rotate scale top transform " +
+            "transition translate user-select visibility width z-index"
         ),
+        keywordSets: [
+            1: "hover active focus focus-visible visited checked disabled first-child last-child nth-child not where is has",
+            4: "before after first-line first-letter selection placeholder marker"
+        ],
         isFoldable: true
     )
 
@@ -80,13 +138,33 @@ extension LexerRegistry {
             "php", "phtml", "php3", "php4", "php5", "php7", "php8"
         ],
         keywords: (
-            "echo print if else elseif while do for foreach as break " +
-            "continue switch case default break return require include " +
-            "require_once include_once function class public protected " +
-            "private static final abstract interface implements extends " +
-            "const new clone try catch finally throw trait namespace use " +
-            "global var null true false"
+            "html head body div span p a form input button script style " +
+            "abstract and array as break callable case catch class clone " +
+            "const continue declare default do echo else elseif empty " +
+            "enddeclare endfor endforeach endif endswitch endwhile enum eval " +
+            "exit extends final finally fn for foreach function global goto " +
+            "if implements include include_once instanceof insteadof " +
+            "interface isset list match namespace new or print private " +
+            "protected public readonly require require_once return static " +
+            "switch throw trait try unset use var while xor yield null true false"
         ),
+        keywordSets: [
+            4: (
+                "__construct __destruct abstract and array as break callable " +
+                "case catch class clone const continue declare default do echo " +
+                "else elseif empty enddeclare endfor endforeach endif endswitch " +
+                "endwhile enum eval exit extends final finally fn for foreach " +
+                "function global goto if implements include include_once " +
+                "instanceof insteadof interface isset list match namespace new " +
+                "or print private protected public readonly require require_once " +
+                "return static switch throw trait try unset use var while xor " +
+                "yield null true false mixed never void int float string bool"
+            )
+        ],
+        lexerProperties: [
+            "lexer.html.allow.php": "1",
+            "fold.html": "1"
+        ],
         isFoldable: true
     )
 
@@ -96,10 +174,12 @@ extension LexerRegistry {
         lexerID: "ruby",
         fileExtensions: ["rb", "rake", "gemspec", "ru"],
         keywords: (
-            "BEGIN END alias and begin break case class def defined? do " +
-            "else elsif end ensure false for if in module next nil not or " +
-            "redo rescue retry return self super then true undef unless " +
-            "until when while yield"
+            "BEGIN END __ENCODING__ __END__ __FILE__ __LINE__ alias and " +
+            "begin break case class def defined? do else elsif end ensure " +
+            "false for if in module next nil not or redo rescue retry return " +
+            "self super then true undef unless until when while yield " +
+            "require require_relative attr_reader attr_writer attr_accessor " +
+            "private protected public include extend"
         ),
         isFoldable: true
     )
@@ -110,9 +190,10 @@ extension LexerRegistry {
         lexerID: "perl",
         fileExtensions: ["pl", "pm", "t"],
         keywords: (
-            "my our local sub if unless else elsif while until for " +
-            "foreach do continue return last next redo goto use require " +
-            "package format"
+            "continue do else elsif for foreach goto if last local my next " +
+            "no our package redo require return state sub unless until use " +
+            "while __DATA__ __END__ __FILE__ __LINE__ __PACKAGE__ cmp eq ge " +
+            "gt le lt ne not or and xor print say chomp defined undef"
         ),
         isFoldable: true
     )
@@ -122,14 +203,19 @@ extension LexerRegistry {
         displayName: "Shell / Bash / Zsh",
         lexerID: "bash",
         fileExtensions: [
-            "sh", "bash", "zsh", "command", "profile", "bashrc", "zshrc"
+            "sh", "bash", "zsh", "fish", "ksh", "command", "profile",
+            "bashrc", "zshrc"
         ],
         keywords: (
             "if then else elif fi case esac for select while until do done " +
-            "in function time declare typeset local readonly export return " +
-            "exit trap shift test eval exec source alias unalias true false " +
-            "echo printf"
+            "in function time coproc declare typeset local readonly export " +
+            "unset return exit trap shift test eval exec source autoload " +
+            "alias unalias true false echo printf read mapfile set shopt"
         ),
+        lexerProperties: [
+            "lexer.bash.command.substitution": "1",
+            "lexer.bash.special.parameter": "1"
+        ],
         isFoldable: true
     )
 
@@ -140,10 +226,18 @@ extension LexerRegistry {
         fileExtensions: ["ps1", "psm1", "psd1"],
         keywords: (
             "begin break catch class continue data do dynamicparam else " +
-            "elseif end exit filter finally for foreach from function if " +
-            "in inlinescript param process return switch throw trap try " +
-            "until using virtual while workflow parallel sequence inline"
+            "elseif end enum exit filter finally for foreach from function " +
+            "hidden if in inlinescript param process return switch throw " +
+            "trap try until using virtual while workflow"
         ),
+        keywordSets: [
+            1: (
+                "Write-Host Write-Output Write-Error Get-ChildItem Set-Location " +
+                "Get-Content Set-Content Copy-Item Move-Item Remove-Item " +
+                "Test-Path Invoke-WebRequest Invoke-RestMethod Select-Object " +
+                "Where-Object ForEach-Object Sort-Object Group-Object"
+            )
+        ],
         isFoldable: true
     )
 
@@ -170,9 +264,17 @@ extension LexerRegistry {
             "float for goto if implements import instanceof int interface " +
             "long native new package private protected public return short " +
             "static strictfp super switch synchronized this throw throws " +
-            "transient try void volatile while true false null record " +
-            "sealed permits var yield"
+            "transient try void volatile while true false null non-sealed " +
+            "permits record sealed var when yield"
         ),
+        keywordSets: [
+            1: "String Integer Long Double Float Boolean List Map Set Optional Stream Objects"
+        ],
+        lexerProperties: [
+            "lexer.cpp.digit.separator": "_",
+            "lexer.cpp.triplequoted.strings": "1",
+            "lexer.cpp.escape.sequence": "1"
+        ],
         isFoldable: true
     )
 
@@ -180,7 +282,7 @@ extension LexerRegistry {
         id: "csharp",
         displayName: "C#",
         lexerID: "cpp",
-        fileExtensions: ["cs"],
+        fileExtensions: ["cs", "csx"],
         keywords: (
             "abstract as base bool break byte case catch char checked class " +
             "const continue decimal default delegate do double else enum event " +
@@ -190,8 +292,17 @@ extension LexerRegistry {
             "public readonly ref return sbyte sealed short sizeof " +
             "stackalloc static string struct switch this throw true try " +
             "typeof uint ulong unchecked unsafe ushort using virtual void " +
-            "volatile while async await var record init"
+            "volatile while async await file init record required scoped var " +
+            "when with"
         ),
+        keywordSets: [
+            1: "List Dictionary HashSet Task ValueTask IEnumerable Console String Guid DateTime Span ReadOnlySpan"
+        ],
+        lexerProperties: [
+            "lexer.cpp.digit.separator": "_",
+            "lexer.cpp.triplequoted.strings": "1",
+            "lexer.cpp.escape.sequence": "1"
+        ],
         isFoldable: true
     )
 
@@ -199,15 +310,29 @@ extension LexerRegistry {
         id: "sql",
         displayName: "SQL",
         lexerID: "sql",
-        fileExtensions: ["sql", "ddl", "dml"],
+        fileExtensions: ["sql", "ddl", "dml", "pgsql"],
         keywords: (
-            "select from where insert into update delete join left right inner " +
-            "outer full group by order having limit offset create table drop " +
-            "alter add constraint primary key foreign references default " +
-            "check unique index view trigger procedure function begin end " +
-            "commit rollback union all as and or not in is null between like " +
-            "case when then else distinct exists"
+            "select from where insert into update delete join left right " +
+            "inner outer cross full group by order having limit offset " +
+            "fetch next only create alter drop truncate table view index " +
+            "trigger procedure function add constraint primary key foreign " +
+            "references default check unique begin commit rollback union " +
+            "intersect except all as and or not in is null between like " +
+            "ilike case when then else end distinct exists returning with " +
+            "recursive over partition window"
         ),
+        keywordSets: [
+            1: (
+                "int integer bigint smallint serial bigserial text varchar " +
+                "char boolean date timestamp timestamptz json jsonb uuid " +
+                "numeric decimal float double precision count sum avg min max " +
+                "coalesce nullif now"
+            )
+        ],
+        lexerProperties: [
+            "lexer.sql.backticks.identifier": "1",
+            "lexer.sql.numbersign.comment": "1"
+        ],
         isFoldable: true
     )
 
@@ -216,18 +341,26 @@ extension LexerRegistry {
         displayName: "XML",
         lexerID: "xml",
         fileExtensions: [
-            "xml", "plist", "svg", "xsd", "xsl", "pom", "rss", "atom"
+            "xml", "plist", "svg", "xsd", "xsl", "xslt", "pom", "rss",
+            "atom", "csproj", "fsproj", "pbxproj"
         ],
         keywords: "",
+        lexerProperties: [
+            "fold.html": "1"
+        ],
         isFoldable: true
     )
 
     static let langJson = LanguageDefinition(
         id: "json",
-        displayName: "JSON",
+        displayName: "JSON / JSON5 / JSONC",
         lexerID: "json",
-        fileExtensions: ["json", "json5", "jsonl", "geojson"],
-        keywords: "true false null",
+        fileExtensions: ["json", "json5", "jsonc", "jsonl", "ndjson", "geojson"],
+        keywords: "true false null Infinity NaN",
+        lexerProperties: [
+            "lexer.json.allow.comments": "1",
+            "lexer.json.escape.sequence": "1"
+        ],
         isFoldable: true
     )
 
@@ -237,6 +370,9 @@ extension LexerRegistry {
         lexerID: "yaml",
         fileExtensions: ["yml", "yaml"],
         keywords: "true false yes no null on off",
+        lexerProperties: [
+            "fold.comment.yaml": "1"
+        ],
         isFoldable: true
     )
 
@@ -245,7 +381,7 @@ extension LexerRegistry {
         displayName: "TOML",
         lexerID: "toml",
         fileExtensions: ["toml", "tml"],
-        keywords: "true false",
+        keywords: "true false inf nan",
         isFoldable: true
     )
 
@@ -253,8 +389,11 @@ extension LexerRegistry {
         id: "markdown",
         displayName: "Markdown",
         lexerID: "markdown",
-        fileExtensions: ["md", "markdown", "mdown", "mkd"],
+        fileExtensions: ["md", "markdown", "mdown", "mkd", "mdx"],
         keywords: "",
+        lexerProperties: [
+            "lexer.markdown.header.eolfill": "1"
+        ],
         isFoldable: true
     )
 
@@ -273,8 +412,8 @@ extension LexerRegistry {
         lexerID: "makefile",
         fileExtensions: ["mk", "make", "makefile", "GNUmakefile"],
         keywords: (
-            "include define endef ifeq ifneq ifdef ifndef else endif " +
-            "override export unexport vpath"
+            "include -include sinclude define endef ifeq ifneq ifdef ifndef " +
+            "else endif override export unexport vpath"
         ),
         isFoldable: true
     )
@@ -286,19 +425,33 @@ extension LexerRegistry {
         fileExtensions: ["cmake", "CMakeLists.txt"],
         keywords: (
             "cmake_minimum_required project add_executable add_library " +
-            "target_link_libraries target_include_directories set " +
-            "find_package message if else elseif endif foreach endforeach " +
-            "while endwhile function endfunction macro endmacro return"
+            "add_subdirectory target_link_libraries target_include_directories " +
+            "target_compile_definitions target_compile_options set unset list " +
+            "option find_package include install message if else elseif endif " +
+            "foreach endforeach while endwhile function endfunction macro " +
+            "endmacro return"
         ),
+        keywordSets: [
+            1: (
+                "PUBLIC PRIVATE INTERFACE REQUIRED CONFIG COMPONENTS PROPERTIES " +
+                "CMAKE_CXX_STANDARD CMAKE_BUILD_TYPE ON OFF TRUE FALSE"
+            )
+        ],
         isFoldable: true
     )
 
     static let langProps = LanguageDefinition(
         id: "props",
-        displayName: "Properties / INI / Config",
+        displayName: "Properties / INI / Env",
         lexerID: "props",
-        fileExtensions: ["ini", "conf", "cfg", "properties", "prefs"],
+        fileExtensions: [
+            "ini", "cfg", "properties", "prefs", "env", "gitignore",
+            "gitattributes", "editorconfig"
+        ],
         keywords: "",
+        lexerProperties: [
+            "lexer.props.allow.initial.spaces": "1"
+        ],
         isFoldable: true
     )
 }

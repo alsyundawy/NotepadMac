@@ -59,9 +59,8 @@ public struct FindReplaceDialogView: View {
 
     private var headerBar: some View {
         HStack {
-            Image(systemName: headerIcon)
+            CompatSymbol(headerIcon, size: 15, weight: .bold)
                 .foregroundColor(.blue)
-                .font(.system(size: 15, weight: .bold))
 
             Text(loc("find_replace_hub"))
                 .font(.system(size: 14, weight: .bold))
@@ -143,8 +142,7 @@ public struct FindReplaceDialogView: View {
                     .foregroundColor(.secondary)
 
                 HStack(spacing: 8) {
-                    Image(systemName: documentManager.findDialogTab == 2 ? "bookmark" : "magnifyingglass")
-                        .font(.system(size: 12))
+                    CompatSymbol(documentManager.findDialogTab == 2 ? "bookmark" : "magnifyingglass", size: 12)
                         .foregroundColor(.blue.opacity(0.8))
 
                     TextField(loc("search_field_placeholder"), text: $documentManager.searchQuery, onCommit: {
@@ -158,13 +156,13 @@ public struct FindReplaceDialogView: View {
                     .font(.system(size: 12))
 
                     if !documentManager.searchQuery.isEmpty {
-                        Image(systemName: "xmark.circle")
-                            .font(.system(size: 12))
+                        CompatSymbol("xmark.circle", size: 12)
                             .foregroundColor(.secondary)
                             .contentShape(Rectangle())
                             .onTapGesture {
                                 documentManager.searchQuery = ""
                             }
+                            .accessibility(addTraits: .isButton)
                     }
                 }
                 .padding(.horizontal, 10)
@@ -190,8 +188,7 @@ public struct FindReplaceDialogView: View {
                         .foregroundColor(.secondary)
 
                     HStack(spacing: 8) {
-                        Image(systemName: "arrow.triangle.2.circlepath")
-                            .font(.system(size: 11))
+                        CompatSymbol("arrow.triangle.2.circlepath", size: 11)
                             .foregroundColor(.orange.opacity(0.85))
 
                         TextField(loc("replace_field_placeholder"), text: $documentManager.replaceQuery, onCommit: {
@@ -201,13 +198,13 @@ public struct FindReplaceDialogView: View {
                         .font(.system(size: 12))
 
                         if !documentManager.replaceQuery.isEmpty {
-                            Image(systemName: "xmark.circle")
-                                .font(.system(size: 12))
+                            CompatSymbol("xmark.circle", size: 12)
                                 .foregroundColor(.secondary)
                                 .contentShape(Rectangle())
                                 .onTapGesture {
                                     documentManager.replaceQuery = ""
                                 }
+                                .accessibility(addTraits: .isButton)
                         }
                     }
                     .padding(.horizontal, 10)
@@ -223,10 +220,9 @@ public struct FindReplaceDialogView: View {
             } else if documentManager.findDialogTab == 2 {
                 // Informative helper text for Mark tab
                 HStack(spacing: 6) {
-                    Image(systemName: "info.circle")
+                    CompatSymbol("info.circle", size: 11)
                         .foregroundColor(.blue.opacity(0.8))
-                        .font(.system(size: 11))
-                    Text("Highlights matching occurrences and optionally bookmarks lines in the margin.")
+                    Text(loc("mark_help_text"))
                         .font(.system(size: 10))
                         .foregroundColor(.secondary)
                 }
@@ -283,7 +279,7 @@ public struct FindReplaceDialogView: View {
         if documentManager.findDialogTab == 2 {
             // Mark Options Card
             VStack(alignment: .leading, spacing: 6) {
-                Text("MARK ATTRIBUTES")
+                Text(loc("mark_attributes"))
                     .font(.system(size: 10, weight: .bold))
                     .foregroundColor(.secondary)
 
@@ -315,10 +311,11 @@ public struct FindReplaceDialogView: View {
                     .foregroundColor(.secondary)
 
                 HStack(spacing: 4) {
-                    Button(action: { documentManager.searchDirectionUp = false }) {
+                    Button {
+                        documentManager.searchDirectionUp = false
+                    } label: {
                         HStack(spacing: 4) {
-                            Image(systemName: "arrow.down")
-                                .font(.system(size: 10))
+                            CompatSymbol("arrow.down", size: 10)
                             Text(loc("down"))
                                 .font(.system(size: 11, weight: !documentManager.searchDirectionUp ? .semibold : .regular))
                         }
@@ -329,12 +326,13 @@ public struct FindReplaceDialogView: View {
                         .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
                     }
                     .buttonStyle(PlainButtonStyle())
-                    .focusable(false)
+                    .compatFocusDisabled()
 
-                    Button(action: { documentManager.searchDirectionUp = true }) {
+                    Button {
+                        documentManager.searchDirectionUp = true
+                    } label: {
                         HStack(spacing: 4) {
-                            Image(systemName: "arrow.up")
-                                .font(.system(size: 10))
+                            CompatSymbol("arrow.up", size: 10)
                             Text(loc("up"))
                                 .font(.system(size: 11, weight: documentManager.searchDirectionUp ? .semibold : .regular))
                         }
@@ -345,7 +343,7 @@ public struct FindReplaceDialogView: View {
                         .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
                     }
                     .buttonStyle(PlainButtonStyle())
-                    .focusable(false)
+                    .compatFocusDisabled()
                 }
                 .padding(2)
                 .background(Color(NSColor.controlBackgroundColor))
@@ -356,9 +354,8 @@ public struct FindReplaceDialogView: View {
 
     private var documentContextBadge: some View {
         HStack(spacing: 8) {
-            Image(systemName: "doc.text")
+            CompatSymbol("doc.text", size: 10)
                 .foregroundColor(.secondary)
-                .font(.system(size: 10))
 
             Text(documentManager.activeDocument?.title ?? "Document")
                 .font(.system(size: 10, weight: .medium))
@@ -368,7 +365,7 @@ public struct FindReplaceDialogView: View {
             Spacer()
 
             if let doc = documentManager.activeDocument {
-                Text("\(doc.lineCount) lines")
+                Text("\(doc.lineCount) \(loc("lines"))")
                     .font(.system(size: 10, design: .monospaced))
                     .foregroundColor(.secondary)
             }
@@ -399,7 +396,7 @@ public struct FindReplaceDialogView: View {
             DialogActionSecondaryButton(title: loc("close"), icon: "xmark") {
                 documentManager.isFindReplaceDialogPresented = false
             }
-            .keyboardShortcut(.cancelAction)
+            .compatCancelAction()
         }
     }
 
@@ -408,8 +405,7 @@ public struct FindReplaceDialogView: View {
             // Find Next (Primary)
             Button(action: triggerFindNext) {
                 HStack(spacing: 5) {
-                    Image(systemName: "magnifyingglass")
-                        .font(.system(size: 11, weight: .bold))
+                    CompatSymbol("magnifyingglass", size: 11, weight: .bold)
                     Text(loc("find_next"))
                         .font(.system(size: 11, weight: .semibold))
                 }
@@ -417,7 +413,7 @@ public struct FindReplaceDialogView: View {
                 .frame(height: 28)
             }
             .buttonStyle(ProminentButtonStyle())
-            .keyboardShortcut(.defaultAction)
+            .compatDefaultAction()
 
             DialogActionSecondaryButton(title: loc("find_prev"), icon: "chevron.up") {
                 triggerFindPrevious()
@@ -434,8 +430,7 @@ public struct FindReplaceDialogView: View {
             // Replace Next (Primary)
             Button(action: triggerReplaceNext) {
                 HStack(spacing: 5) {
-                    Image(systemName: "arrow.triangle.2.circlepath")
-                        .font(.system(size: 11, weight: .bold))
+                    CompatSymbol("arrow.triangle.2.circlepath", size: 11, weight: .bold)
                     Text(loc("replace_next"))
                         .font(.system(size: 11, weight: .semibold))
                 }
@@ -443,7 +438,7 @@ public struct FindReplaceDialogView: View {
                 .frame(height: 28)
             }
             .buttonStyle(ProminentButtonStyle())
-            .keyboardShortcut(.defaultAction)
+            .compatDefaultAction()
 
             DialogActionSecondaryButton(title: loc("replace_all"), icon: "arrow.triangle.2.circlepath") {
                 triggerReplaceAll()
@@ -468,8 +463,7 @@ public struct FindReplaceDialogView: View {
             // Mark All (Primary)
             Button(action: triggerMarkAll) {
                 HStack(spacing: 5) {
-                    Image(systemName: "bookmark")
-                        .font(.system(size: 11, weight: .bold))
+                    CompatSymbol("bookmark", size: 11, weight: .bold)
                     Text(loc("mark_all"))
                         .font(.system(size: 11, weight: .semibold))
                 }
@@ -477,7 +471,7 @@ public struct FindReplaceDialogView: View {
                 .frame(height: 28)
             }
             .buttonStyle(ProminentButtonStyle())
-            .keyboardShortcut(.defaultAction)
+            .compatDefaultAction()
 
             DialogActionSecondaryButton(title: loc("clear_all_marks"), icon: "trash") {
                 triggerClearMarks()
@@ -497,8 +491,7 @@ public struct FindReplaceDialogView: View {
 
     private var statusFooter: some View {
         HStack(spacing: 8) {
-            Image(systemName: statusIcon)
-                .font(.system(size: 12))
+            CompatSymbol(statusIcon, size: 12)
                 .foregroundColor(statusColor)
 
             Text(documentManager.searchStatus.isEmpty ? loc("ready_to_search") : documentManager.searchStatus)
@@ -670,7 +663,9 @@ private struct OptionToggleCard: View {
     @Binding var isOn: Bool
 
     var body: some View {
-        Button(action: { isOn.toggle() }) {
+        Button {
+            isOn.toggle()
+        } label: {
             HStack(spacing: 6) {
                 ZStack {
                     RoundedRectangle(cornerRadius: 4, style: .continuous)
@@ -682,8 +677,7 @@ private struct OptionToggleCard: View {
                             .fill(Color.blue)
                             .frame(width: 14, height: 14)
 
-                        Image(systemName: "checkmark")
-                            .font(.system(size: 8, weight: .bold))
+                        CompatSymbol("checkmark", size: 8, weight: .bold)
                             .foregroundColor(.white)
                     }
                 }
@@ -704,7 +698,7 @@ private struct OptionToggleCard: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(PlainButtonStyle())
-        .focusable(false)
+        .compatFocusDisabled()
         .contentShape(Rectangle())
     }
 }
@@ -719,8 +713,7 @@ private struct DialogActionSecondaryButton: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 5) {
-                Image(systemName: icon)
-                    .font(.system(size: 10))
+                CompatSymbol(icon, size: 10)
                 Text(title)
                     .font(.system(size: 11, weight: .medium))
             }
@@ -736,7 +729,7 @@ private struct DialogActionSecondaryButton: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(PlainButtonStyle())
-        .focusable(false)
+        .compatFocusDisabled()
         .contentShape(Rectangle())
         .onHover { isHovering = $0 }
     }

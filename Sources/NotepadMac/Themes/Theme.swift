@@ -511,7 +511,14 @@ extension Color {
 
     /// Formats Color into standard #RRGGBB uppercase hex string
     public func toHex() -> String {
-        NSColor(self).toHex()
+        if #available(macOS 11.0, *) {
+            return NSColor(self).toHex()
+        }
+        let desc = String(describing: self).trimmingCharacters(in: .whitespacesAndNewlines)
+        if desc.hasPrefix("#"), desc.count >= 7 {
+            return String(desc.prefix(7)).uppercased()
+        }
+        return "#808080"
     }
 }
 

@@ -88,9 +88,8 @@ public struct RenameTabSheet: View {
 
     private var headerBar: some View {
         HStack(spacing: 10) {
-            Image(systemName: "pencil.and.outline")
+            CompatSymbol("pencil.and.outline", size: 15, weight: .semibold)
                 .foregroundColor(.blue)
-                .font(.system(size: 15, weight: .semibold))
 
             Text(loc("rename_tab_title"))
                 .font(.system(size: 13, weight: .bold))
@@ -110,9 +109,8 @@ public struct RenameTabSheet: View {
 
     private func diskFileInfoBanner(doc: EditorDocument) -> some View {
         HStack(spacing: 10) {
-            Image(systemName: "externaldrive.badge.timemachine")
+            CompatSymbol("externaldrive.badge.timemachine", size: 18)
                 .foregroundColor(.orange)
-                .font(.system(size: 18))
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(loc("file_rename_warning"))
@@ -148,9 +146,8 @@ public struct RenameTabSheet: View {
 
             if let errorMsg = documentManager.renameTabError {
                 HStack(spacing: 4) {
-                    Image(systemName: "exclamationmark.triangle.fill")
+                    CompatSymbol("exclamationmark.triangle.fill", size: 11)
                         .foregroundColor(.red)
-                        .font(.system(size: 11))
                     Text(errorMsg)
                         .foregroundColor(.red)
                         .font(.system(size: 11))
@@ -177,8 +174,7 @@ public struct RenameTabSheet: View {
                             .stroke(Color.gray.opacity(0.4), lineWidth: 1.5)
                             .frame(width: 22, height: 22)
 
-                        Image(systemName: "slash.circle")
-                            .font(.system(size: 12))
+                        CompatSymbol("slash.circle", size: 12)
                             .foregroundColor(.secondary)
                     }
                     .overlay(
@@ -188,7 +184,7 @@ public struct RenameTabSheet: View {
                     )
                 }
                 .buttonStyle(PlainButtonStyle())
-                .help(loc("no_color"))
+                .compatHelp(loc("no_color"))
 
                 // Preset color swatches
                 ForEach(RenameTabSheet.presetColors) { item in
@@ -208,20 +204,18 @@ public struct RenameTabSheet: View {
                             )
                     }
                     .buttonStyle(PlainButtonStyle())
-                    .help(item.name)
+                    .compatHelp(item.name)
                 }
 
                 // Native Custom Color Picker
-                ColorPicker("", selection: Binding(
-                    get: { customColor },
-                    set: { newColor in
-                        customColor = newColor
-                        documentManager.renameTabColorHex = newColor.toHex()
+                CompatColorPicker(
+                    selection: $customColor,
+                    onSelectHex: { hex in
+                        documentManager.renameTabColorHex = hex
                     }
-                ), supportsOpacity: false)
-                .labelsHidden()
+                )
                 .frame(width: 24, height: 24)
-                .help(loc("custom_color"))
+                .compatHelp(loc("custom_color"))
             }
             .padding(.vertical, 4)
         }
@@ -244,7 +238,7 @@ public struct RenameTabSheet: View {
             }
             .buttonStyle(ProminentButtonStyle())
             .font(.system(size: 12, weight: .semibold))
-            .keyboardShortcut(.defaultAction)
+            .compatDefaultAction()
             .disabled(documentManager.renameTabInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         }
         .padding(.horizontal, 16)

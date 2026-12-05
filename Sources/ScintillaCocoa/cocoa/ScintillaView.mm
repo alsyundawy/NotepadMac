@@ -12,9 +12,12 @@
 
 #include <cmath>
 
+#include <string>
 #include <string_view>
 #include <vector>
 #include <optional>
+#include <memory>
+#include <algorithm>
 
 #import "ScintillaTypes.h"
 #import "ScintillaMessages.h"
@@ -74,24 +77,10 @@ static NSCursor *cursorFromEnum(Window::Cursor cursor) {
 
 #if defined(MAC_OS_X_VERSION_10_14)
 	if (std::floor(NSAppKitVersionNumber) > NSAppKitVersionNumber10_13) {
-		const CGFloat rulerWidth = self.verticalRulerView.requiredThickness;
-		NSRect contentFrame = self.contentView.frame;
-		if (_rtlMode) {
-			// RTL: ruler (line numbers/bookmarks) on the right side.
-			// Word wrap is forced on in RTL so no horizontal scrollbar.
-			contentFrame.origin.x = 0;
-			contentFrame.size.width = NSWidth(self.frame) - rulerWidth;
-			self.contentView.frame = contentFrame;
-			NSRect rulerFrame = self.verticalRulerView.frame;
-			rulerFrame.origin.x = NSWidth(self.frame) - rulerWidth;
-			rulerFrame.size.width = rulerWidth;
-			self.verticalRulerView.frame = rulerFrame;
-		} else {
-			// LTR: ruler on the left (default)
-			contentFrame.origin.x = rulerWidth;
-			contentFrame.size.width -= contentFrame.origin.x;
-			self.contentView.frame = contentFrame;
-		}
+		NSRect frame = self.contentView.frame;
+		frame.origin.x = self.verticalRulerView.requiredThickness;
+		frame.size.width -= frame.origin.x;
+		self.contentView.frame = frame;
 	}
 #endif
 }
@@ -122,8 +111,11 @@ static NSCursor *cursorFromEnum(Window::Cursor cursor) {
 			self.clipsToBounds = YES;
 		}
 		currentCursors = [NSMutableArray arrayWithCapacity: 0];
-		for (size_t i=0; i<=SC_MAX_MARGIN; i++) {
-			[currentCursors addObject: reverseArrowCursor];
+		NSCursor *defaultMarginCursor = reverseArrowCursor ?: [NSCursor arrowCursor];
+		if (defaultMarginCursor != nil) {
+			for (size_t i=0; i<=SC_MAX_MARGIN; i++) {
+				[currentCursors addObject: defaultMarginCursor];
+			}
 		}
 		self.clientView = aScrollView.documentView;
 		if ([self respondsToSelector: @selector(setAccessibilityLabel:)])
@@ -173,12 +165,7 @@ static NSCursor *cursorFromEnum(Window::Cursor cursor) {
 - (void) mouseDown: (NSEvent *) theEvent {
 	NSClipView *textView = self.scrollView.contentView;
 	[textView.window makeFirstResponder: textView];
-	// RTL mode needs MarginMouseDown for correct X coordinate remapping.
-	// LTR mode uses the original MouseDown path — proven and unchanged.
-	if (((SCIScrollView *)self.scrollView).rtlMode)
-		owner.backend->MarginMouseDown(theEvent, self);
-	else
-		owner.backend->MouseDown(theEvent);
+	owner.backend->MouseDown(theEvent);
 }
 
 - (void) rightMouseDown: (NSEvent *) theEvent {
@@ -251,10 +238,7 @@ static NSCursor *cursorFromEnum(Window::Cursor cursor) {
 	// Set when we are in composition mode and partial input is displayed.
 	NSRange mMarkedTextRange;
 
-	// LOCAL CHANGE: non-linear mouse-wheel acceleration for discrete (clicky)
-	// wheels. mWheelAccelFactor is computed once per event in -scrollWheel: and
-	// consumed in -adjustScroll:. 1.0 == no acceleration (default, identical to
-	// prior behavior); >1.0 scales the per-notch line delta.
+	// Non-linear mouse-wheel acceleration state for discrete wheels.
 	NSTimeInterval mLastWheelTimestamp;
 	double         mWheelAccelFactor;
 }
@@ -272,15 +256,7 @@ static NSCursor *cursorFromEnum(Window::Cursor cursor) {
 		trackingArea = nil;
 		mMarkedTextRange = NSMakeRange(NSNotFound, 0);
 
-		if (@available(macOS 10.13, *)) {
-			[self registerForDraggedTypes: @[NSPasteboardTypeString, ScintillaRecPboardType, NSPasteboardTypeFileURL]];
-		} else {
-			// Use old deprecated type
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wdeprecated-declarations"
-			[self registerForDraggedTypes: @[NSPasteboardTypeString, ScintillaRecPboardType, NSFilenamesPboardType]];
-#pragma clang diagnostic pop
-		}
+		[self registerForDraggedTypes: @[NSPasteboardTypeString, ScintillaRecPboardType, NSPasteboardTypeFileURL]];
 
 		// Set up accessibility in the text role
 		if ([self respondsToSelector: @selector(setAccessibilityElement:)]) {
@@ -366,16 +342,19 @@ static NSCursor *cursorFromEnum(Window::Cursor cursor) {
 		return;
 	}
 
-	const NSRect *rects;
+	NSRect rectUnion {};
+	const NSRect *rects {};
 	NSInteger nRects = 0;
 	[self getRectsBeingDrawn: &rects count: &nRects];
 	if (nRects > 0) {
-		NSRect rectUnion = rects[0];
-		for (int i=0; i<nRects; i++) {
+		rectUnion = rects[0];
+		for (int i=1; i<nRects; i++) {
 			rectUnion = NSUnionRect(rectUnion, rects[i]);
 		}
-		mOwner.backend->WillDraw(rectUnion);
+	} else {
+		rectUnion = mOwner.scrollView.contentView.bounds;
 	}
+	mOwner.backend->WillDraw(rectUnion);
 	[super viewWillDraw];
 }
 
@@ -755,23 +734,7 @@ static NSCursor *cursorFromEnum(Window::Cursor cursor) {
  * handles shortcuts. The input is then forwarded to the Cocoa text input system, which in turn does
  * its own input handling (character composition via NSTextInputClient protocol):
  */
-// LOCAL CHANGE: Notepad++ "column selection to multi-editing" parity.
-//
-// Stock Scintilla refuses to delete a *rectangular* selection across the line
-// start: Editor::DelCharBack forces allowLineStartDeletion = false when
-// sel.IsRectangular(). So Backspace on a zero-width column selection sitting at
-// column 0 does nothing. Notepad++ works around this in its WM_KEYDOWN handler
-// (ScintillaEditView.cpp, setting "_columnSel2MultiEdit", enabled by default):
-// before the key is processed it converts the column selection into a stream
-// multi-selection, after which Backspace joins lines / deletes per caret as
-// users expect.
-//
-// On Windows that handler is naturally skipped while Alt is held, because
-// Alt+key arrives as WM_SYSKEYDOWN — which is what keeps keyboard column
-// extension (Alt+Shift+Arrow) working. macOS delivers Option+key through this
-// same keyDown:, so we must explicitly bypass the conversion while Option (the
-// rectangular-selection modifier, see SCI_SETRECTANGULARSELECTIONMODIFIER) is
-// held, otherwise Option+Shift+Arrow could no longer extend a column block.
+// Converts a column selection to stream multi-selection on non-Option edit/nav keys.
 - (void) convertColumnSelectionToMultiEditForKey: (NSEvent *) theEvent {
 	if (!mOwner.columnSelToMultiEdit)
 		return;
@@ -797,14 +760,9 @@ static NSCursor *cursorFromEnum(Window::Cursor cursor) {
 		case 76:  // keypad Enter
 			break;
 		default:
-			return; // not a key that should collapse the column selection
+			return;
 	}
 
-	// A rectangular-extend command must never collapse the block it is extending,
-	// whatever key it happens to be bound to. The Option test above covers only the
-	// stock Opt+Shift+arrow bindings; a shortcut reassigned in the Shortcut Mapper
-	// carries no Option, so without this the selection collapsed on every press and
-	// the block could never grow past two lines.
 	switch (mOwner.backend->CommandForKeyEvent(theEvent)) {
 		case Message::LineDownRectExtend:
 		case Message::LineUpRectExtend:
@@ -820,9 +778,7 @@ static NSCursor *cursorFromEnum(Window::Cursor cursor) {
 			break;
 	}
 
-	// Switch to stream mode so the key acts on independent carets. The second
-	// call clears the lingering rectangular anchor so subsequent caret movement
-	// stays multi-caret (Neil Hodgson, https://sourceforge.net/p/scintilla/bugs/2412/).
+	// Second call clears the lingering rectangular anchor (Scintilla bug #2412).
 	mOwner.backend->WndProc(Message::SetSelectionMode, static_cast<uptr_t>(SelectionMode::Stream), 0);
 	mOwner.backend->WndProc(Message::SetSelectionMode, static_cast<uptr_t>(SelectionMode::Stream), 0);
 }
@@ -890,31 +846,22 @@ static NSCursor *cursorFromEnum(Window::Cursor cursor) {
 		return;
 	}
 #endif
-	// LOCAL CHANGE: non-linear wheel acceleration for DISCRETE mouse wheels
-	// (clicky wheels with no precise deltas). The user "scroll speed" gain is the
-	// maximum multiplier reached at full spin; the multiplier ramps up with the
-	// inverse of the time between notches, squared (so slow scrolling stays calm
-	// and fast spinning accelerates). gain == 1.0 (default) keeps the multiplier
-	// at 1.0, and -adjustScroll: only scales when it exceeds 1.0 — so the default
-	// leaves scrolling exactly as before. Precise trackpad/Magic-Mouse deltas are
-	// left to the OS, which already accelerates them.
 	mWheelAccelFactor = 1.0;
 	if (theEvent.type == NSEventTypeScrollWheel && !theEvent.hasPreciseScrollingDeltas) {
-		id gainVal = [[NSUserDefaults standardUserDefaults] objectForKey:@"scrollSpeedGain"]; // mirrors kPrefScrollSpeedGain
+		id gainVal = [[NSUserDefaults standardUserDefaults] objectForKey:@"scrollSpeedGain"];
 		double gain = gainVal ? [gainVal doubleValue] : 1.0;
 		if (gain > 1.0) {
-			const double now = theEvent.timestamp;                       // seconds since boot
+			const double now = theEvent.timestamp;
 			double dtMs = (mLastWheelTimestamp > 0.0)
-				? (now - mLastWheelTimestamp) * 1000.0 : 1.0e9;          // first notch → treat as slow
+				? (now - mLastWheelTimestamp) * 1000.0 : 1.0e9;
 			mLastWheelTimestamp = now;
-			if (dtMs <= 500.0) {                                         // within a continuous gesture
-				double dt = dtMs;                                        // clamp to [DT_MIN, DT_MAX]
+			if (dtMs <= 500.0) {
+				double dt = dtMs;
 				if (dt < 15.0)  dt = 15.0;
 				if (dt > 250.0) dt = 250.0;
-				const double speedup = (250.0 - dt) / (250.0 - 15.0);    // 0 (slow) .. 1 (fast)
+				const double speedup = (250.0 - dt) / (250.0 - 15.0);
 				mWheelAccelFactor = 1.0 + (gain - 1.0) * speedup * speedup;
 			}
-			// else: long pause → new gesture, start calm (factor stays 1.0)
 		}
 	}
 	[super scrollWheel: theEvent];
@@ -935,22 +882,6 @@ static NSCursor *cursorFromEnum(Window::Cursor cursor) {
 		// Only snap for positions inside the document - allow outside
 		// for overshoot.
 		long lineHeight = mOwner.backend->WndProc(Message::TextHeight, 0, 0);
-		// LOCAL CHANGE (notepad-plus-plus-mac issue #68): for discrete
-		// mouse-wheel clicks (USB clicky wheel, no precise deltas),
-		// round the proposed Y position in the DIRECTION OF MOTION
-		// instead of to the nearest line. With the upstream
-		// std::round(), a single slow wheel click that proposes
-		// <0.5 line of movement rounds back to the current line origin
-		// and the scroll is silently dropped — slow wheel users see
-		// nothing happen.
-		//
-		// Trackpad / Magic Mouse precise deltas keep the existing
-		// snap-to-nearest-line so they don't become jumpy. Programmatic
-		// scrolls (Find Next, Goto Line, sync-scroll, …) and animation
-		// frames also fall through to the existing branch since their
-		// currentEvent is not a discrete wheel event. Overshoot at the
-		// document's top/bottom edges is preserved by the surrounding
-		// guard.
 		if (lineHeight > 0) {
 			NSEvent *cur = NSApp.currentEvent;
 			BOOL discreteWheel = cur.type == NSEventTypeScrollWheel
@@ -963,16 +894,11 @@ static NSCursor *cursorFromEnum(Window::Cursor cursor) {
 				if (diff > 0 && diff < 1.0)        snappedLines = currentLines + 1.0;
 				else if (diff < 0 && diff > -1.0)  snappedLines = currentLines - 1.0;
 				else                               snappedLines = std::round(proposedLines);
-				// LOCAL CHANGE: scale the per-notch line delta by the wheel
-				// acceleration factor computed in -scrollWheel:. Factor 1.0 (the
-				// default, and slow scrolling) skips this entirely → behavior is
-				// identical to before. Capped so a timing glitch can't fling the
-				// document.
 				if (mWheelAccelFactor > 1.0) {
-					const double baseDelta = snappedLines - currentLines; // signed lines this notch
+					const double baseDelta = snappedLines - currentLines;
 					if (baseDelta != 0.0) {
 						double mag = std::round(std::fabs(baseDelta) * mWheelAccelFactor);
-						const double maxLines = 500.0; // anti-glitch ceiling only; generous so it never clips real fast scrolling
+						const double maxLines = 500.0;
 						if (mag > maxLines)             mag = maxLines;
 						if (mag < std::fabs(baseDelta)) mag = std::fabs(baseDelta);
 						snappedLines = currentLines + ((baseDelta < 0) ? -mag : mag);
@@ -1115,17 +1041,7 @@ static NSCursor *cursorFromEnum(Window::Cursor cursor) {
 	mOwner.backend->DeleteBackward();
 }
 
-// macOS-standard text-edit shortcuts. These are dispatched by AppKit's
-// interpretKeyEvents: from the corresponding key+modifier combinations
-// (Option+Backspace, Option+Delete, Cmd+Backspace, Ctrl+K). Without
-// them the events would either fire Scintilla's Windows-style command
-// or be silently dropped because no responder implements them.
-//
-// Behaviour matches NSTextView: when a selection exists, every "delete
-// X" shortcut just deletes the selection (not the word/line). Scintilla's
-// SCI_DEL{WORD,LINE}{LEFT,RIGHT} ignore the anchor and act from the
-// caret outward, so we route through SCI_CLEAR (selection-aware) when a
-// selection is present.
+// Selection-aware macOS text-edit delete selectors.
 - (void) deleteWordBackward: (id) sender {
 #pragma unused(sender)
 	if (mOwner.backend->HasSelection())
@@ -1591,17 +1507,7 @@ static NSCursor *cursorFromEnum(Window::Cursor cursor) {
  * (like clearing all marks and setting new ones etc.).
  */
 - (void) suspendDrawing: (BOOL) suspend {
-	if (@available(macOS 10.14, *)) {
-		// Don't try where deprecated
-	} else {
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
-		if (suspend)
-			[self.window disableFlushWindow];
-		else
-			[self.window enableFlushWindow];
-#pragma GCC diagnostic pop
-	}
+	// Don't try since deprecated
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -1693,7 +1599,7 @@ static NSCursor *cursorFromEnum(Window::Cursor cursor) {
 		mContent = [[[[self class] contentViewClass] alloc] initWithFrame: NSZeroRect];
 		mContent.owner = self;
 
-		_columnSelToMultiEdit = YES; // Notepad++ default; overridden from prefs by EditorView
+		_columnSelToMultiEdit = YES;
 
 		// Initialize the scrollers but don't show them yet.
 		// Pick an arbitrary size, just to make NSScroller selecting the proper scroller direction

@@ -1,0 +1,21 @@
+---
+extends: default
+
+ignore: |
+  .build/
+  .trunk/
+  build/
+  Sources/ScintillaCocoa/
+  Sources/CLua/
+
+rules:
+  document-start: disable
+  line-length:
+    max: 140
+    allow-non-breakable-words: true
+    allow-non-breakable-inline-mappings: true
+  truthy:
+    allowed-values: ["true", "false", "on"]
+  comments:
+    min-spaces-from-content: 1
+  comments-indentation: disable

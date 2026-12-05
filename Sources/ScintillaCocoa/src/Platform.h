@@ -8,7 +8,6 @@
 
 #ifndef PLATFORM_H
 #define PLATFORM_H
-#include <memory>
 
 // PLAT_GTK = GTK+ on Linux or Win32
 // PLAT_GTK_WIN32 is defined additionally when running PLAT_GTK under Win32

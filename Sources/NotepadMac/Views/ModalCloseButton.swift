@@ -38,14 +38,13 @@ public struct ModalCloseButton: View {
                 EmptyView()
             }
             .buttonStyle(PlainButtonStyle())
-            .keyboardShortcut(.cancelAction)
+            .compatCancelAction()
             .frame(width: 0, height: 0)
             .opacity(0)
-            .focusable(false)
+            .compatFocusDisabled()
 
             // Pure non-focusable visual close icon with tap gesture & circular hover effect
-            Image(systemName: "xmark")
-                .font(.system(size: 11, weight: .semibold))
+            CompatSymbol("xmark", size: 11, weight: .semibold)
                 .foregroundColor(isHovered ? Color(NSColor.labelColor) : Color(NSColor.secondaryLabelColor))
                 .frame(width: 22, height: 22)
                 .background(
@@ -59,7 +58,9 @@ public struct ModalCloseButton: View {
                 .onTapGesture {
                     action()
                 }
+                .accessibility(addTraits: .isButton)
+                .accessibility(label: Text(loc("close")))
         }
-        .help(loc("close"))
+        .compatHelp(loc("close"))
     }
 }

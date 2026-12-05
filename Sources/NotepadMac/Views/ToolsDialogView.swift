@@ -88,9 +88,8 @@ public struct ToolsDialogView: View {
 
     private var headerBar: some View {
         HStack {
-            Image(systemName: "wrench.and.screwdriver")
+            CompatSymbol("wrench.and.screwdriver", size: 15)
                 .foregroundColor(.blue)
-                .font(.system(size: 15))
 
             Text(loc("tools_hub"))
                 .font(.system(size: 14, weight: .bold))
@@ -162,7 +161,7 @@ public struct ToolsDialogView: View {
                     }
                 }
                 .frame(width: 120)
-                .onChange(of: selectedHashAlgo) { _ in
+                .compatOnChange(of: selectedHashAlgo) { _ in
                     if isFileHashMode, let url = selectedFileUrl {
                         runFileHash(url: url)
                     }
@@ -183,16 +182,16 @@ public struct ToolsDialogView: View {
                 inputEditorBox(placeholder: "Enter text to compute checksum...")
             }
 
-            outputDisplayBox(title: "Computed Digest (\(selectedHashAlgo.rawValue)):")
+            outputDisplayBox(title: "\(loc("computed_digest")) (\(selectedHashAlgo.rawValue)):")
 
             HStack {
-                Text("Verify Hash:")
+                Text(loc("verify_hash"))
                     .font(.caption)
                     .foregroundColor(.secondary)
                 TextField("Paste expected hash to verify match...", text: $compareHashInput)
                     .textFieldStyle(RoundedBorderTextFieldStyle())
                     .font(.system(size: 11, design: .monospaced))
-                    .onChange(of: compareHashInput) { _ in checkHashComparison() }
+                    .compatOnChange(of: compareHashInput) { _ in checkHashComparison() }
 
                 if let match = hashMatchStatus {
                     Text(match)
@@ -240,8 +239,7 @@ public struct ToolsDialogView: View {
 
             if let secondUrl = secondCompareFileUrl {
                 HStack(spacing: 8) {
-                    Image(systemName: "doc")
-                        .font(.system(size: 11))
+                    CompatSymbol("doc", size: 11)
                         .foregroundColor(.secondary)
                     Text("Compared against: \(secondUrl.lastPathComponent) (\(secondCompareFileSizeString))")
                         .font(.system(size: 10))
@@ -317,43 +315,51 @@ public struct ToolsDialogView: View {
             inputEditorBox(placeholder: "Enter text to encode/decode...")
 
             HStack(spacing: 8) {
-                Menu("Base64") {
-                    Button(loc("base64_encode")) {
-                        outputText = MimeTools.base64Encode(inputText, withPadding: isBase64Padding)
-                    }
-                    Button("Base64 Encode (By Line)") {
-                        outputText = MimeTools.base64EncodeByLine(inputText)
-                    }
-                    Button(loc("base64_decode")) {
-                        outputText = MimeTools.base64Decode(inputText)
-                    }
+                toolsDropdownMenu("Base64") {
+                    [
+                        .action(title: loc("base64_encode")) {
+                            outputText = MimeTools.base64Encode(inputText, withPadding: isBase64Padding)
+                        },
+                        .action(title: "Base64 Encode (By Line)") {
+                            outputText = MimeTools.base64EncodeByLine(inputText)
+                        },
+                        .action(title: loc("base64_decode")) {
+                            outputText = MimeTools.base64Decode(inputText)
+                        }
+                    ]
                 }
 
-                Menu("URL (RFC 3986)") {
-                    Button(loc("url_encode")) {
-                        outputText = MimeTools.urlEncode(inputText)
-                    }
-                    Button(loc("url_decode")) {
-                        outputText = MimeTools.urlDecode(inputText)
-                    }
+                toolsDropdownMenu("URL (RFC 3986)") {
+                    [
+                        .action(title: loc("url_encode")) {
+                            outputText = MimeTools.urlEncode(inputText)
+                        },
+                        .action(title: loc("url_decode")) {
+                            outputText = MimeTools.urlDecode(inputText)
+                        }
+                    ]
                 }
 
-                Menu("HTML Entity") {
-                    Button(loc("html_entity_encode")) {
-                        outputText = MimeTools.htmlEntityEncode(inputText)
-                    }
-                    Button(loc("html_entity_decode")) {
-                        outputText = MimeTools.htmlEntityDecode(inputText)
-                    }
+                toolsDropdownMenu("HTML Entity") {
+                    [
+                        .action(title: loc("html_entity_encode")) {
+                            outputText = MimeTools.htmlEntityEncode(inputText)
+                        },
+                        .action(title: loc("html_entity_decode")) {
+                            outputText = MimeTools.htmlEntityDecode(inputText)
+                        }
+                    ]
                 }
 
-                Menu("Quoted-Printable") {
-                    Button(loc("quoted_printable_encode")) {
-                        outputText = MimeTools.quotedPrintableEncode(inputText)
-                    }
-                    Button(loc("quoted_printable_decode")) {
-                        outputText = MimeTools.quotedPrintableDecode(inputText)
-                    }
+                toolsDropdownMenu("Quoted-Printable") {
+                    [
+                        .action(title: loc("quoted_printable_encode")) {
+                            outputText = MimeTools.quotedPrintableEncode(inputText)
+                        },
+                        .action(title: loc("quoted_printable_decode")) {
+                            outputText = MimeTools.quotedPrintableDecode(inputText)
+                        }
+                    ]
                 }
 
                 Spacer()
@@ -382,7 +388,7 @@ public struct ToolsDialogView: View {
                         }
                         .frame(width: 140)
 
-                        Image(systemName: "arrow.right")
+                        CompatSymbol("arrow.right", size: 12)
                             .foregroundColor(.secondary)
 
                         Picker("To:", selection: $converterTargetBase) {
@@ -392,7 +398,7 @@ public struct ToolsDialogView: View {
                         }
                         .frame(width: 140)
 
-                        Button("Convert") {
+                        Button(loc("convert_btn")) {
                             outputText = ConverterTools.convertNumber(
                                 inputText,
                                 from: converterSourceBase,
@@ -420,7 +426,7 @@ public struct ToolsDialogView: View {
                 }
             }
 
-            outputDisplayBox(title: "Converted Output:")
+            outputDisplayBox(title: loc("converted_output"))
         }
     }
 
@@ -429,13 +435,13 @@ public struct ToolsDialogView: View {
     private var cryptoTab: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                SecureField("Enter secret passphrase...", text: $cryptoPassphrase)
+                SecureField(loc("passphrase") + "...", text: $cryptoPassphrase)
                     .textFieldStyle(RoundedBorderTextFieldStyle())
-                    .onChange(of: cryptoPassphrase) { val in
+                    .compatOnChange(of: cryptoPassphrase) { val in
                         passwordStrength = CryptoTools.evaluatePasswordStrength(val)
                     }
 
-                Text("Strength: \(passwordStrength.label)")
+                Text("\(loc("strength_label")) \(passwordStrength.label)")
                     .font(.caption)
                     .foregroundColor(passwordStrength.isStrong ? .green : (passwordStrength.score >= 40 ? .orange : .red))
 
@@ -455,7 +461,7 @@ public struct ToolsDialogView: View {
 
             inputEditorBox(placeholder: "Enter plain text to encrypt OR ciphertext to decrypt...")
 
-            outputDisplayBox(title: "Cryptographic Output:")
+            outputDisplayBox(title: loc("crypto_output"))
         }
     }
 
@@ -466,78 +472,91 @@ public struct ToolsDialogView: View {
             inputEditorBox(placeholder: "Paste HTML, CSS, JavaScript, JSON, XML, or JWT token...")
 
             HStack(spacing: 8) {
-                Menu("HTML") {
-                    Button(loc("html_format")) {
-                        let res = DeveloperTools.formatHtml(inputText, indentSpaces: jsonIndentSpaces)
-                        outputText = res.error ?? res.result
-                    }
-                    Button(loc("html_minify")) {
-                        let res = DeveloperTools.minifyHtml(inputText)
-                        outputText = res.error ?? res.result
-                    }
-                    Divider()
-                    Button(loc("html_encrypt") + " (JS unescape)") {
-                        let res = DeveloperTools.encryptHtml(inputText, method: .javascriptEscape)
-                        outputText = res.error ?? res.result
-                    }
-                    Button(loc("html_encrypt") + " (Base64)") {
-                        let res = DeveloperTools.encryptHtml(inputText, method: .base64)
-                        outputText = res.error ?? res.result
-                    }
-                    Button(loc("html_encrypt") + " (Password AES)") {
-                        let pass = cryptoPassphrase.isEmpty ? "notepad" : cryptoPassphrase
-                        let res = DeveloperTools.encryptHtml(inputText, method: .passwordProtected, password: pass)
-                        outputText = res.error ?? res.result
-                    }
-                    Divider()
-                    Button(loc("html_decrypt")) {
-                        let res = DeveloperTools.decryptHtml(inputText)
-                        outputText = res.error ?? res.result
-                    }
+                toolsDropdownMenu("HTML") {
+                    [
+                        .action(title: loc("html_format")) {
+                            let res = DeveloperTools.formatHtml(inputText, indentSpaces: jsonIndentSpaces)
+                            outputText = res.error ?? res.result
+                        },
+                        .action(title: loc("html_minify")) {
+                            let res = DeveloperTools.minifyHtml(inputText)
+                            outputText = res.error ?? res.result
+                        },
+                        .divider,
+                        .action(title: loc("html_encrypt") + " (JS unescape)") {
+                            let res = DeveloperTools.encryptHtml(inputText, method: .javascriptEscape)
+                            outputText = res.error ?? res.result
+                        },
+                        .action(title: loc("html_encrypt") + " (Base64)") {
+                            let res = DeveloperTools.encryptHtml(inputText, method: .base64)
+                            outputText = res.error ?? res.result
+                        },
+                        .action(title: loc("html_encrypt") + " (Password AES)") {
+                            let res = DeveloperTools.encryptHtml(
+                                inputText,
+                                method: .passwordProtected,
+                                password: cryptoPassphrase
+                            )
+                            outputText = res.error ?? res.result
+                        },
+                        .divider,
+                        .action(title: loc("html_decrypt")) {
+                            let res = DeveloperTools.decryptHtml(inputText)
+                            outputText = res.error ?? res.result
+                        }
+                    ]
                 }
 
-                Menu("CSS") {
-                    Button(loc("css_format")) {
-                        let res = DeveloperTools.formatCss(inputText, indentSpaces: jsonIndentSpaces)
-                        outputText = res.error ?? res.result
-                    }
-                    Button(loc("css_minify")) {
-                        let res = DeveloperTools.minifyCss(inputText)
-                        outputText = res.error ?? res.result
-                    }
+                toolsDropdownMenu("CSS") {
+                    [
+                        .action(title: loc("css_format")) {
+                            let res = DeveloperTools.formatCss(inputText, indentSpaces: jsonIndentSpaces)
+                            outputText = res.error ?? res.result
+                        },
+                        .action(title: loc("css_minify")) {
+                            let res = DeveloperTools.minifyCss(inputText)
+                            outputText = res.error ?? res.result
+                        }
+                    ]
                 }
 
-                Menu("JS") {
-                    Button(loc("js_format")) {
-                        let res = DeveloperTools.formatJs(inputText, indentSpaces: jsonIndentSpaces)
-                        outputText = res.error ?? res.result
-                    }
-                    Button(loc("js_minify")) {
-                        let res = DeveloperTools.minifyJs(inputText)
-                        outputText = res.error ?? res.result
-                    }
+                toolsDropdownMenu("JS") {
+                    [
+                        .action(title: loc("js_format")) {
+                            let res = DeveloperTools.formatJs(inputText, indentSpaces: jsonIndentSpaces)
+                            outputText = res.error ?? res.result
+                        },
+                        .action(title: loc("js_minify")) {
+                            let res = DeveloperTools.minifyJs(inputText)
+                            outputText = res.error ?? res.result
+                        }
+                    ]
                 }
 
-                Menu("JSON") {
-                    Button(loc("format_json")) {
-                        let res = DeveloperTools.formatJson(inputText, indentSpaces: jsonIndentSpaces)
-                        outputText = res.error ?? res.result
-                    }
-                    Button(loc("minify_json")) {
-                        let res = DeveloperTools.minifyJson(inputText)
-                        outputText = res.error ?? res.result
-                    }
+                toolsDropdownMenu("JSON") {
+                    [
+                        .action(title: loc("format_json")) {
+                            let res = DeveloperTools.formatJson(inputText, indentSpaces: jsonIndentSpaces)
+                            outputText = res.error ?? res.result
+                        },
+                        .action(title: loc("minify_json")) {
+                            let res = DeveloperTools.minifyJson(inputText)
+                            outputText = res.error ?? res.result
+                        }
+                    ]
                 }
 
-                Menu("XML") {
-                    Button(loc("format_xml")) {
-                        let res = DeveloperTools.formatXml(inputText)
-                        outputText = res.error ?? res.result
-                    }
-                    Button(loc("minify_xml")) {
-                        let res = DeveloperTools.minifyXml(inputText)
-                        outputText = res.error ?? res.result
-                    }
+                toolsDropdownMenu("XML") {
+                    [
+                        .action(title: loc("format_xml")) {
+                            let res = DeveloperTools.formatXml(inputText)
+                            outputText = res.error ?? res.result
+                        },
+                        .action(title: loc("minify_xml")) {
+                            let res = DeveloperTools.minifyXml(inputText)
+                            outputText = res.error ?? res.result
+                        }
+                    ]
                 }
 
                 Button(loc("jwt_decoder")) {
@@ -561,7 +580,7 @@ public struct ToolsDialogView: View {
                     )
                 }
 
-                Button("Now Epoch") {
+                Button(loc("now_epoch")) {
                     let epoch = Int64(Date().timeIntervalSince1970)
                     outputText = "Epoch: \(epoch)\nISO: \(DeveloperTools.epochToIso(epoch))"
                 }
@@ -569,7 +588,30 @@ public struct ToolsDialogView: View {
                 Spacer()
             }
 
-            outputDisplayBox(title: "Processed Output:")
+            outputDisplayBox(title: loc("processed_output"))
+        }
+    }
+
+    private func toolsDropdownMenu(
+        _ title: String,
+        items: @escaping () -> [CompatMenuItem]
+    ) -> some View {
+        CompatMenuButton(items: items) {
+            HStack(spacing: 4) {
+                Text(title)
+                    .font(.system(size: 12))
+                CompatSymbol("chevron.down", size: 9, weight: .semibold)
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 4)
+            .background(
+                RoundedRectangle(cornerRadius: 5)
+                    .fill(Color.primary.opacity(0.08))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 5)
+                    .stroke(Color.primary.opacity(0.22), lineWidth: 1)
+            )
         }
     }
 
@@ -578,18 +620,17 @@ public struct ToolsDialogView: View {
     private func inputEditorBox(placeholder: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Text("Input:")
+                Text(loc("input_label"))
                     .font(.caption)
                     .foregroundColor(.secondary)
                 Spacer()
-                Button("From Active Document") {
+                Button(loc("from_active_document")) {
                     inputText = documentManager.activeDocument?.content ?? ""
                 }
                 .font(.caption)
             }
 
-            TextEditor(text: $inputText)
-                .font(.system(size: 11, design: .monospaced))
+            CompatTextEditor(text: $inputText, font: .monospacedSystemFont(ofSize: 11, weight: .regular))
                 .frame(height: 100)
                 .overlay(RoundedRectangle(cornerRadius: 4).stroke(Color.gray.opacity(0.3), lineWidth: 1))
         }
@@ -612,8 +653,7 @@ public struct ToolsDialogView: View {
                 }
             }
 
-            TextEditor(text: $outputText)
-                .font(.system(size: 11, design: .monospaced))
+            CompatTextEditor(text: $outputText, font: .monospacedSystemFont(ofSize: 11, weight: .regular))
                 .frame(height: 110)
                 .overlay(RoundedRectangle(cornerRadius: 4).stroke(Color.gray.opacity(0.3), lineWidth: 1))
         }
@@ -646,7 +686,7 @@ public struct ToolsDialogView: View {
             }
             .buttonStyle(ProminentButtonStyle())
             .font(.system(size: 12))
-            .keyboardShortcut(.defaultAction)
+            .compatDefaultAction()
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
@@ -655,12 +695,7 @@ public struct ToolsDialogView: View {
 
     private func loadInitialText() {
         if let doc = documentManager.activeDocument {
-            if doc.selectionLength > 0 {
-                // If there is selection, use selection, else doc content
-                inputText = doc.content
-            } else {
-                inputText = doc.content
-            }
+            inputText = doc.content
         }
     }
 }

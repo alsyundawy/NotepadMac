@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # test-runner.sh
-# Empirical unit verification for NotepadMac
+# Empirical unit & integration verification for NotepadMac
 #
 
 set -euo pipefail
@@ -9,54 +9,227 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
-echo "=== Running NotepadMac Test Suite ==="
+SWIFT_BUILD_JOBS="${SWIFT_BUILD_JOBS:-2}"
+# Force Apple CommandLineTools clang/clang++ and system SDK headers for macOS 10.15 Catalina ABI compatibility
+export CC="/usr/bin/clang"
+export CXX="/usr/bin/clang++"
+unset CPPFLAGS LDFLAGS
 
-# 1. Swift package test build
+echo "=== Running NotepadMac Test Suite (jobs=${SWIFT_BUILD_JOBS}) ==="
+
 cd "${REPO_ROOT}"
-swift test
 
-# 2. Standalone unit verification runner
-cat <<'SWIFT_TEST_EOF' >/tmp/notepadmac_unit_test.swift
+# 1. Build debug artifacts & run SwiftPM test target build (runs XCTest on full Xcode runners)
+swift test -j "${SWIFT_BUILD_JOBS}"
+
+# 2. Live integration & assertion runner compiled against the real NotepadMac, ScintillaCocoa & CLua objects
+BIN_PATH="$(swift build --show-bin-path)"
+RUNNER_SRC="$(mktemp /tmp/notepadmac_live_verify.XXXXXX.swift)"
+RUNNER_BIN="$(mktemp /tmp/notepadmac_live_verify_bin.XXXXXX)"
+
+cleanup() {
+  rm -f "${RUNNER_SRC}" "${RUNNER_BIN}"
+}
+trap cleanup EXIT
+
+cat <<'SWIFT_TEST_EOF' >"${RUNNER_SRC}"
 import Foundation
 import AppKit
+@testable import NotepadMac
+import ScintillaCocoa
+import CLua
 
-// Basic theme color ref test
-let red = NSColor(red: 1.0, green: 0.0, blue: 0.0, alpha: 1.0)
-let r = Int(round((red.redComponent) * 255.0))
-let g = Int(round((red.greenComponent) * 255.0))
-let b = Int(round((red.blueComponent) * 255.0))
-let colorRef = (b << 16) | (g << 8) | r
-assert(colorRef == 255, "Red BGR conversion failed")
-
-let blue = NSColor(red: 0.0, green: 0.0, blue: 1.0, alpha: 1.0)
-let br = Int(round((blue.redComponent) * 255.0))
-let bg = Int(round((blue.greenComponent) * 255.0))
-let bb = Int(round((blue.blueComponent) * 255.0))
-let blueColorRef = (bb << 16) | (bg << 8) | br
-assert(blueColorRef == 16711680, "Blue BGR conversion failed")
-
-// Hex parser edge case test (Pillar 10 input validation)
-func parseHexColor(_ hex: String) -> (CGFloat, CGFloat, CGFloat) {
-    var cleanHex = hex.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
-    if cleanHex.hasPrefix("#") { cleanHex.remove(at: cleanHex.startIndex) }
-    let scanner = Scanner(string: cleanHex)
-    var rgbValue: UInt64 = 0
-    let scanned = scanner.scanHexInt64(&rgbValue)
-    let isValid = scanned && scanner.isAtEnd
-    if isValid && cleanHex.count == 6 {
-        return (CGFloat((rgbValue & 0xFF0000) >> 16) / 255.0,
-                CGFloat((rgbValue & 0x00FF00) >> 8) / 255.0,
-                CGFloat(rgbValue & 0x0000FF) / 255.0)
+func require(_ condition: Bool, _ message: @autoclosure () -> String) {
+    if !condition {
+        fputs("❌ ASSERTION FAILED: \(message())\n", stderr)
+        exit(1)
     }
-    return (0.5, 0.5, 0.5)
 }
-let (ir, ig, ib) = parseHexColor("ZZZZZZ")
-assert(abs(ir - 0.5) < 0.01 && abs(ig - 0.5) < 0.01 && abs(ib - 0.5) < 0.01, "Invalid hex fallback failed")
 
-print("✅ Theme BGR ColorRef and Hex validation tests PASSED")
+final class TestEditorDelegate: EditorActionDelegate {
+    var text = "Hello NotepadMac\nLine 2\nLine 3"
+    var selection = "NotepadMac"
+    var lineCount = 3
+    var currentLine = 1
+
+    func editorGetText() -> String { text }
+    func editorSetText(_ newText: String) { text = newText }
+    func editorGetSelection() -> String { selection }
+    func editorReplaceSelection(_ newText: String) {
+        text = text.replacingOccurrences(of: selection, with: newText)
+    }
+    func editorGetLineCount() -> Int { lineCount }
+    func editorGetCurrentLine() -> Int { currentLine }
+    func editorInsertText(at position: Int, text: String) { self.text.append(text) }
+    func editorClear() { text = "" }
+    func editorZoomIn() {}
+    func editorZoomOut() {}
+}
+
+// Initialize AppKit shared application before instantiating Cocoa views (NSCursor/NSView)
+_ = NSApplication.shared
+
+// 1. Metadata & version assertions
+require(AppMetadata.version == "1.1.0", "AppMetadata.version != 1.1.0")
+require(AppMetadata.minimumMacOS == "macOS 10.15", "minimumMacOS != macOS 10.15")
+require(AppMetadata.scintillaVersion == "5.7.0", "Scintilla version != 5.7.0")
+require(AppMetadata.lexillaVersion == "5.6.0", "Lexilla version != 5.6.0")
+require(AppMetadata.luaVersion == "5.5.1", "Lua version != 5.5.1")
+require(AppMetadata.cppStandard == "C++20", "C++ standard != C++20")
+
+// 2. Theme assertions (all 15 themes + BGR ColorRef)
+require(Theme.allThemes.count == 15, "Expected 15 themes, got \(Theme.allThemes.count)")
+require(NSColor(red: 1.0, green: 0.0, blue: 0.0, alpha: 1.0).scintillaColorRef == 255, "Red BGR mismatch")
+require(NSColor(red: 0.0, green: 0.0, blue: 1.0, alpha: 1.0).scintillaColorRef == 16711680, "Blue BGR mismatch")
+require(abs(NSColor(hex: "ZZZZZZ").redComponent - 0.5) < 0.01, "Invalid hex fallback failed")
+
+// 3. Live Scintilla 5.7.0 + Lexilla 5.6.0 verification across ALL languages in LexerRegistry
+let registry = LexerRegistry.shared
+require(registry.languages.count >= 85, "Expected >=85 languages, got \(registry.languages.count)")
+
+var seenIDs = Set<String>()
+for lang in registry.languages {
+    require(!seenIDs.contains(lang.id), "Duplicate language ID: \(lang.id)")
+    seenIDs.insert(lang.id)
+
+    let lexerPtr = lang.lexerID.withCString { ScintillaCreateLexer($0) }
+    require(lexerPtr != nil, "Lexilla 5.6.0 failed to create lexer '\(lang.lexerID)' for '\(lang.id)'")
+    require(
+        LexerSyntaxStyleMap.hasExplicitMapping(forLexerID: lang.lexerID),
+        "Missing syntax style mapping for '\(lang.lexerID)'"
+    )
+    if lang.lexerID != "null" {
+        require(!LexerSyntaxStyleMap.rules(forLexerID: lang.lexerID).isEmpty, "Empty rules for '\(lang.lexerID)'")
+    }
+}
+
+// Live ScintillaView highlighting check on MainActor / AppKit main thread
+let testView = ScintillaView(frame: NSRect(x: 0, y: 0, width: 400, height: 200))
+let representable = ScintillaEditorRepresentable(
+    text: .constant("fn main() { let x = 1_000; }"),
+    cursorLine: .constant(1),
+    cursorColumn: .constant(1),
+    selectionLength: .constant(0),
+    isModified: .constant(false),
+    theme: .oneDarkPro,
+    language: registry.language(forExtension: "rs")
+)
+representable.applyTheme(view: testView, theme: .oneDarkPro, language: registry.language(forExtension: "rs"))
+representable.applyLanguage(view: testView, language: registry.language(forExtension: "rs"))
+testView.setString("fn main() { let x: u32 = 1_000; }")
+testView.message(UInt32(4003), wParam: 0, lParam: -1) // SCI_COLOURISE
+let styledKeywordFore = testView.message(UInt32(2481), wParam: 6) // SCI_STYLEGETFORE(SCE_RUST_WORD)
+require(styledKeywordFore != 0, "ScintillaView keyword style slot 6 should be set for Rust")
+
+// 4. Language lookup, keyword sets & Lexilla properties
+require(registry.language(forExtension: "swift").id == "swift", "Swift lookup failed")
+require(registry.language(forExtension: "js").id == "javascript", "JS lookup failed")
+require(registry.language(forExtension: "ts").id == "typescript", "TS lookup failed")
+require(registry.language(forExtension: "gd").lexerID == "gdscript", "GDScript should use native gdscript lexer")
+require(registry.language(forExtension: "bib").id == "bibtex", "BibTeX lookup failed")
+require(registry.language(forExtension: "adoc").id == "asciidoc", "AsciiDoc lookup failed")
+require(registry.language(forExtension: "raku").id == "raku", "Raku lookup failed")
+require(registry.language(forExtension: "tf").id == "terraform", "Terraform lookup failed")
+require(registry.language(forId: "lua").keywords.contains("global"), "Lua 5.5.1 missing 'global' keyword")
+require(registry.detectLanguage(forFilename: "/tmp/Cargo.toml").id == "toml", "Cargo.toml detection failed")
+require(registry.detectLanguage(forFilename: "/tmp/Makefile").id == "makefile", "Makefile detection failed")
+require(registry.detectLanguage(forFilename: "run", content: "#!/usr/bin/env python3\n").id == "python", "Shebang python failed")
+
+// 5. Embedded Lua 5.5.1 Engine
+let lua = LuaEngine()
+let mock = TestEditorDelegate()
+let luaRes = lua.execute(
+    script: "local global check = 551\nlocal t = editor.getText()\neditor.setText(t .. '\\nLua=' .. tostring(check))\nprint('OK')",
+    delegate: mock
+)
+require(luaRes.success, "Lua 5.5.1 script failed: \(luaRes.error ?? "unknown")")
+require(mock.text.contains("Lua=551"), "Lua editor.setText failed")
+require(!lua.execute(script: "if then end", delegate: nil).success, "Lua syntax error should fail")
+
+// 6. DocumentManager, Tab Reorder, Rename & Coloring
+let docMgr = DocumentManager()
+let d1 = docMgr.documents[0]
+let d2 = docMgr.newDocument(title: "Alpha.swift", content: "let x = 1")
+let d3 = docMgr.newDocument(title: "Beta.rs", content: "fn main() {}")
+require(!docMgr.canMoveDocumentLeft(id: d1.id), "First tab cannot move left")
+require(docMgr.moveDocumentLeft(id: d3.id), "Move tab left failed")
+require(docMgr.documents[1].id == d3.id, "Tab reorder position mismatch")
+require(docMgr.moveDocumentRight(id: d1.id), "Move tab right failed")
+docMgr.setTabColor(for: d2, colorHex: "#28C840")
+require(d2.tagColorHex == "#28C840", "Tab color assignment failed")
+docMgr.promptRenameDocument(d2)
+docMgr.renameTabInput = "Renamed.py"
+require(docMgr.applyRenameDocument(), "Rename document failed")
+require(d2.language.id == "python", "Language did not update on rename")
+
+// 7. Tools & Autosave Tamper Protection
+require(HashTools.computeHash("", algorithm: .sha256) == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "SHA-256 empty mismatch")
+let enc = CryptoTools.encrypt(text: "NotepadMac110", passphrase: "StrongPassword_2026!")
+require(enc.success && CryptoTools.decrypt(ciphertext: enc.data, passphrase: "StrongPassword_2026!").data == "NotepadMac110", "AES-GCM roundtrip failed")
+require(!CryptoTools.decrypt(ciphertext: enc.data, passphrase: "Wrong").success, "AES-GCM wrong key accepted")
+
+// 8. Bilingual LocalizationManager
+LocalizationManager.shared.currentLanguage = .english
+require(LocalizationManager.shared.localized("move_tab_left") == "Move Tab Left", "English move_tab_left failed")
+LocalizationManager.shared.currentLanguage = .indonesian
+require(LocalizationManager.shared.localized("move_tab_left") == "Geser Tab ke Kiri", "Indonesian move_tab_left failed")
+LocalizationManager.shared.currentLanguage = .english
+
+// Regression assertions executed directly on compiled NotepadMac binary
+let luaEngine = LuaEngine()
+assert(luaEngine.execute(script: "print()", delegate: nil).success, "Lua print() must succeed")
+
+let jwtPayload = Data("{\"sub\":\"123?a>b\"}".utf8).base64EncodedString()
+    .replacingOccurrences(of: "+", with: "-")
+    .replacingOccurrences(of: "/", with: "_")
+    .replacingOccurrences(of: "=", with: "")
+let jwtOut = DeveloperTools.decodeJwt("eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.\(jwtPayload).sig")
+assert(jwtOut.error == nil && (jwtOut.info?.payloadJson.contains("123?a>b") ?? false), "Base64URL JWT failed")
+assert(DeveloperTools.formatJson("{\"a\":1}", indentSpaces: -4).error == nil, "Negative JSON indent failed")
+assert(DeveloperTools.formatXml("<root><item/></root>").error == nil, "XML format failed")
+
+let smokeDir = FileManager.default.temporaryDirectory.appendingPathComponent("npmac-\(UUID().uuidString)", isDirectory: true)
+try FileManager.default.createDirectory(at: smokeDir, withIntermediateDirectories: true)
+defer { try? FileManager.default.removeItem(at: smokeDir) }
+let latinURL = smokeDir.appendingPathComponent("latin1.txt")
+try "Café".data(using: .isoLatin1)!.write(to: latinURL)
+
+let dm = DocumentManager()
+dm.openDocument(from: latinURL)
+let openedDoc = dm.documents.first(where: { $0.fileURL == latinURL })
+assert(openedDoc?.content == "Café" && openedDoc?.encoding == .isoLatin1, "ISO-Latin-1 fallback failed")
+dm.documentToRename = openedDoc
+dm.renameTabInput = "../escape.txt"
+assert(!dm.applyRenameDocument(), "Path traversal rename must fail")
+
+let locMgr = LocalizationManager.shared
+locMgr.currentLanguage = .indonesian
+assert(locMgr.localized("file_menu") == "Berkas", "Indonesian localization failed")
+locMgr.currentLanguage = .english
+assert(locMgr.localized("file_menu") == "File", "English localization failed")
+
+print("✅ All NotepadMac v\(AppMetadata.version) empirical checks PASSED!")
+print("   Languages verified in Lexilla \(AppMetadata.lexillaVersion): \(registry.languages.count)")
+print("   Scintilla Cocoa \(AppMetadata.scintillaVersion) + CLua \(AppMetadata.luaVersion) verified OK")
 SWIFT_TEST_EOF
 
-swift /tmp/notepadmac_unit_test.swift
-rm -f /tmp/notepadmac_unit_test.swift
+LINK_LIST_CLEAN=$(
+  tr -d '"' <"${BIN_PATH}/NotepadMac.product/Objects.LinkFileList"
+)
+mapfile -t OBJECT_FILES <<<"${LINK_LIST_CLEAN}"
 
-echo "=== All NotepadMac Unit Tests Passed Successfully ==="
+swiftc \
+  -j "${SWIFT_BUILD_JOBS}" \
+  -I "${BIN_PATH}/Modules" \
+  -Xcc -fmodule-map-file="${REPO_ROOT}/Sources/ScintillaCocoa/include/module.modulemap" \
+  -Xcc -I -Xcc "${REPO_ROOT}/Sources/ScintillaCocoa/include" \
+  -Xcc -fmodule-map-file="${REPO_ROOT}/Sources/CLua/include/module.modulemap" \
+  -Xcc -I -Xcc "${REPO_ROOT}/Sources/CLua/include" \
+  -L "${BIN_PATH}" \
+  "${OBJECT_FILES[@]}" \
+  "${RUNNER_SRC}" \
+  -lc++ -framework AppKit -framework SwiftUI -framework Cocoa -framework QuartzCore -framework Security -framework CryptoKit \
+  -o "${RUNNER_BIN}"
+
+"${RUNNER_BIN}"
+echo "=== All NotepadMac Unit & Engine Tests Passed Successfully ==="

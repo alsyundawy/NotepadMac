@@ -66,7 +66,7 @@ extension LexerRegistry {
     static let langCobol = LanguageDefinition(
         id: "cobol",
         displayName: "COBOL",
-        lexerID: "cobol",
+        lexerID: "COBOL",
         fileExtensions: ["cbl", "cob", "cpy"],
         keywords: (
             "identification division environment data procedure program-id " +
@@ -183,14 +183,24 @@ extension LexerRegistry {
 
     static let langGdscript = LanguageDefinition(
         id: "gdscript",
-        displayName: "GDScript (Godot)",
-        lexerID: "python",
+        displayName: "GDScript (Godot 4)",
+        lexerID: "gdscript",
         fileExtensions: ["gd"],
         keywords: (
             "if elif else for while match break continue pass return func " +
-            "class class_name extends is as self tool signal enum const var " +
-            "onready export setget breakpoint yield preload assert void"
+            "class class_name extends is as self super signal enum const var " +
+            "static breakpoint yield preload assert await true false null " +
+            "and or not in"
         ),
+        keywordSets: [
+            1: (
+                "void bool int float String Vector2 Vector2i Vector3 Vector3i " +
+                "Vector4 Color Rect2 Transform2D Transform3D Basis Quaternion " +
+                "NodePath StringName Node Node2D Node3D Control CanvasItem " +
+                "RigidBody2D RigidBody3D CharacterBody2D CharacterBody3D " +
+                "PackedScene Resource Signal Callable Array Dictionary print"
+            )
+        ],
         isFoldable: true
     )
 
@@ -230,17 +240,26 @@ extension LexerRegistry {
             "true try typealias val var when while by catch constructor " +
             "delegate dynamic field file finally get import init open " +
             "out param property receiver set setparam value where data " +
-            "enum annotation sealed companion inline override private " +
-            "protected public internal suspend"
+            "enum annotation sealed companion inline noinline crossinline " +
+            "reified expect actual value inner private protected public " +
+            "internal suspend tailrec operator infix"
         ),
+        keywordSets: [
+            1: "Int Long Short Byte Double Float Boolean Char String Any Unit Nothing List MutableList Map MutableMap Set Flow StateFlow"
+        ],
+        lexerProperties: [
+            "lexer.cpp.digit.separator": "_",
+            "lexer.cpp.triplequoted.strings": "1",
+            "lexer.cpp.escape.sequence": "1"
+        ],
         isFoldable: true
     )
 
     static let langLatex = LanguageDefinition(
         id: "latex",
-        displayName: "LaTeX / TeX",
+        displayName: "LaTeX",
         lexerID: "latex",
-        fileExtensions: ["tex", "latex", "sty", "cls", "bib"],
+        fileExtensions: ["tex", "latex", "sty", "cls"],
         keywords: (
             "begin end documentclass usepackage section subsection " +
             "subsubsection paragraph label ref cite textbf textit emph " +
@@ -277,7 +296,7 @@ extension LexerRegistry {
         id: "nim",
         displayName: "Nim",
         lexerID: "nim",
-        fileExtensions: ["nim", "nims"],
+        fileExtensions: ["nim", "nims", "nimble"],
         keywords: (
             "addr and as asm bind block break case cast concept const " +
             "continue converter defer discard distinct div do elif else " +
@@ -286,6 +305,9 @@ extension LexerRegistry {
             "mod nil not notin of or out proc ptr raise ref return shl shr " +
             "static template try tuple type using var when while xor yield"
         ),
+        lexerProperties: [
+            "lexer.nim.raw.strings.highlight.ident": "1"
+        ],
         isFoldable: true
     )
 
@@ -346,11 +368,17 @@ extension LexerRegistry {
         lexerID: "cpp",
         fileExtensions: ["scala", "sc"],
         keywords: (
-            "abstract case catch class def do else extends false final " +
-            "finally for forSome if implicit import lazy match new null " +
-            "object override package private protected return sealed super " +
-            "this throw trait true try type val var while with yield"
+            "abstract case catch class def do else enum export extends " +
+            "false final finally for given if implicit import lazy match " +
+            "new null object override package private protected return " +
+            "sealed super then this throw trait true try type using val var " +
+            "while with yield"
         ),
+        lexerProperties: [
+            "lexer.cpp.digit.separator": "_",
+            "lexer.cpp.triplequoted.strings": "1",
+            "lexer.cpp.escape.sequence": "1"
+        ],
         isFoldable: true
     )
 

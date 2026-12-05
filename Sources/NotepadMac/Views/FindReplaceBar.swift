@@ -55,9 +55,8 @@ public struct FindReplaceBar: View {
 
     private var findRow: some View {
         HStack(spacing: 8) {
-            Image(systemName: "magnifyingglass")
+            CompatSymbol("magnifyingglass", size: 11)
                 .foregroundColor(.blue.opacity(0.8))
-                .font(.system(size: 11))
 
             HStack(spacing: 4) {
                 TextField(loc("find"), text: $documentManager.searchQuery, onCommit: {
@@ -67,13 +66,13 @@ public struct FindReplaceBar: View {
                 .font(.system(size: 12))
 
                 if !documentManager.searchQuery.isEmpty {
-                    Image(systemName: "xmark.circle")
-                        .font(.system(size: 11))
+                    CompatSymbol("xmark.circle", size: 11)
                         .foregroundColor(.secondary)
                         .contentShape(Rectangle())
                         .onTapGesture {
                             documentManager.searchQuery = ""
                         }
+                        .accessibility(addTraits: .isButton)
                 }
             }
             .padding(.horizontal, 8)
@@ -113,11 +112,10 @@ public struct FindReplaceBar: View {
             .font(.system(size: 11))
 
             Button(action: countMatches) {
-                Image(systemName: "number")
-                    .font(.system(size: 10))
+                CompatSymbol("number", size: 10)
             }
             .buttonStyle(SecondaryButtonStyle())
-            .help(loc("count_matches"))
+            .compatHelp(loc("count_matches"))
 
             if !searchStatus.isEmpty {
                 Text(searchStatus)
@@ -134,15 +132,14 @@ public struct FindReplaceBar: View {
                     documentManager.isFindReplaceDialogPresented = true
                 },
                 label: {
-                    Image(systemName: "arrow.up.left.and.arrow.down.right")
-                        .font(.system(size: 10))
+                    CompatSymbol("arrow.up.left.and.arrow.down.right", size: 10)
                         .foregroundColor(.secondary)
                         .frame(width: 18, height: 18)
                 }
             )
             .buttonStyle(PlainButtonStyle())
-            .focusable(false)
-            .help(loc("find_replace_hub"))
+            .compatFocusDisabled()
+            .compatHelp(loc("find_replace_hub"))
 
             // Close button
             ModalCloseButton {
@@ -157,9 +154,8 @@ public struct FindReplaceBar: View {
 
     private var replaceRow: some View {
         HStack(spacing: 8) {
-            Image(systemName: "arrow.triangle.2.circlepath")
+            CompatSymbol("arrow.triangle.2.circlepath", size: 11)
                 .foregroundColor(.orange.opacity(0.85))
-                .font(.system(size: 11))
 
             HStack(spacing: 4) {
                 TextField(loc("replace"), text: $documentManager.replaceQuery, onCommit: {
@@ -169,13 +165,13 @@ public struct FindReplaceBar: View {
                 .font(.system(size: 12))
 
                 if !documentManager.replaceQuery.isEmpty {
-                    Image(systemName: "xmark.circle")
-                        .font(.system(size: 11))
+                    CompatSymbol("xmark.circle", size: 11)
                         .foregroundColor(.secondary)
                         .contentShape(Rectangle())
                         .onTapGesture {
                             documentManager.replaceQuery = ""
                         }
+                        .accessibility(addTraits: .isButton)
                 }
             }
             .padding(.horizontal, 8)
@@ -317,7 +313,7 @@ public struct ToggleOptionButton: View {
             }
         )
         .buttonStyle(PlainButtonStyle())
-        .focusable(false)
-        .help(tooltip)
+        .compatFocusDisabled()
+        .compatHelp(tooltip)
     }
 }

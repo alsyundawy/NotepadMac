@@ -630,7 +630,7 @@ copy of the Program in return for a fee.
 NotepadMac incorporates and links against the following open source works
 in full compliance with their respective permissive licenses (GPLv3 compatible):
 
-1. Scintilla (v5.6.9) & Lexilla (v5.5.5)
+1. Scintilla (v5.7.0) & Lexilla (v5.6.0)
    Copyright 1998-2026 by Neil Hodgson <neilh@scintilla.org>
    License: Historical Permission Notice and Disclaimer (HPND / Scintilla License)
    Permission to use, copy, modify, and distribute this software and its

@@ -1,41 +1,36 @@
 # Task List: NotepadMac
 
-- [x] Task 1: Setup Package Structure & Build Manifests
-  - Acceptance: `Package.swift`, `.gitignore`, `LICENSE`, `README.md` created with proper targets
+- [x] Task 1: Setup Package Structure & Build Manifests (v1.1.0 / C++20 / macOS 10.15+)
+  - Acceptance: `Package.swift`, `Resources/Info.plist`, `sonar-project.properties`, `LICENSE`, `SPEC.md`, `README.md` updated cleanly
   - Verify: `swift package describe` succeeds
-  - Files: `Package.swift`, `.gitignore`, `LICENSE`, `README.md`
+  - Files: `Package.swift`, `Resources/Info.plist`, `sonar-project.properties`, `README.md`
 
-- [x] Task 2: Integrate Scintilla Cocoa & Lexilla Core Engine
-  - Acceptance: Scintilla 5.6.9 + Lexilla 5.5.5 compiled into `ScintillaCocoa` target with public Objective-C bridging headers
+- [x] Task 2: Integrate Scintilla 5.7.0 Cocoa & Lexilla 5.6.0 Engine
+  - Acceptance: Official Scintilla 5.7.0 + Lexilla 5.6.0 compiled into `ScintillaCocoa` under C++20 with zero warnings and zero dead files
   - Verify: `swift build --target ScintillaCocoa` exits with code 0
   - Files: `Sources/ScintillaCocoa/**/*`
 
-- [x] Task 3: Integrate Lua Engine & Scripting Service
-  - Acceptance: Lua 5.4.7 integrated via `CLua` with `LuaEngine` exposing editor methods to Lua
-  - Verify: Unit tests and runners execute Lua script and alter editor state
+- [x] Task 3: Integrate Embedded Lua 5.5.1 Engine & Scripting Service
+  - Acceptance: Lua 5.5.1 integrated via `CLua` (`local global` support) with `LuaEngine` exposing editor APIs
+  - Verify: Live test runner executes Lua 5.5.1 scripts and alters editor state
   - Files: `Sources/CLua/**/*`, `Sources/NotepadMac/Lua/**/*`
 
-- [x] Task 4: Implement Scintilla Editor NSViewRepresentable & Lexer/Theme Engine
-  - Acceptance: `ScintillaEditorRepresentable` bridges ScintillaView to SwiftUI with syntax highlighting and theme styling
-  - Verify: Target builds and styles apply correctly to ScintillaView
-  - Files: `Sources/NotepadMac/Editor/**/*`, `Sources/NotepadMac/Themes/**/*`, `Sources/NotepadMac/Lexers/**/*`
+- [x] Task 4: Upgrade LexerRegistry (94 Languages) & Lexer-Aware Syntax Styling
+  - Acceptance: Every language instantiates valid Lexilla 5.6.0 lexers and maps to explicit `SciLexer.h` style rules across all 15 themes
+  - Verify: `./scripts/test-runner.sh` verifies all 94 language profiles & live `ScintillaView` colorization
+  - Files: `Sources/NotepadMac/Lexers/**/*`, `Sources/NotepadMac/Editor/**/*`, `Sources/NotepadMac/Themes/**/*`
 
-- [x] Task 5: Implement Document Management & State Architecture
-  - Acceptance: Multi-document model with tab management, open/save/save as, dirty tracking
-  - Verify: Document lifecycle functions correctly
+- [x] Task 5: Document Management, AppMetadata & Safety Architecture
+  - Acceptance: `AppMetadata.version == "1.1.0"`, `AppMetadata.minimumMacOS == "macOS 10.15"`, tab reorder/rename/color APIs, unsaved guard, SHA-256 autosave recovery
+  - Verify: Document lifecycle and tab reorder assertions pass
   - Files: `Sources/NotepadMac/Models/**/*`
 
-- [x] Task 6: Implement SwiftUI Chrome (Toolbar, Tab Bar, Status Bar, Find/Replace, Preferences, Lua Console)
-  - Acceptance: Complete modern native macOS interface with dark `#21252b` toolbar, tabs, status bar, preferences, and Lua console
-  - Verify: App target compiles without warnings
-  - Files: `Sources/NotepadMac/Views/**/*`
+- [x] Task 6: Refine Attached Top-Rounded Tab Bar, Update Views & Add Catalina Compatibility
+  - Acceptance: Smooth attached tabs with slightly curved top two corners only (`6pt` `TopRoundedRectangle` + `TabThreeSidedBorder` circular arcs, clean resting dividers, uniform `30pt` height, animation-free switching, zero hover jitter), `2pt` accent stripe, Open Tabs switcher, custom colors, About/Preferences/Update views synced to `1.1.0`, `CatalinaCompat.swift` & `CatalinaAppRunner` for macOS 10.15
+  - Verify: Target builds cleanly on `x86_64-apple-macosx10.15` & `arm64-apple-macosx11.0` and passes `swiftlint` with 0 violations
+  - Files: `Sources/NotepadMac/Views/**/*`, `Sources/NotepadMac/NotepadMacApp.swift`
 
-- [x] Task 7: Universal Binary Build Script & App Bundle Packaging
-  - Acceptance: `build-app.sh` script produces `NotepadMac.app` with universal binary (`arm64` + `x86_64`), Info.plist, icon
-  - Verify: `file` and `lipo -info` verify universal binary Mach-O
-  - Files: `scripts/build-app.sh`, `Resources/Info.plist`, `Resources/AppIcon.icns`
-
-- [x] Task 8: 14-Pillar Review, Linters, Git & GitHub Deployment
-  - Acceptance: Zero linter/compiler errors, 14 review pillars satisfied, public repository live on GitHub
-  - Verify: `gh repo view alsyundawy/NotepadMac` returns 200 OK
-  - Files: Whole repository
+- [x] Task 7: Universal Binary Packaging & Empirical Verification (Catalina 10.15+ / Low-Resource `-j 2`)
+  - Acceptance: `build-app.sh` and `build-dmg.sh` produce `NotepadMac-1.1.0-macOS-Universal.zip` and `.dmg` with `arm64` (11.0+) + `x86_64` (10.15+) Mach-O slices
+  - Verify: `codesign --verify`, `lipo -info`, `hdiutil verify`, `./scripts/test-runner.sh`, `swiftlint`, `shellcheck`, and `shfmt` all pass
+  - Files: `scripts/**/*`, `DOCNOTE.md`, `CHANGELOG.md`, `Tests/**/*`

@@ -378,13 +378,12 @@ public struct ToolbarButton: View {
     }
 
     public var body: some View {
-        Button(action: {
+        Button {
             if isEnabled {
                 action()
             }
-        }) {
-            Image(systemName: icon)
-                .font(.system(size: 13, weight: .medium))
+        } label: {
+            CompatSymbol(icon, size: 13, weight: .medium)
                 .foregroundColor(iconColor)
                 .frame(width: 26, height: 24)
                 .background(
@@ -403,6 +402,6 @@ public struct ToolbarButton: View {
                 isHovering = false
             }
         }
-        .help(tooltipText)
+        .compatHelp(tooltipText)
     }
 }

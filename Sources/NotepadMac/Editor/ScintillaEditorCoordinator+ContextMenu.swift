@@ -29,90 +29,103 @@ extension ScintillaEditorCoordinator {
         let menu = NSMenu(title: "Editor Context Menu")
 
         // Undo / Redo
-        addMenuItem(to: menu, title: "Undo", action: #selector(contextUndo), key: "z")
-        addMenuItem(to: menu, title: "Redo", action: #selector(contextRedo), key: "Z")
+        addMenuItem(to: menu, title: loc("undo"), action: #selector(contextUndo), key: "z")
+        addMenuItem(to: menu, title: loc("redo"), action: #selector(contextRedo), key: "Z")
         menu.addItem(NSMenuItem.separator())
 
         // Cut / Copy / Paste / Select All
-        addMenuItem(to: menu, title: "Cut", action: #selector(contextCut), key: "x")
-        addMenuItem(to: menu, title: "Copy", action: #selector(contextCopy), key: "c")
-        addMenuItem(to: menu, title: "Paste", action: #selector(contextPaste), key: "v")
-        addMenuItem(to: menu, title: "Duplicate Line", action: #selector(contextDuplicateLine), key: "d")
-        addMenuItem(to: menu, title: "Delete Line", action: #selector(contextDeleteLine), key: "")
-        addMenuItem(to: menu, title: "Select All", action: #selector(contextSelectAll), key: "a")
+        addMenuItem(to: menu, title: loc("cut"), action: #selector(contextCut), key: "x")
+        addMenuItem(to: menu, title: loc("copy_action"), action: #selector(contextCopy), key: "c")
+        addMenuItem(to: menu, title: loc("paste"), action: #selector(contextPaste), key: "v")
+        addMenuItem(to: menu, title: loc("duplicate_line"), action: #selector(contextDuplicateLine), key: "d")
+        addMenuItem(to: menu, title: loc("delete_line"), action: #selector(contextDeleteLine), key: "")
+        addMenuItem(to: menu, title: loc("select_all"), action: #selector(contextSelectAll), key: "a")
         menu.addItem(NSMenuItem.separator())
 
         // Find Submenu
-        let findSubmenu = NSMenu(title: "Find")
-        addMenuItem(to: findSubmenu, title: "Find...", action: #selector(contextFind), key: "f", icon: "magnifyingglass")
+        let findSubmenu = NSMenu(title: loc("find"))
+        addMenuItem(to: findSubmenu, title: loc("find_dots"), action: #selector(contextFind), key: "f", icon: "magnifyingglass")
         addMenuItem(
             to: findSubmenu,
-            title: "Replace...",
+            title: loc("replace_dots"),
             action: #selector(contextReplace),
             key: "",
             icon: "arrow.triangle.2.circlepath"
         )
         addMenuItem(
             to: findSubmenu,
-            title: "Mark...",
+            title: loc("mark") + "...",
             action: #selector(contextMark),
             key: "M",
             icon: "bookmark.fill"
         )
-        addMenuItem(to: findSubmenu, title: "Find Next", action: #selector(contextFindNext), key: "g", icon: "chevron.down")
-        addMenuItem(to: findSubmenu, title: "Find Previous", action: #selector(contextFindPrev), key: "G", icon: "chevron.up")
+        addMenuItem(to: findSubmenu, title: loc("find_next"), action: #selector(contextFindNext), key: "g", icon: "chevron.down")
+        addMenuItem(to: findSubmenu, title: loc("find_prev"), action: #selector(contextFindPrev), key: "G", icon: "chevron.up")
         addMenuItem(
             to: findSubmenu,
-            title: "Use Selection for Find",
+            title: loc("use_selection_for_find"),
             action: #selector(contextUseSelectionForFind),
             key: "e",
             icon: "character.cursor.ibeam"
         )
-        let findParent = NSMenuItem(title: "Find", action: nil, keyEquivalent: "")
-        findParent.image = NSImage(systemSymbolName: "magnifyingglass", accessibilityDescription: "Find")
+        let findParent = NSMenuItem(title: loc("find"), action: nil, keyEquivalent: "")
+        findParent.image = symbolImage("magnifyingglass", accessibilityDescription: loc("find"))
         findParent.submenu = findSubmenu
         menu.addItem(findParent)
 
         // Convert Case Submenu
-        let caseSubmenu = NSMenu(title: "Convert Case")
-        addMenuItem(to: caseSubmenu, title: "UPPERCASE", action: #selector(contextUpper), key: "")
-        addMenuItem(to: caseSubmenu, title: "lowercase", action: #selector(contextLower), key: "")
-        addMenuItem(to: caseSubmenu, title: "Capitalize", action: #selector(contextCapitalize), key: "")
-        addMenuItem(to: caseSubmenu, title: "Invert Case", action: #selector(contextInvertCase), key: "")
-        let caseParent = NSMenuItem(title: "Convert Case", action: nil, keyEquivalent: "")
-        caseParent.image = NSImage(systemSymbolName: "textformat", accessibilityDescription: "Convert Case")
+        let caseSubmenu = NSMenu(title: loc("convert_case"))
+        addMenuItem(to: caseSubmenu, title: loc("uppercase"), action: #selector(contextUpper), key: "")
+        addMenuItem(to: caseSubmenu, title: loc("lowercase"), action: #selector(contextLower), key: "")
+        addMenuItem(to: caseSubmenu, title: loc("capitalize"), action: #selector(contextCapitalize), key: "")
+        addMenuItem(to: caseSubmenu, title: loc("invert_case"), action: #selector(contextInvertCase), key: "")
+        let caseParent = NSMenuItem(title: loc("convert_case"), action: nil, keyEquivalent: "")
+        caseParent.image = symbolImage("textformat", accessibilityDescription: loc("convert_case"))
         caseParent.submenu = caseSubmenu
         menu.addItem(caseParent)
         menu.addItem(NSMenuItem.separator())
 
         // Navigation & Insert
-        addMenuItem(to: menu, title: "Go to Line...", action: #selector(contextGoToLine), key: "l", icon: "arrow.right.to.line")
-        addMenuItem(to: menu, title: "Insert Date / Time", action: #selector(contextInsertDateTime), key: "", icon: "calendar.badge.clock")
+        addMenuItem(to: menu, title: loc("go_to_line"), action: #selector(contextGoToLine), key: "l", icon: "arrow.right.to.line")
+        addMenuItem(
+            to: menu,
+            title: loc("insert_date_time"),
+            action: #selector(contextInsertDateTime),
+            key: "",
+            icon: "calendar.badge.clock"
+        )
         menu.addItem(NSMenuItem.separator())
 
         // Quick Editor Toggles
-        addMenuItem(to: menu, title: "Toggle Word Wrap", action: #selector(contextToggleWrap), key: "", icon: "text.word.spacing")
-        addMenuItem(to: menu, title: "Toggle Line Numbers", action: #selector(contextToggleLineNumbers), key: "", icon: "list.number")
-        addMenuItem(to: menu, title: "Toggle Code Folding", action: #selector(contextToggleFolding), key: "", icon: "sidebar.squares.left")
+        addMenuItem(to: menu, title: loc("toggle_word_wrap"), action: #selector(contextToggleWrap), key: "", icon: "text.word.spacing")
+        addMenuItem(to: menu, title: loc("line_numbers"), action: #selector(contextToggleLineNumbers), key: "", icon: "list.number")
+        addMenuItem(to: menu, title: loc("code_folding"), action: #selector(contextToggleFolding), key: "", icon: "sidebar.squares.left")
 
         // Zoom Submenu
-        let zoomSubmenu = NSMenu(title: "Zoom")
-        addMenuItem(to: zoomSubmenu, title: "Zoom In", action: #selector(contextZoomIn), key: "+", icon: "plus.magnifyingglass")
-        addMenuItem(to: zoomSubmenu, title: "Zoom Out", action: #selector(contextZoomOut), key: "-", icon: "minus.magnifyingglass")
-        addMenuItem(to: zoomSubmenu, title: "Reset Zoom", action: #selector(contextResetZoom), key: "0", icon: "equal.circle")
-        let zoomParent = NSMenuItem(title: "Zoom", action: nil, keyEquivalent: "")
-        zoomParent.image = NSImage(systemSymbolName: "magnifyingglass", accessibilityDescription: "Zoom")
+        let zoomSubmenu = NSMenu(title: loc("zoom"))
+        addMenuItem(to: zoomSubmenu, title: loc("zoom_in"), action: #selector(contextZoomIn), key: "+", icon: "plus.magnifyingglass")
+        addMenuItem(to: zoomSubmenu, title: loc("zoom_out"), action: #selector(contextZoomOut), key: "-", icon: "minus.magnifyingglass")
+        addMenuItem(to: zoomSubmenu, title: loc("reset_zoom"), action: #selector(contextResetZoom), key: "0", icon: "equal.circle")
+        let zoomParent = NSMenuItem(title: loc("zoom"), action: nil, keyEquivalent: "")
+        zoomParent.image = symbolImage("magnifyingglass", accessibilityDescription: loc("zoom"))
         zoomParent.submenu = zoomSubmenu
         menu.addItem(zoomParent)
         menu.addItem(NSMenuItem.separator())
 
         // Lua Console
-        let luaItem = NSMenuItem(title: "Lua Scripting Console...", action: #selector(contextLuaConsole), keyEquivalent: "l")
+        let luaItem = NSMenuItem(title: loc("lua_console") + "...", action: #selector(contextLuaConsole), keyEquivalent: "l")
         luaItem.keyEquivalentModifierMask = [.command, .option]
         luaItem.target = self
         menu.addItem(luaItem)
 
         return menu
+    }
+
+    private func symbolImage(_ name: String, accessibilityDescription: String) -> NSImage? {
+        if #available(macOS 11.0, *) {
+            return NSImage(systemSymbolName: name, accessibilityDescription: accessibilityDescription)
+        }
+        return nil
     }
 
     private func addMenuItem(
@@ -125,7 +138,7 @@ extension ScintillaEditorCoordinator {
         let item = NSMenuItem(title: title, action: action, keyEquivalent: key)
         item.target = self
         if let icon = icon {
-            item.image = NSImage(systemSymbolName: icon, accessibilityDescription: title)
+            item.image = symbolImage(icon, accessibilityDescription: title)
         }
         menu.addItem(item)
     }

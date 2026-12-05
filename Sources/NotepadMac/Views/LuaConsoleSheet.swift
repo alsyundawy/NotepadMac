@@ -43,64 +43,68 @@ print("Current cursor line: " .. editor.getCurrentLine())
             // Header Bar
             HStack {
                 HStack(spacing: 6) {
-                    Image(systemName: "terminal.fill")
+                    CompatSymbol("terminal.fill", size: 12)
                         .foregroundColor(.blue)
-                    Text("Lua Scripting Console (Lua 5.5.1)")
+                    Text(loc("lua_console_header"))
                         .font(.system(size: 13, weight: .bold))
                 }
 
                 Spacer()
 
                 // Sample scripts menu
-                Menu("Sample Scripts") {
-                    Button("Document Statistics") {
-                        scriptText = """
-local count = editor.getLineCount()
-local text = editor.getText()
-local bytes = string.len(text)
-print("=== Document Statistics ===")
-print("Total lines: " .. count)
-print("Total characters (bytes): " .. bytes)
-print("Current line: " .. editor.getCurrentLine())
-"""
-                    }
-
-                    Button("Prepend Timestamp Header") {
-                        scriptText = """
-local dateStr = os.date("%Y-%m-%d %H:%M:%S")
-local header = "# Document Header - " .. dateStr .. "\\n\\n"
-editor.insertText(0, header)
-print("Header inserted successfully.")
-"""
-                    }
-
-                    Button("Uppercase Document") {
-                        scriptText = """
-local text = editor.getText()
-editor.setText(string.upper(text))
-print("Converted all text to UPPERCASE.")
-"""
-                    }
-
-                    Button("Lowercase Document") {
-                        scriptText = """
-local text = editor.getText()
-editor.setText(string.lower(text))
-print("Converted all text to lowercase.")
-"""
-                    }
-
-                    Button("Clear Document") {
-                        scriptText = """
-editor.clear()
-print("Document cleared.")
-"""
-                    }
+                CompatMenuButton(items: {
+                    [
+                        .action(title: "Document Statistics") {
+                            scriptText = """
+                            local count = editor.getLineCount()
+                            local text = editor.getText()
+                            local bytes = string.len(text)
+                            print("=== Document Statistics ===")
+                            print("Total lines: " .. count)
+                            print("Total characters (bytes): " .. bytes)
+                            print("Current line: " .. editor.getCurrentLine())
+                            """
+                        },
+                        .action(title: "Prepend Timestamp Header") {
+                            scriptText = """
+                            local dateStr = os.date("%Y-%m-%d %H:%M:%S")
+                            local header = "# Document Header - " .. dateStr .. "\\n\\n"
+                            editor.insertText(0, header)
+                            print("Header inserted successfully.")
+                            """
+                        },
+                        .action(title: "Uppercase Document") {
+                            scriptText = """
+                            local text = editor.getText()
+                            editor.setText(string.upper(text))
+                            print("Converted all text to UPPERCASE.")
+                            """
+                        },
+                        .action(title: "Lowercase Document") {
+                            scriptText = """
+                            local text = editor.getText()
+                            editor.setText(string.lower(text))
+                            print("Converted all text to lowercase.")
+                            """
+                        },
+                        .action(title: "Clear Document") {
+                            scriptText = """
+                            editor.clear()
+                            print("Document cleared.")
+                            """
+                        }
+                    ]
+                }) {
+                    Text(loc("sample_scripts"))
+                        .font(.system(size: 11))
+                        .foregroundColor(.primary)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(Color(NSColor.controlBackgroundColor))
+                        .cornerRadius(4)
                 }
-                .menuStyle(BorderlessButtonMenuStyle())
-                .font(.system(size: 11))
 
-                Button("Close") {
+                Button(loc("close")) {
                     documentManager.isLuaConsolePresented = false
                 }
                 .buttonStyle(SecondaryButtonStyle())
@@ -117,19 +121,18 @@ print("Document cleared.")
                 // Left: Script Editor
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
-                        Text("Script Editor")
+                        Text(loc("script_editor"))
                             .font(.system(size: 11, weight: .semibold))
                             .foregroundColor(.secondary)
                         Spacer()
-                        Text("editor.* API available")
+                        Text("editor.* API")
                             .font(.system(size: 10))
                             .foregroundColor(.secondary)
                     }
                     .padding(.horizontal, 10)
                     .padding(.top, 8)
 
-                    TextEditor(text: $scriptText)
-                        .font(.system(size: 12, design: .monospaced))
+                    CompatTextEditor(text: $scriptText)
                         .padding(6)
                         .background(Color(white: 0.12))
                         .cornerRadius(6)
@@ -138,17 +141,17 @@ print("Document cleared.")
                     HStack {
                         Button(action: runScript) {
                             HStack(spacing: 4) {
-                                Image(systemName: "play.fill")
-                                Text("Run Script")
+                                CompatSymbol("play.fill", size: 11, weight: .semibold)
+                                Text(loc("run_script"))
                             }
                             .font(.system(size: 11, weight: .semibold))
                         }
                         .buttonStyle(ProminentButtonStyle())
-                        .keyboardShortcut(.return, modifiers: [.command])
+                        .compatCommandReturnShortcut()
 
                         Spacer()
 
-                        Button("Reset Engine") {
+                        Button(loc("reset_engine")) {
                             documentManager.luaEngine.reset()
                             consoleOutput += "\n[Lua state re-initialized]\n"
                         }
@@ -163,11 +166,11 @@ print("Document cleared.")
                 // Right: Console Output Log
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
-                        Text("Execution Log / Output")
+                        Text(loc("execution_log"))
                             .font(.system(size: 11, weight: .semibold))
                             .foregroundColor(.secondary)
                         Spacer()
-                        Button("Clear Output") {
+                        Button(loc("clear_output")) {
                             consoleOutput = ""
                         }
                         .buttonStyle(PlainButtonStyle())

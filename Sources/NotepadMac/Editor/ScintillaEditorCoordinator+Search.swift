@@ -94,7 +94,9 @@ extension ScintillaEditorCoordinator {
             forName: .notepadUseSelectionForFind,
             object: nil,
             queue: .main
-        ) { [weak self] _ in
+        ) { [weak self] notif in
+            // Avoid infinite recursion when posting resolved selection query updates.
+            guard notif.userInfo?["query"] == nil else { return }
             self?.handleUseSelectionForFind()
         })
     }
@@ -129,7 +131,7 @@ extension ScintillaEditorCoordinator {
         let trimmed = needle.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, trimmed.count >= 2, trimmed.count <= 120 else { return }
         let docLen = view.message(UInt32(2183))
-        guard docLen > 0 else { return }
+        guard docLen > 0, docLen <= 500_000 else { return }
 
         var flags: UInt = 0
         if matchCase { flags |= 0x4 } // SCFIND_MATCHCASE
@@ -138,10 +140,11 @@ extension ScintillaEditorCoordinator {
         view.message(UInt32(2500), wParam: 8) // SCI_SETINDICATORCURRENT
 
         var targetStart = 0
+        var matchCount = 0
         let needleByteCount = trimmed.utf8.count
 
         trimmed.withCString { cStr in
-            while targetStart < docLen {
+            while targetStart < docLen && matchCount < 2000 {
                 view.message(UInt32(2190), wParam: UInt(targetStart)) // SCI_SETTARGETSTART
                 view.message(UInt32(2192), wParam: UInt(docLen)) // SCI_SETTARGETEND
                 let pos = view.message(
@@ -155,6 +158,7 @@ extension ScintillaEditorCoordinator {
                 let mLen = max(1, mEnd - mStart)
                 view.message(UInt32(2504), wParam: UInt(mStart), lParam: mLen) // SCI_INDICATORFILLRANGE
                 targetStart = max(targetStart + 1, mEnd)
+                matchCount += 1
             }
         }
     }
@@ -206,7 +210,7 @@ extension ScintillaEditorCoordinator {
                 notifySearchFound(view: view)
                 highlightOccurrences(of: query, matchCase: matchCase)
             } else {
-                notifySearchStatus("Not found")
+                notifySearchStatus(loc("no_matches_found"))
             }
         }
     }
@@ -246,7 +250,7 @@ extension ScintillaEditorCoordinator {
             notifySearchFound(view: view)
             highlightOccurrences(of: query, matchCase: options.matchCase)
         } else {
-            notifySearchStatus("Not found")
+            notifySearchStatus(loc("no_matches_found"))
         }
     }
 
@@ -488,24 +492,32 @@ extension ScintillaEditorCoordinator {
         view.message(UInt32(2500), wParam: 8) // SCI_SETINDICATORCURRENT (Indicator 8)
 
         let nsRange = NSRange(fullText.startIndex..<fullText.endIndex, in: fullText)
+        var lastStringIndex = fullText.startIndex
+        var runningUtf8ByteOffset = 0
+
         regex.enumerateMatches(in: fullText, options: [], range: nsRange) { match, _, _ in
-            guard let matchRange = match?.range else { return }
+            guard let matchRange = match?.range,
+                  let stringRange = Range(matchRange, in: fullText) else { return }
+
             totalMatches += 1
 
-            if let stringRange = Range(matchRange, in: fullText) {
-                let prefix = fullText[..<stringRange.lowerBound]
-                let matchSub = fullText[stringRange]
-                let startByte = prefix.utf8.count
-                let lenByte = matchSub.utf8.count
+            let startByte: Int
+            if stringRange.lowerBound >= lastStringIndex {
+                runningUtf8ByteOffset += fullText[lastStringIndex..<stringRange.lowerBound].utf8.count
+                startByte = runningUtf8ByteOffset
+            } else {
+                startByte = fullText[..<stringRange.lowerBound].utf8.count
+            }
+            let lenByte = fullText[stringRange].utf8.count
+            lastStringIndex = stringRange.lowerBound
 
-                view.message(UInt32(2504), wParam: UInt(startByte), lParam: lenByte) // SCI_INDICATORFILLRANGE
+            view.message(UInt32(2504), wParam: UInt(startByte), lParam: lenByte) // SCI_INDICATORFILLRANGE
 
-                if bookmarkLine {
-                    let line = view.message(UInt32(2166), wParam: UInt(startByte)) // SCI_LINEFROMPOSITION
-                    if !bookmarkedLines.contains(line) {
-                        bookmarkedLines.insert(line)
-                        view.message(UInt32(2043), wParam: UInt(line), lParam: 20) // SCI_MARKERADD
-                    }
+            if bookmarkLine {
+                let line = view.message(UInt32(2166), wParam: UInt(startByte)) // SCI_LINEFROMPOSITION
+                if !bookmarkedLines.contains(line) {
+                    bookmarkedLines.insert(line)
+                    view.message(UInt32(2043), wParam: UInt(line), lParam: 20) // SCI_MARKERADD
                 }
             }
         }

@@ -28,7 +28,6 @@ public struct CheckUpdateDialogView: View {
     @State private var isChecking: Bool = true
     @State private var statusMessage: String = loc("checking_for_updates")
     @State private var latestVersion: String?
-    @State private var releaseNotes: String?
     @State private var releaseUrl: String = "https://github.com/alsyundawy/NotepadMac/releases"
 
     public init(documentManager: DocumentManager) {
@@ -53,8 +52,7 @@ public struct CheckUpdateDialogView: View {
 
     private var headerBar: some View {
         HStack {
-            Image(systemName: "arrow.triangle.2.circlepath")
-                .font(.system(size: 16))
+            CompatSymbol("arrow.triangle.2.circlepath", size: 16)
                 .foregroundColor(.blue)
 
             Text(loc("update_check_title"))
@@ -78,12 +76,13 @@ public struct CheckUpdateDialogView: View {
                     .resizable()
                     .frame(width: 54, height: 54)
                     .shadow(radius: 2)
+                    .accessibility(label: Text(AppMetadata.appName))
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text("NotepadMac")
                         .font(.system(size: 18, weight: .bold))
 
-                    Text("\(loc("current_version")): 1.0.0 (Build 2026.11)")
+                    Text("\(loc("current_version")): \(AppMetadata.version) (Build \(AppMetadata.buildNumber))")
                         .font(.system(size: 12, design: .monospaced))
                         .foregroundColor(.secondary)
 
@@ -101,12 +100,10 @@ public struct CheckUpdateDialogView: View {
 
             VStack(spacing: 10) {
                 if isChecking {
-                    ProgressView()
-                        .progressViewStyle(CircularProgressViewStyle())
+                    CompatProgressView()
                         .scaleEffect(0.9)
                 } else {
-                    Image(systemName: "checkmark.circle")
-                        .font(.system(size: 26))
+                    CompatSymbol("checkmark.circle", size: 26)
                         .foregroundColor(.green)
                 }
 
@@ -144,7 +141,7 @@ public struct CheckUpdateDialogView: View {
             }
             .buttonStyle(ProminentButtonStyle())
             .font(.system(size: 12))
-            .keyboardShortcut(.defaultAction)
+            .compatDefaultAction()
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
@@ -157,7 +154,7 @@ public struct CheckUpdateDialogView: View {
         latestVersion = nil
 
         guard let url = URL(string: "https://api.github.com/repos/alsyundawy/NotepadMac/releases/latest") else {
-            finishChecking(status: loc("up_to_date"), version: "v1.0.0")
+            finishChecking(status: loc("up_to_date"), version: "v\(AppMetadata.version)")
             return
         }
 
@@ -170,25 +167,47 @@ public struct CheckUpdateDialogView: View {
                 guard let httpResponse = response as? HTTPURLResponse, httpResponse.statusCode == 200,
                       let data = data,
                       let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-                    // Safe fallback if offline or API limit reached
-                    self.finishChecking(status: loc("up_to_date"), version: "v1.0.0")
+                    self.finishChecking(
+                        status: loc("update_check_failed"),
+                        version: "v\(AppMetadata.version)"
+                    )
                     return
                 }
 
-                let tag = json["tag_name"] as? String ?? "v1.0.0"
-                let htmlUrl = json["html_url"] as? String ?? "https://github.com/alsyundawy/NotepadMac/releases"
-                self.releaseUrl = htmlUrl
+                let tag = json["tag_name"] as? String ?? "v\(AppMetadata.version)"
+                if let htmlUrl = json["html_url"] as? String,
+                   htmlUrl.hasPrefix("https://github.com/alsyundawy/NotepadMac") {
+                    self.releaseUrl = htmlUrl
+                }
 
-                if tag == "v1.0.0" || tag == "1.0.0" {
-                    self.finishChecking(status: loc("up_to_date"), version: tag)
-                } else {
+                if Self.isRemoteVersion(tag, newerThan: AppMetadata.version) {
                     self.finishChecking(
-                        status: "New release \(tag) is available on GitHub!",
+                        status: String(format: loc("new_release_available"), tag),
                         version: tag
                     )
+                } else {
+                    self.finishChecking(status: loc("up_to_date"), version: tag)
                 }
             }
         }.resume()
+    }
+
+    private static func isRemoteVersion(_ remote: String, newerThan current: String) -> Bool {
+        let parseParts: (String) -> [Int] = { raw in
+            let cleaned = raw.trimmingCharacters(in: CharacterSet(charactersIn: "vV "))
+            return cleaned.split(separator: ".").map { Int($0) ?? 0 }
+        }
+        let remoteParts = parseParts(remote)
+        let currentParts = parseParts(current)
+        let maxCount = max(remoteParts.count, currentParts.count)
+        for index in 0..<maxCount {
+            let rVal = index < remoteParts.count ? remoteParts[index] : 0
+            let cVal = index < currentParts.count ? currentParts[index] : 0
+            if rVal != cVal {
+                return rVal > cVal
+            }
+        }
+        return false
     }
 
     private func finishChecking(status: String, version: String) {

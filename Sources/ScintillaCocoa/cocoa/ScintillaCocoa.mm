@@ -16,9 +16,13 @@
 
 #include <cmath>
 
+#include <new>
+#include <string>
 #include <string_view>
 #include <vector>
 #include <optional>
+#include <algorithm>
+#include <memory>
 
 #import <Cocoa/Cocoa.h>
 #if MAC_OS_X_VERSION_MAX_ALLOWED > MAC_OS_X_VERSION_10_5
@@ -120,9 +124,7 @@ static const KeyToCommand macMapDefault[] = {
 	{Keys::Delete,    SCI_NORM,   Message::Clear},
 	{Keys::Delete,    SCI_SHIFT,  Message::Cut},
 	// Cmd+Forward-Delete on macOS — translated by Cocoa as Ctrl. AppKit
-	// has no NSResponder selector bound to this combo, so the fix lives
-	// here in the keymap rather than via interpretKeyEvents. Matches
-	// Cmd+Backspace (DelLineLeft, dispatched via deleteToBeginningOfLine:).
+	// has no NSResponder selector bound to this combo, matching Cmd+Backspace.
 	{Keys::Delete,    SCI_CTRL,   Message::DelLineRight},
 	{Keys::Delete,    SCI_CSHIFT, Message::DelLineRight},
 	{Keys::Insert,    SCI_NORM,   Message::EditToggleOvertype},
@@ -406,15 +408,7 @@ const CGFloat paddingHighlightY = 2;
 //----------------- CGContextCurrent ---------------------------------------------------------------
 
 CGContextRef Scintilla::Internal::CGContextCurrent() {
-	if (@available(macOS 10.10, *)) {
-		return [NSGraphicsContext currentContext].CGContext;
-	} else {
-		// Use old deprecated API
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wdeprecated-declarations"
-		return static_cast<CGContextRef>([NSGraphicsContext currentContext].graphicsPort);
-#pragma clang diagnostic pop
-	}
+	return [NSGraphicsContext currentContext].CGContext;
 }
 
 //----------------- ScintillaCocoa -----------------------------------------------------------------
@@ -967,6 +961,8 @@ sptr_t ScintillaCocoa::WndProc(Message iMessage, uptr_t wParam, sptr_t lParam) {
 		}
 	} catch (std::bad_alloc &) {
 		errorStatus = Status::BadAlloc;
+	} catch (Failure &failure) {
+		errorStatus = failure.status;
 	} catch (...) {
 		errorStatus = Status::Failure;
 	}
@@ -1109,7 +1105,7 @@ void ScintillaCocoa::Paste(bool forceRectangular) {
 	{
 		UndoGroup ug(pdoc);
 		ClearSelection(false);
-		InsertPasteShape(selectedText.Data(), selectedText.Length(),
+		InsertPasteShape(selectedText.AsView(),
 				 selectedText.rectangular ? PasteShape::rectangular : PasteShape::stream);
 	}
 
@@ -1393,16 +1389,7 @@ void ScintillaCocoa::StartDrag() {
 
 	// Put the data to be dragged on the drag pasteboard.
 	SelectionText selectedText;
-	NSPasteboard *pasteboard = nil;
-	if (@available(macOS 10.13, *)) {
-		pasteboard = [NSPasteboard pasteboardWithName: NSPasteboardNameDrag];
-	} else {
-		// Use old deprecated name
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wdeprecated-declarations"
-		pasteboard = [NSPasteboard pasteboardWithName: NSDragPboard];
-#pragma clang diagnostic pop
-	}
+	NSPasteboard *pasteboard = [NSPasteboard pasteboardWithName: NSPasteboardNameDrag];
 	CopySelectionRange(&selectedText);
 	SetPasteboardData(pasteboard, selectedText);
 
@@ -1588,16 +1575,8 @@ NSDragOperation ScintillaCocoa::DraggingUpdated(id <NSDraggingInfo> info) {
 			[pasteboard.types containsObject: ScintillaRecPboardType])
 		return (sourceDragMask & NSDragOperationMove) ? NSDragOperationMove : NSDragOperationCopy;
 
-	if (@available(macOS 10.13, *)) {
-		if ([pasteboard.types containsObject: NSPasteboardTypeFileURL])
-			return (sourceDragMask & NSDragOperationGeneric);
-	} else {
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wdeprecated-declarations"
-		if ([pasteboard.types containsObject: NSFilenamesPboardType])
-			return (sourceDragMask & NSDragOperationGeneric);
-#pragma clang diagnostic pop
-	}
+	if ([pasteboard.types containsObject: NSPasteboardTypeFileURL])
+		return (sourceDragMask & NSDragOperationGeneric);
 	return NSDragOperationNone;
 }
 
@@ -1621,26 +1600,13 @@ void ScintillaCocoa::DraggingExited(id <NSDraggingInfo> info) {
 bool ScintillaCocoa::PerformDragOperation(id <NSDraggingInfo> info) {
 	NSPasteboard *pasteboard = [info draggingPasteboard];
 
-	if (@available(macOS 10.13, *)) {
-		// NSPasteboardTypeFileURL is available for macOS 10.13+, provides NSURLs
-		if ([pasteboard.types containsObject: NSPasteboardTypeFileURL]) {
-			NSArray *files = [pasteboard readObjectsForClasses:@[NSURL.class] options:nil];
-			for (NSURL *uri in files) {
-				NotifyURIDropped([uri path].UTF8String);
-			}
-			return true;
+	// NSPasteboardTypeFileURL is available for macOS 10.13+, provides NSURLs
+	if ([pasteboard.types containsObject: NSPasteboardTypeFileURL]) {
+		NSArray *files = [pasteboard readObjectsForClasses:@[NSURL.class] options:nil];
+		for (NSURL *uri in files) {
+			NotifyURIDropped([uri path].UTF8String);
 		}
-	} else {
-		// Use deprecated NSFilenamesPboardType, provides NSStrings
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wdeprecated-declarations"
-		if ([pasteboard.types containsObject: NSFilenamesPboardType]) {
-			NSArray *files = [pasteboard propertyListForType: NSFilenamesPboardType];
-			for (NSString *uri in files) {
-				NotifyURIDropped(uri.UTF8String);
-			}
-		}
-#pragma clang diagnostic pop
+		return true;
 	}
 
 	SelectionText text;
@@ -1650,7 +1616,7 @@ bool ScintillaCocoa::PerformDragOperation(id <NSDraggingInfo> info) {
 		NSDragOperation operation = [info draggingSourceOperationMask];
 		bool moving = (operation & NSDragOperationMove) != 0;
 
-		DropAt(posDrag, text.Data(), text.Length(), moving, text.rectangular);
+		DropAt(posDrag, text.AsView(), moving, text.rectangular);
 	};
 
 	return true;
@@ -2285,30 +2251,18 @@ static KeyMod TranslateModifierFlags(NSUInteger modifiers) {
 /**
  * Decide whether one UTF-16 unit of an event's charactersIgnoringModifiers should be
  * offered to the command keymap, and if so what key and modifiers to look it up with.
- * Shared by KeyboardInput and CommandForKeyEvent so the two cannot drift apart: a
- * caller that looks ahead at a key must apply exactly the skips that decide whether
- * the command runs.
+ * Shared by KeyboardInput and CommandForKeyEvent so the two cannot drift apart.
  */
 static bool ScintillaCommandKey(UniChar originalKey, NSEventModifierFlags modifierFlags,
 				Keys &key, KeyMod &modifiers) {
-	// Some Unicode extended Latin characters overlap the Keys enumeration so treat them
-	// only as and not as command keys.
+	// Some Unicode extended Latin characters overlap the Keys enumeration.
 	if (originalKey >= static_cast<UniChar>(Keys::Down) && originalKey <= static_cast<UniChar>(Keys::Menu))
 		return false;
 
 	key = KeyTranslate(originalKey, modifierFlags);
 
-	// Let AppKit's interpretKeyEvents dispatch the standard macOS
-	// text-edit shortcuts via NSResponder selectors instead of
-	// firing Scintilla's own command (which is keyed off Windows
-	// conventions). Cmd→Ctrl and Option→Alt translation in
-	// TranslateModifierFlags below would otherwise route:
-	//   Cmd+Backspace     → Ctrl+Back  → DelWordLeft  (wrong; want DelLineLeft)
-	//   Option+Backspace  → Alt+Back   → DelWordLeft  (right action, but route via selector for consistency / System Settings)
-	//   Option+Delete fwd → Alt+Delete → (no entry, falls through)
-	// Short-circuit only the three combos that AppKit binds to a
-	// matching selector. Cmd+Delete fwd is NOT bound by AppKit, so
-	// it stays in Scintilla's keymap (fixed there separately).
+	// Let AppKit's interpretKeyEvents dispatch standard macOS text-edit shortcuts via
+	// NSResponder selectors instead of Scintilla's Windows-mapped commands.
 	const NSEventModifierFlags allMods =
 		NSEventModifierFlagCommand | NSEventModifierFlagOption |
 		NSEventModifierFlagShift   | NSEventModifierFlagControl;
@@ -2354,8 +2308,7 @@ bool ScintillaCocoa::KeyboardInput(NSEvent *event) {
 
 /**
  * The command KeyboardInput would run for this event, or Message(0) when it would run
- * none — including the combinations KeyboardInput deliberately hands to AppKit, which
- * a raw kmap.Find would wrongly report as commands.
+ * none — including combinations KeyboardInput delegates to AppKit.
  */
 Message ScintillaCocoa::CommandForKeyEvent(NSEvent *event) {
 	NSString *input = event.charactersIgnoringModifiers;
@@ -2563,18 +2516,6 @@ void ScintillaCocoa::MouseDown(NSEvent *event) {
 				TranslateModifierFlags(event.modifierFlags));
 }
 
-void ScintillaCocoa::MarginMouseDown(NSEvent *event, NSView *marginView) {
-	// Use ConvertPoint (same as the original MouseDown) to get correct
-	// document-space coordinates, then override X for margin detection.
-	// This ensures Y coordinate handling is identical to content-view clicks.
-	Point location = ConvertPoint(event.locationInWindow);
-	// Override X: convert margin-local X to the expected [-fixedColumnWidth, 0] range
-	NSPoint local = [marginView convertPoint:event.locationInWindow fromView:nil];
-	location.x = local.x - vs.fixedColumnWidth;
-	ButtonDownWithModifiers(location, TimeOfEvent(event),
-				TranslateModifierFlags(event.modifierFlags));
-}
-
 void ScintillaCocoa::RightMouseDown(NSEvent *event) {
 	Point location = ConvertPoint(event.locationInWindow);
 	RightButtonDownWithModifiers(location,
@@ -2730,11 +2671,8 @@ ColourRGBA ColourFromNSColor(NSColor *value) {
  */
 void ScintillaCocoa::UpdateBaseElements() {
 	NSView *content = ContentView();
-	NSAppearance *saved = [NSAppearance currentAppearance];
-	[NSAppearance setCurrentAppearance:content.effectiveAppearance];
-
-	bool changed = false;
-	if (@available(macOS 10.14, *)) {
+	auto applyBaseColors = ^{
+		bool changed = false;
 		NSColorSpace *colorSpace = [NSColorSpace genericRGBColorSpace];
 		NSColor *textBack = [NSColor.textBackgroundColor colorUsingColorSpace: colorSpace];
 		NSColor *noFocusBack = [NSColor.unemphasizedSelectedTextBackgroundColor colorUsingColorSpace: colorSpace];
@@ -2754,14 +2692,23 @@ void ScintillaCocoa::UpdateBaseElements() {
 			changed = vs.SetElementBase(Element::SelectionBack, ColourRGBA(colourAccent, alpha));
 			changed = vs.SetElementBase(Element::SelectionAdditionalBack, ColourRGBA(colourAccent, alpha/2)) || changed;
 			changed = vs.SetElementBase(Element::SelectionInactiveBack, ColourRGBA(ColourFromNSColor(noFocusBack), alpha)) || changed;
-
 		}
-	}
-	if (changed) {
-		Redraw();
-	}
+		if (changed) {
+			Redraw();
+		}
+	};
 
-	[NSAppearance setCurrentAppearance:saved];
+	if (@available(macOS 11.0, *)) {
+		[content.effectiveAppearance performAsCurrentDrawingAppearance:applyBaseColors];
+	} else {
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+		NSAppearance *saved = [NSAppearance currentAppearance];
+		[NSAppearance setCurrentAppearance:content.effectiveAppearance];
+		applyBaseColors();
+		[NSAppearance setCurrentAppearance:saved];
+#pragma clang diagnostic pop
+	}
 }
 
 //--------------------------------------------------------------------------------------------------

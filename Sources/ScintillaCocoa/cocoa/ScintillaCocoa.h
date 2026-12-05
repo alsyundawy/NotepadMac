@@ -20,12 +20,12 @@
 #include <ctime>
 
 #include <stdexcept>
+#include <compare>
 #include <string>
 #include <vector>
 #include <map>
 #include <set>
 #include <memory>
-#include <algorithm>
 
 #include "ILoader.h"
 #include "ILexer.h"
@@ -228,7 +228,6 @@ public:
 	/// look ahead at a key without executing it.
 	Scintilla::Message CommandForKeyEvent(NSEvent *event);
 	void MouseDown(NSEvent *event);
-	void MarginMouseDown(NSEvent *event, NSView *marginView);
 	void RightMouseDown(NSEvent *event);
 	void MouseMove(NSEvent *event);
 	void MouseUp(NSEvent *event);

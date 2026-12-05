@@ -23,7 +23,7 @@
 import SwiftUI
 
 public struct MainEditorView: View {
-    @StateObject private var documentManager = DocumentManager()
+    @ObservedObject private var documentManager = DocumentManager.appShared
 
     public init() {}
 
@@ -109,6 +109,8 @@ public struct MainEditorView: View {
                 ),
                 fontName: documentManager.fontName,
                 fontSize: documentManager.fontSize,
+                tabIndentSpaces: documentManager.tabIndentSpaces,
+                useSpacesForTab: documentManager.useSpacesForTab,
                 isWordWrapEnabled: documentManager.isWordWrapEnabled,
                 showLineNumbers: documentManager.showLineNumbers,
                 showFolding: documentManager.showFolding,
@@ -129,13 +131,12 @@ public struct MainEditorView: View {
     @ViewBuilder
     private var emptyPlaceholderSection: some View {
         VStack(spacing: 12) {
-            Image(systemName: "doc.text")
-                .font(.system(size: 40))
+            CompatSymbol("doc.text", size: 40)
                 .foregroundColor(.secondary)
-            Text("No Document Open")
+            Text(loc("no_document_open"))
                 .font(.headline)
                 .foregroundColor(.secondary)
-            Button("Create New Document") {
+            Button(loc("create_new_document")) {
                 documentManager.newDocument()
             }
             .buttonStyle(ProminentButtonStyle())
@@ -315,7 +316,7 @@ public struct GoToLineSheet: View {
                     }
                     documentManager.isGoToLinePresented = false
                 }
-                .keyboardShortcut(.defaultAction)
+                .compatDefaultAction()
             }
         }
         .padding(20)

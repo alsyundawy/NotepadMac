@@ -23,7 +23,10 @@
 import SwiftUI
 import AppKit
 
+@available(macOS 11.0, *)
 struct AppMenuCommands: Commands {
+    @ObservedObject private var localization = LocalizationManager.shared
+
     var body: some Commands {
         CommandGroup(replacing: .appInfo) {
             Button(loc("about")) {
@@ -53,61 +56,64 @@ struct AppMenuCommands: Commands {
     }
 }
 
+@available(macOS 11.0, *)
 struct FileMenuCommands: Commands {
+    @ObservedObject private var localization = LocalizationManager.shared
+
     var body: some Commands {
         CommandGroup(replacing: .newItem) {
-            Button("New Document") {
+            Button(localization.localized("new_document")) {
                 NotificationCenter.default.post(name: .notepadNewDocument, object: nil)
             }
             .keyboardShortcut("n", modifiers: .command)
 
-            Button("Open File...") {
+            Button(localization.localized("open_file")) {
                 NotificationCenter.default.post(name: .notepadOpenDocument, object: nil)
             }
             .keyboardShortcut("o", modifiers: .command)
 
             Divider()
 
-            Button("Close Tab") {
+            Button(localization.localized("close_tab")) {
                 NotificationCenter.default.post(name: .notepadCloseTab, object: nil)
             }
             .keyboardShortcut("w", modifiers: .command)
 
-            Button("Close All Tabs") {
+            Button(localization.localized("close_all_tabs")) {
                 NotificationCenter.default.post(name: .notepadCloseAllTabs, object: nil)
             }
             .keyboardShortcut("w", modifiers: [.command, .option])
 
-            Button(loc("rename_tab") + "...") {
+            Button(localization.localized("rename_tab") + "...") {
                 NotificationCenter.default.post(name: .notepadRenameTab, object: nil)
             }
             .keyboardShortcut("r", modifiers: [.command, .shift])
 
             Divider()
 
-            Button("Save") {
+            Button(localization.localized("save")) {
                 NotificationCenter.default.post(name: .notepadSaveDocument, object: nil)
             }
             .keyboardShortcut("s", modifiers: .command)
 
-            Button("Save As...") {
+            Button(localization.localized("save_as")) {
                 NotificationCenter.default.post(name: .notepadSaveAsDocument, object: nil)
             }
             .keyboardShortcut("s", modifiers: [.command, .shift])
 
-            Button("Save All") {
+            Button(localization.localized("save_all")) {
                 NotificationCenter.default.post(name: .notepadSaveAllDocuments, object: nil)
             }
             .keyboardShortcut("s", modifiers: [.command, .option])
 
             Divider()
 
-            Button("Page Setup...") {
+            Button(localization.localized("page_setup")) {
                 NotificationCenter.default.post(name: .notepadPageSetup, object: nil)
             }
             .keyboardShortcut("p", modifiers: [.command, .shift])
 
-            Button("Print...") {
+            Button(localization.localized("print")) {
                 NotificationCenter.default.post(name: .notepadPrint, object: nil)
             }
             .keyboardShortcut("p", modifiers: .command)
@@ -115,104 +121,107 @@ struct FileMenuCommands: Commands {
     }
 }
 
+@available(macOS 11.0, *)
 struct EditMenuCommands: Commands {
+    @ObservedObject private var localization = LocalizationManager.shared
+
     var body: some Commands {
         CommandGroup(replacing: .undoRedo) {
-            Button("Undo") {
+            Button(localization.localized("undo")) {
                 NotificationCenter.default.post(name: .notepadUndo, object: nil)
             }
             .keyboardShortcut("z", modifiers: .command)
 
-            Button("Redo") {
+            Button(localization.localized("redo")) {
                 NotificationCenter.default.post(name: .notepadRedo, object: nil)
             }
             .keyboardShortcut("z", modifiers: [.command, .shift])
         }
 
         CommandGroup(replacing: .pasteboard) {
-            Button("Cut") {
+            Button(localization.localized("cut")) {
                 NotificationCenter.default.post(name: .notepadCut, object: nil)
             }
             .keyboardShortcut("x", modifiers: .command)
 
-            Button("Copy") {
+            Button(localization.localized("copy_action")) {
                 NotificationCenter.default.post(name: .notepadCopy, object: nil)
             }
             .keyboardShortcut("c", modifiers: .command)
 
-            Button("Paste") {
+            Button(localization.localized("paste")) {
                 NotificationCenter.default.post(name: .notepadPaste, object: nil)
             }
             .keyboardShortcut("v", modifiers: .command)
 
-            Button("Duplicate Line") {
+            Button(localization.localized("duplicate_line")) {
                 NotificationCenter.default.post(name: .notepadDuplicateLine, object: nil)
             }
             .keyboardShortcut("d", modifiers: .command)
 
-            Button("Delete Line") {
+            Button(localization.localized("delete_line")) {
                 NotificationCenter.default.post(name: .notepadDeleteLine, object: nil)
             }
             .keyboardShortcut("k", modifiers: [.command, .shift])
 
-            Button("Select All") {
+            Button(localization.localized("select_all")) {
                 NotificationCenter.default.post(name: .notepadSelectAll, object: nil)
             }
             .keyboardShortcut("a", modifiers: .command)
 
-            Button("Time/Date") {
+            Button(localization.localized("date_time")) {
                 NotificationCenter.default.post(name: .notepadInsertDateTime, object: nil)
             }
-            .keyboardShortcut(.init("5"), modifiers: [])
+            .keyboardShortcut(KeyEquivalent("\u{F708}"), modifiers: [])
         }
 
-        CommandMenu("Find") {
-            Button(action: {
+        CommandMenu(localization.localized("find")) {
+            Button {
                 NotificationCenter.default.post(name: .notepadShowFindDialog, object: nil)
-            }) {
-                Label("Find...", systemImage: "magnifyingglass")
+            } label: {
+                Label(localization.localized("find_dots"), systemImage: "magnifyingglass")
             }
             .keyboardShortcut("f", modifiers: .command)
 
-            Button(action: {
+            Button {
                 NotificationCenter.default.post(name: .notepadShowReplaceDialog, object: nil)
-            }) {
-                Label("Replace...", systemImage: "arrow.triangle.2.circlepath")
+            } label: {
+                Label(localization.localized("replace_dots"), systemImage: "arrow.triangle.2.circlepath")
             }
             .keyboardShortcut("f", modifiers: [.command, .option])
 
-            Button(action: {
+            Button {
                 NotificationCenter.default.post(name: .notepadShowMarkDialog, object: nil)
-            }) {
-                Label("Mark...", systemImage: "bookmark.fill")
+            } label: {
+                Label(localization.localized("mark") + "...", systemImage: "bookmark.fill")
             }
             .keyboardShortcut("m", modifiers: [.command, .shift])
 
-            Button(action: {
+            Button {
                 NotificationCenter.default.post(name: .notepadToggleFind, object: nil)
-            }) {
-                Label("Toggle Find Bar", systemImage: "character.magnifyingglass")
+            } label: {
+                Label(localization.localized("find_bar"), systemImage: "character.magnifyingglass")
             }
             .keyboardShortcut("f", modifiers: [.command, .shift])
 
             Divider()
 
-            Button("Find Next") {
+            Button(localization.localized("find_next")) {
                 NotificationCenter.default.post(name: .notepadFindNext, object: nil)
             }
             .keyboardShortcut("g", modifiers: .command)
 
-            Button("Find Previous") {
+            Button(localization.localized("find_prev")) {
                 NotificationCenter.default.post(name: .notepadFindPrevious, object: nil)
             }
             .keyboardShortcut("g", modifiers: [.command, .shift])
 
-            Button("Use Selection for Find") {
+            Button(localization.localized("use_selection_for_find")) {
                 NotificationCenter.default.post(name: .notepadUseSelectionForFind, object: nil)
             }
             .keyboardShortcut("e", modifiers: .command)
 
-            Button("Go to Line...") {
+            Button(localization.localized("go_to_line")) {
                 NotificationCenter.default.post(name: .notepadPromptGoToLine, object: nil)
             }
             .keyboardShortcut("l", modifiers: .command)
@@ -220,61 +229,61 @@ struct EditMenuCommands: Commands {
     }
 }
 
+@available(macOS 11.0, *)
 struct FormatMenuCommands: Commands {
+    @ObservedObject private var localization = LocalizationManager.shared
+
     var body: some Commands {
-        CommandMenu("Format") {
-            Menu("Convert Case") {
-                Button("UPPERCASE") {
+        CommandMenu(localization.localized("format")) {
+            Menu(localization.localized("convert_case")) {
+                Button(localization.localized("uppercase")) {
                     NotificationCenter.default.post(name: .notepadMakeUpperCase, object: nil)
                 }
                 .keyboardShortcut("u", modifiers: [.command, .shift])
 
-                Button("lowercase") {
+                Button(localization.localized("lowercase")) {
                     NotificationCenter.default.post(name: .notepadMakeLowerCase, object: nil)
                 }
                 .keyboardShortcut("u", modifiers: [.option, .command])
 
-                Button("Capitalize") {
+                Button(localization.localized("capitalize")) {
                     NotificationCenter.default.post(name: .notepadCapitalize, object: nil)
                 }
 
-                Button("Invert Case") {
+                Button(localization.localized("invert_case")) {
                     NotificationCenter.default.post(name: .notepadInvertCase, object: nil)
                 }
             }
 
             Divider()
 
-            Button(action: {
+            Button {
                 NotificationCenter.default.post(name: .notepadToggleWordWrap, object: nil)
-            }) {
-                Label("Word Wrap", systemImage: "text.word.spacing")
+            } label: {
+                Label(localization.localized("word_wrap"), systemImage: "text.word.spacing")
             }
             .keyboardShortcut("z", modifiers: .option)
 
             Divider()
 
-            Menu("Font Size") {
-                Button(action: {
+            Menu(localization.localized("font_size_menu")) {
+                Button {
                     NotificationCenter.default.post(name: .notepadZoomIn, object: nil)
-                }) {
-                    Label("Bigger", systemImage: "plus.magnifyingglass")
+                } label: {
+                    Label(localization.localized("bigger"), systemImage: "plus.magnifyingglass")
                 }
-                .keyboardShortcut("+", modifiers: .command)
 
-                Button(action: {
+                Button {
                     NotificationCenter.default.post(name: .notepadZoomOut, object: nil)
-                }) {
-                    Label("Smaller", systemImage: "minus.magnifyingglass")
+                } label: {
+                    Label(localization.localized("smaller"), systemImage: "minus.magnifyingglass")
                 }
-                .keyboardShortcut("-", modifiers: .command)
 
-                Button(action: {
+                Button {
                     NotificationCenter.default.post(name: .notepadResetZoom, object: nil)
-                }) {
-                    Label("Default Size", systemImage: "equal.circle")
+                } label: {
+                    Label(localization.localized("default_size"), systemImage: "equal.circle")
                 }
-                .keyboardShortcut("0", modifiers: .command)
             }
 
             Divider()
@@ -285,7 +294,7 @@ struct FormatMenuCommands: Commands {
     }
 
     private var lineEndingsMenu: some View {
-        Menu("Line Endings") {
+        Menu(localization.localized("line_endings")) {
             Button("Unix (LF)") {
                 NotificationCenter.default.post(
                     name: .notepadSetLineEnding,
@@ -311,7 +320,7 @@ struct FormatMenuCommands: Commands {
     }
 
     private var encodingMenu: some View {
-        Menu("File Encoding") {
+        Menu(localization.localized("file_encoding")) {
             Button("UTF-8") {
                 NotificationCenter.default.post(
                     name: .notepadSetEncoding,
@@ -344,51 +353,57 @@ struct FormatMenuCommands: Commands {
     }
 }
 
+@available(macOS 11.0, *)
 struct ViewMenuCommands: Commands {
+    @ObservedObject private var localization = LocalizationManager.shared
+
     var body: some Commands {
-        CommandMenu("View") {
-            Button("Toggle Line Numbers") {
+        CommandMenu(localization.localized("view")) {
+            Button(localization.localized("line_numbers")) {
                 NotificationCenter.default.post(name: .notepadToggleLineNumbers, object: nil)
             }
-            Button("Toggle Code Folding") {
+            Button(localization.localized("code_folding")) {
                 NotificationCenter.default.post(name: .notepadToggleFolding, object: nil)
             }
-            Button("Toggle White Space & EOL") {
+            Button(localization.localized("white_space")) {
                 NotificationCenter.default.post(name: .notepadToggleWhiteSpace, object: nil)
             }
-            Button("Toggle Indentation Guides") {
+            Button(localization.localized("indent_guides")) {
                 NotificationCenter.default.post(name: .notepadToggleIndentGuides, object: nil)
             }
 
             Divider()
 
-            Button(action: {
+            Button {
                 NotificationCenter.default.post(name: .notepadZoomIn, object: nil)
-            }) {
-                Label("Zoom In", systemImage: "plus.magnifyingglass")
+            } label: {
+                Label(localization.localized("zoom_in"), systemImage: "plus.magnifyingglass")
             }
             .keyboardShortcut("+", modifiers: .command)
 
-            Button(action: {
+            Button {
                 NotificationCenter.default.post(name: .notepadZoomOut, object: nil)
-            }) {
-                Label("Zoom Out", systemImage: "minus.magnifyingglass")
+            } label: {
+                Label(localization.localized("zoom_out"), systemImage: "minus.magnifyingglass")
             }
             .keyboardShortcut("-", modifiers: .command)
 
-            Button(action: {
+            Button {
                 NotificationCenter.default.post(name: .notepadResetZoom, object: nil)
-            }) {
-                Label("Reset Zoom", systemImage: "equal.circle")
+            } label: {
+                Label(localization.localized("reset_zoom"), systemImage: "equal.circle")
             }
             .keyboardShortcut("0", modifiers: .command)
         }
     }
 }
 
+@available(macOS 11.0, *)
 struct ExtraMenuCommands: Commands {
+    @ObservedObject private var localization = LocalizationManager.shared
+
     var body: some Commands {
-        CommandMenu("Language") {
+        CommandMenu(localization.localized("language_menu")) {
             Button(LexerRegistry.shared.plainTextLanguage.displayName) {
                 NotificationCenter.default.post(
                     name: .notepadSelectLanguage,
@@ -414,7 +429,7 @@ struct ExtraMenuCommands: Commands {
             }
         }
 
-        CommandMenu("Theme") {
+        CommandMenu(localization.localized("theme_menu")) {
             ForEach(Theme.allThemes) { theme in
                 Button(theme.name) {
                     NotificationCenter.default.post(
@@ -426,8 +441,8 @@ struct ExtraMenuCommands: Commands {
             }
         }
 
-        CommandMenu(loc("tools")) {
-            Button(loc("tools_hub")) {
+        CommandMenu(localization.localized("tools")) {
+            Button(localization.localized("tools_hub")) {
                 NotificationCenter.default.post(
                     name: .notepadShowTools,
                     object: nil,
@@ -438,8 +453,8 @@ struct ExtraMenuCommands: Commands {
 
             Divider()
 
-            Menu(loc("hash_tools")) {
-                Button(loc("generate_hash") + " (SHA-256)...") {
+            Menu(localization.localized("hash_tools")) {
+                Button(localization.localized("generate_hash") + " (SHA-256)...") {
                     NotificationCenter.default.post(
                         name: .notepadShowTools,
                         object: nil,
@@ -449,8 +464,8 @@ struct ExtraMenuCommands: Commands {
                 .keyboardShortcut("h", modifiers: [.control, .command])
             }
 
-            Menu(loc("mime_tools")) {
-                Button(loc("mime_tools") + " (Base64 / URL)...") {
+            Menu(localization.localized("mime_tools")) {
+                Button(localization.localized("mime_tools") + " (Base64 / URL)...") {
                     NotificationCenter.default.post(
                         name: .notepadShowTools,
                         object: nil,
@@ -460,8 +475,8 @@ struct ExtraMenuCommands: Commands {
                 .keyboardShortcut("m", modifiers: [.control, .command])
             }
 
-            Menu(loc("converter")) {
-                Button(loc("converter") + " (HEX / Numbers)...") {
+            Menu(localization.localized("converter")) {
+                Button(localization.localized("converter") + " (HEX / Numbers)...") {
                     NotificationCenter.default.post(
                         name: .notepadShowTools,
                         object: nil,
@@ -471,8 +486,8 @@ struct ExtraMenuCommands: Commands {
                 .keyboardShortcut("c", modifiers: [.control, .command])
             }
 
-            Menu(loc("encryption")) {
-                Button(loc("encryption") + " (AES-256)...") {
+            Menu(localization.localized("encryption")) {
+                Button(localization.localized("encryption") + " (AES-256)...") {
                     NotificationCenter.default.post(
                         name: .notepadShowTools,
                         object: nil,
@@ -482,8 +497,8 @@ struct ExtraMenuCommands: Commands {
                 .keyboardShortcut("e", modifiers: [.control, .command])
             }
 
-            Menu(loc("developer_tools")) {
-                Button(loc("developer_tools") + " (JSON / XML / JWT)...") {
+            Menu(localization.localized("developer_tools")) {
+                Button(localization.localized("developer_tools") + " (JSON / XML / JWT)...") {
                     NotificationCenter.default.post(
                         name: .notepadShowTools,
                         object: nil,
@@ -495,26 +510,26 @@ struct ExtraMenuCommands: Commands {
 
             Divider()
 
-            Button(loc("lua_console")) {
+            Button(localization.localized("lua_console")) {
                 NotificationCenter.default.post(name: .notepadToggleLuaConsole, object: nil)
             }
             .keyboardShortcut("l", modifiers: [.command, .option])
         }
 
         CommandGroup(replacing: .help) {
-            Button("NotepadMac Help") {
+            Button(localization.localized("notepad_help")) {
                 if let url = URL(string: "https://github.com/alsyundawy/NotepadMac") {
                     NSWorkspace.shared.open(url)
                 }
             }
-            Button(loc("about")) {
+            Button(localization.localized("about")) {
                 NotificationCenter.default.post(name: .notepadShowAbout, object: nil)
             }
-            Button(loc("check_updates")) {
+            Button(localization.localized("check_updates")) {
                 NotificationCenter.default.post(name: .notepadShowCheckUpdate, object: nil)
             }
             Divider()
-            Button(loc("keyboard_shortcuts")) {
+            Button(localization.localized("keyboard_shortcuts")) {
                 NotificationCenter.default.post(name: .notepadShowPreferences, object: nil)
             }
         }

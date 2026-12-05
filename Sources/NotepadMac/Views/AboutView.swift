@@ -54,17 +54,18 @@ public struct AboutView: View {
                 .resizable()
                 .frame(width: 64, height: 64)
                 .shadow(color: Color.black.opacity(0.2), radius: 4, x: 0, y: 2)
+                .accessibility(label: Text(AppMetadata.appName))
 
             VStack(alignment: .leading, spacing: 3) {
-                Text("NotepadMac")
+                Text(AppMetadata.appName)
                     .font(.system(size: 22, weight: .bold, design: .rounded))
                     .foregroundColor(Color(NSColor.labelColor))
 
-                Text("Version 1.0.0 (Build 2026.11) • GPLv3")
+                Text("Version \(AppMetadata.bundleShortVersion) (Build \(AppMetadata.buildNumber)) • \(AppMetadata.license)")
                     .font(.system(size: 11, weight: .medium, design: .monospaced))
                     .foregroundColor(Color(NSColor.secondaryLabelColor))
 
-                Text("Universal Mach-O (Apple Silicon arm64 & Intel x86_64)")
+                Text("Universal Mach-O (Apple Silicon arm64 & Intel x86_64) • \(AppMetadata.minimumMacOS)+")
                     .font(.system(size: 10))
                     .foregroundColor(Color.accentColor)
             }
@@ -81,9 +82,9 @@ public struct AboutView: View {
     private var tabPickerSection: some View {
         HStack {
             Picker("", selection: $selectedTab) {
-                Text("About").tag(0)
-                Text("Credits & Sources").tag(1)
-                Text("GPLv3 License").tag(2)
+                Text(loc("about_tab")).tag(0)
+                Text(loc("credits_sources_tab")).tag(1)
+                Text(loc("license_tab")).tag(2)
             }
             .pickerStyle(SegmentedPickerStyle())
             .frame(maxWidth: 360)
@@ -123,17 +124,17 @@ public struct AboutView: View {
                 VStack(spacing: 8) {
                     EngineInfoRow(
                         title: "Scintilla Cocoa",
-                        version: "v5.6.9",
-                        detail: "Native C++17 editing engine, line layout & styling"
+                        version: "v\(AppMetadata.scintillaVersion)",
+                        detail: "Native \(AppMetadata.cppStandard) editing engine, line layout & styling"
                     )
                     EngineInfoRow(
                         title: "Lexilla Lexers",
-                        version: "v5.5.5",
-                        detail: "50+ syntax highlighters with hierarchical code folding"
+                        version: "v\(AppMetadata.lexillaVersion)",
+                        detail: "\(LexerRegistry.shared.languages.count) language profiles with lexer-aware highlighting & folding"
                     )
                     EngineInfoRow(
                         title: "Embedded Lua",
-                        version: "v5.5.1",
+                        version: "v\(AppMetadata.luaVersion)",
                         detail: "High-performance editor scripting & macro automation"
                     )
                     EngineInfoRow(
@@ -153,16 +154,16 @@ public struct AboutView: View {
                     .foregroundColor(Color(NSColor.labelColor))
 
                 VStack(alignment: .leading, spacing: 4) {
-                    FeatureCheckRow(text: "50+ Lexilla programming language lexers with hierarchical code folding")
+                    FeatureCheckRow(text: "\(LexerRegistry.shared.languages.count) Lexilla \(AppMetadata.lexillaVersion) language definitions with lexer-aware syntax highlighting & folding")
                     FeatureCheckRow(text: "Dedicated Find, Replace & Mark Hub with line bookmarks and indicator 8")
                     FeatureCheckRow(text: "Developer & Security Tools Hub (HTML/CSS/JS/JSON Minifier, HTML Encrypt/Decrypt, File Checksums)")
                     FeatureCheckRow(text: "Data Loss Prevention Guard with native confirmation alerts on close and quit (⌘Q)")
-                    FeatureCheckRow(text: "7 handcrafted developer color themes with dark/light auto-sync")
+                    FeatureCheckRow(text: "\(Theme.allThemes.count) handcrafted developer color themes with dark/light auto-sync")
                     FeatureCheckRow(text: "Native Format menu with case conversions and block indent/outdent")
-                    FeatureCheckRow(text: "Multi-tab document manager with dirty tracking, tab tagging, and zero focus ring artifacts")
+                    FeatureCheckRow(text: "NotepadNext-style attached tabs with custom colors, quick-jump switcher, reorder & zero focus ring")
                     FeatureCheckRow(text: "Autosave snapshot daemon & crash recovery manager with SHA-256 integrity")
                     FeatureCheckRow(text: "Tab renaming (untitled & disk files) and custom tab coloring with 10 presets & ColorPicker")
-                    FeatureCheckRow(text: "Embedded sandboxed Lua 5.5.1 scripting console with direct editor.* APIs")
+                    FeatureCheckRow(text: "Embedded sandboxed Lua \(AppMetadata.luaVersion) scripting console with direct editor.* APIs")
                 }
             }
             .padding(18)
@@ -186,12 +187,12 @@ public struct AboutView: View {
                 .foregroundColor(Color(NSColor.secondaryLabelColor))
 
                 CreditBlockView(
-                    name: "Scintilla (v5.6.9) & Lexilla (v5.5.5)",
+                    name: "Scintilla (v\(AppMetadata.scintillaVersion)) & Lexilla (v\(AppMetadata.lexillaVersion))",
                     author: "Neil Hodgson & Contributors <neilh@scintilla.org>",
                     licenseName: "HPND (Historical Permission Notice and Disclaimer)",
                     description: (
-                        "Provides the native C++17 document buffer, styling, " +
-                        "bidi layout, margin rendering, and 50+ language lexers."
+                        "Provides the native \(AppMetadata.cppStandard) document buffer, styling, " +
+                        "bidi layout, margin rendering, and \(LexerRegistry.shared.languages.count) configured language lexers."
                     )
                 )
 
@@ -210,8 +211,18 @@ public struct AboutView: View {
                     author: "Harry Dertin Sutisna Alsyundawy (@alsyundawy) & ALSYUNDAWY IT SOLUTION",
                     licenseName: "GPL-3.0-or-later",
                     description: (
-                        "Provides the architectural design, 7 developer themes, " +
+                        "Provides the architectural design, \(Theme.allThemes.count) curated themes, " +
                         "multi-category Developer Tools, and desktop editor ergonomics."
+                    )
+                )
+
+                CreditBlockView(
+                    name: "NotepadNext",
+                    author: "Alexey Shcherbakov & Contributors",
+                    licenseName: "GPL-3.0-or-later",
+                    description: (
+                        "Inspired the attached top-rounded document tab silhouette, accent stripes, " +
+                        "and quick-actions tab strip ergonomics."
                     )
                 )
 
@@ -265,7 +276,7 @@ public struct AboutView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
-                    Image(systemName: "checkmark.seal")
+                    CompatSymbol("checkmark.seal", size: 12)
                         .foregroundColor(.blue)
                     Text("GNU General Public License v3.0 (GPLv3)")
                         .font(.system(size: 12, weight: .bold))
@@ -318,8 +329,7 @@ public struct AboutView: View {
                 },
                 label: {
                     HStack(spacing: 4) {
-                        Image(systemName: "link")
-                            .font(.system(size: 10))
+                        CompatSymbol("link", size: 10)
                         Text("GitHub Repository")
                             .font(.system(size: 11))
                     }
@@ -341,7 +351,7 @@ public struct AboutView: View {
             }
             .buttonStyle(ProminentButtonStyle())
             .font(.system(size: 11))
-            .keyboardShortcut(.defaultAction)
+            .compatDefaultAction()
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 12)
@@ -420,8 +430,7 @@ struct FeatureCheckRow: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            Image(systemName: "checkmark.circle")
-                .font(.system(size: 10))
+            CompatSymbol("checkmark.circle", size: 10)
                 .foregroundColor(.green)
             Text(text)
                 .font(.system(size: 11))

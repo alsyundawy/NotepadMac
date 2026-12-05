@@ -14,9 +14,7 @@ void *ScintillaCreateLexer(const char *name) {
 }
 
 void ScintillaSetLexer(ScintillaView *view, const char *lexerName) {
-    if (!view || !lexerName) return;
-    Scintilla::ILexer5 *lexer = CreateLexer(lexerName);
-    if (lexer) {
-        [view message:SCI_SETILEXER wParam:0 lParam:(sptr_t)lexer];
-    }
+    if (!view) return;
+    Scintilla::ILexer5 *lexer = lexerName ? CreateLexer(lexerName) : nullptr;
+    [view message:SCI_SETILEXER wParam:0 lParam:(sptr_t)lexer];
 }

@@ -23,8 +23,10 @@
 import SwiftUI
 import AppKit
 
+/// Refined NotepadNext-inspired attached document tab strip harmonized across all 15 NotepadMac themes.
 public struct NotepadTabBar: View {
     @ObservedObject var documentManager: DocumentManager
+    @State private var isAddHovering: Bool = false
 
     public init(documentManager: DocumentManager) {
         self.documentManager = documentManager
@@ -36,113 +38,240 @@ public struct NotepadTabBar: View {
 
     public var body: some View {
         ZStack(alignment: .bottom) {
-            // Base bottom divider across the entire tab strip
+            // Base bottom baseline line; active tab sits cleanly in front to merge into the editor
             Rectangle()
-                .fill(theme.borderSwiftUIColor)
+                .fill(theme.borderSwiftUIColor.opacity(0.75))
                 .frame(height: 1)
 
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 3) {
-                    ForEach(Array(documentManager.documents.enumerated()), id: \.element.id) { _, doc in
-                        let isActive = (doc.id == documentManager.activeDocumentID)
+            HStack(alignment: .bottom, spacing: 0) {
+                CompatScrollContainer(activeID: documentManager.activeDocumentID) {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(alignment: .bottom, spacing: 1) {
+                            ForEach(Array(documentManager.documents.enumerated()), id: \.element.id) { index, doc in
+                                let isActive = (doc.id == documentManager.activeDocumentID)
+                                let nextDoc = index + 1 < documentManager.documents.count
+                                    ? documentManager.documents[index + 1]
+                                    : nil
+                                let isNextActive = nextDoc?.id == documentManager.activeDocumentID
 
-                        TabItemView(
-                            document: doc,
-                            isActive: isActive,
-                            theme: theme,
-                            onSelect: {
-                                documentManager.activeDocumentID = doc.id
-                            },
-                            onRename: {
-                                documentManager.promptRenameDocument(doc)
-                            },
-                            onClose: {
-                                documentManager.closeDocument(id: doc.id)
-                            },
-                            onCloseOthers: {
-                                documentManager.closeOtherDocuments(except: doc.id)
-                            },
-                            onCloseToTheRight: {
-                                documentManager.closeTabsToTheRight(of: doc.id)
+                                TabItemView(
+                                    document: doc,
+                                    isActive: isActive,
+                                    theme: theme,
+                                    canMoveLeft: index > 0,
+                                    canMoveRight: index + 1 < documentManager.documents.count,
+                                    showTrailingDivider: !isActive && !isNextActive,
+                                    onSelect: {
+                                        documentManager.activeDocumentID = doc.id
+                                    },
+                                    onRename: {
+                                        documentManager.promptRenameDocument(doc)
+                                    },
+                                    onClose: {
+                                        documentManager.closeDocument(id: doc.id)
+                                    },
+                                    onCloseOthers: {
+                                        documentManager.closeOtherDocuments(except: doc.id)
+                                    },
+                                    onCloseToTheRight: {
+                                        documentManager.closeTabsToTheRight(of: doc.id)
+                                    },
+                                    onMoveLeft: {
+                                        documentManager.moveDocumentLeft(id: doc.id)
+                                    },
+                                    onMoveRight: {
+                                        documentManager.moveDocumentRight(id: doc.id)
+                                    }
+                                )
+                                .id(doc.id)
                             }
-                        )
-                    }
 
-                    addTabButton
+                            addTabButton
+                                .padding(.leading, 4)
+                                .padding(.bottom, 4)
+
+                            // Double-click blank area on the tab bar to open a new document
+                            Color.clear
+                                .frame(minWidth: 28, maxWidth: .infinity, minHeight: 28)
+                                .contentShape(Rectangle())
+                                .onTapGesture(count: 2) {
+                                    documentManager.newDocument()
+                                }
+                        }
                         .padding(.leading, 6)
-
-                    Spacer(minLength: 16)
+                        .padding(.top, 4)
+                    }
                 }
-                .padding(.horizontal, 6)
-                .padding(.vertical, 3)
+
+                quickActionsBar
+                    .padding(.trailing, 8)
+                    .padding(.bottom, 4)
             }
         }
-        .frame(height: 35)
+        .frame(height: 34)
         .background(theme.tabBarBgSwiftUIColor)
     }
 
     private var addTabButton: some View {
-        Button(action: {
-            documentManager.newDocument()
-        }) {
-            Image(systemName: "plus")
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundColor(theme.isDark ? Color(white: 0.7) : Color(hex: "#57606a"))
-                .frame(width: 24, height: 24)
+        CompatSymbol("plus", size: 11, weight: .semibold)
+            .foregroundColor(
+                isAddHovering
+                    ? theme.foregroundSwiftUIColor
+                    : (theme.isDark ? Color(white: 0.68) : Color(hex: "#57606a"))
+            )
+            .frame(width: 24, height: 22)
+            .background(
+                RoundedRectangle(cornerRadius: 4.5, style: .continuous)
+                    .fill(
+                        isAddHovering
+                            ? theme.borderSwiftUIColor.opacity(0.42)
+                            : Color.clear
+                    )
+            )
+            .contentShape(Rectangle())
+            .onHover { isAddHovering = $0 }
+            .onTapGesture {
+                documentManager.newDocument()
+            }
+            .accessibility(addTraits: .isButton)
+            .compatHelp("\(loc("new_tab")) (⌘N)")
+    }
+
+    private var quickActionsBar: some View {
+        HStack(spacing: 4) {
+            Divider()
+                .frame(height: 16)
+                .padding(.horizontal, 3)
+
+            CompatMenuButton(items: {
+                var entries: [CompatMenuItem] = documentManager.documents.map { doc in
+                    .action(
+                        title: doc.isModified ? "● \(doc.title)" : doc.title,
+                        checked: doc.id == documentManager.activeDocumentID
+                    ) {
+                        documentManager.activeDocumentID = doc.id
+                    }
+                }
+                entries.append(.divider)
+                entries.append(.action(title: loc("new_tab") + " (⌘N)") {
+                    documentManager.newDocument()
+                })
+                return entries
+            }) {
+                HStack(spacing: 4) {
+                    CompatSymbol("list.bullet", size: 10.5, weight: .medium)
+                    Text("\(documentManager.documents.count)")
+                        .font(.system(size: 10.5, weight: .semibold, design: .monospaced))
+                }
+                .foregroundColor(theme.isDark ? Color(white: 0.72) : Color(hex: "#57606a"))
+                .padding(.horizontal, 6)
+                .frame(height: 22)
                 .background(
-                    RoundedRectangle(cornerRadius: 6, style: .continuous)
-                        .fill(theme.isDark ? Color.white.opacity(0.06) : Color.black.opacity(0.05))
+                    RoundedRectangle(cornerRadius: 4.5, style: .continuous)
+                        .fill(theme.isDark ? Color.white.opacity(0.05) : Color.black.opacity(0.04))
                 )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 6, style: .continuous)
-                        .stroke(theme.borderSwiftUIColor.opacity(0.3), lineWidth: 0.8)
-                )
-                .contentShape(Rectangle())
+            }
+            .fixedSize()
+            .compatHelp(loc("open_tabs"))
         }
-        .buttonStyle(PlainButtonStyle())
-        .contentShape(Rectangle())
-        .help("\(loc("new_tab")) (⌘N)")
     }
 }
 
-// MARK: - Tab Item View
+// MARK: - Refined Attached Top-Rounded Tab Item View
 
 public struct TabItemView: View {
     @ObservedObject var document: EditorDocument
     public let isActive: Bool
     public let theme: Theme
+    public let canMoveLeft: Bool
+    public let canMoveRight: Bool
+    public let showTrailingDivider: Bool
     public let onSelect: () -> Void
     public let onRename: () -> Void
     public let onClose: () -> Void
     public let onCloseOthers: () -> Void
     public let onCloseToTheRight: () -> Void
+    public let onMoveLeft: () -> Void
+    public let onMoveRight: () -> Void
 
     @State private var isHovering: Bool = false
     @State private var isCloseHovering: Bool = false
 
-    private var accentColor: Color {
+    public init(
+        document: EditorDocument,
+        isActive: Bool,
+        theme: Theme,
+        canMoveLeft: Bool = false,
+        canMoveRight: Bool = false,
+        showTrailingDivider: Bool = false,
+        onSelect: @escaping () -> Void,
+        onRename: @escaping () -> Void,
+        onClose: @escaping () -> Void,
+        onCloseOthers: @escaping () -> Void,
+        onCloseToTheRight: @escaping () -> Void,
+        onMoveLeft: @escaping () -> Void = {},
+        onMoveRight: @escaping () -> Void = {}
+    ) {
+        self.document = document
+        self.isActive = isActive
+        self.theme = theme
+        self.canMoveLeft = canMoveLeft
+        self.canMoveRight = canMoveRight
+        self.showTrailingDivider = showTrailingDivider
+        self.onSelect = onSelect
+        self.onRename = onRename
+        self.onClose = onClose
+        self.onCloseOthers = onCloseOthers
+        self.onCloseToTheRight = onCloseToTheRight
+        self.onMoveLeft = onMoveLeft
+        self.onMoveRight = onMoveRight
+    }
+
+    private static let topCornerRadius: CGFloat = 6
+
+    private var topAccentColor: Color {
         if let hex = document.tagColorHex {
             return Color(hex: hex)
         }
-        return theme.isDark ? Color(hex: "#58a6ff") : Color(hex: "#0969da")
+        return theme.isDark ? Color(hex: "#ff9f43") : Color(hex: "#e67e22")
     }
 
-    private var tabBgColor: Color {
+    @ViewBuilder
+    private var tabBackground: some View {
         if let tagHex = document.tagColorHex {
             let baseTag = Color(hex: tagHex)
             if isActive {
-                return theme.isDark ? baseTag.opacity(0.24) : baseTag.opacity(0.16)
+                LinearGradient(
+                    colors: [
+                        baseTag.opacity(theme.isDark ? 0.22 : 0.14),
+                        theme.activeTabBgSwiftUIColor
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
             } else if isHovering {
-                return theme.isDark ? baseTag.opacity(0.18) : baseTag.opacity(0.11)
+                baseTag.opacity(theme.isDark ? 0.16 : 0.11)
             } else {
-                return theme.isDark ? baseTag.opacity(0.12) : baseTag.opacity(0.07)
+                baseTag.opacity(theme.isDark ? 0.08 : 0.05)
             }
+        } else if isActive {
+            theme.activeTabBgSwiftUIColor
+        } else if isHovering {
+            theme.activeTabBgSwiftUIColor.opacity(theme.isDark ? 0.50 : 0.68)
+        } else {
+            Color.clear
+        }
+    }
+
+    private var borderStrokeColor: Color {
+        if let tagHex = document.tagColorHex {
+            return Color(hex: tagHex).opacity(isActive ? 0.58 : (isHovering ? 0.35 : 0.0))
         }
         if isActive {
-            return theme.activeTabBgSwiftUIColor
+            return theme.borderSwiftUIColor.opacity(theme.isDark ? 0.88 : 0.78)
         }
         if isHovering {
-            return theme.isDark ? Color.white.opacity(0.07) : Color.black.opacity(0.04)
+            return theme.borderSwiftUIColor.opacity(0.32)
         }
         return Color.clear
     }
@@ -152,140 +281,134 @@ public struct TabItemView: View {
             return theme.foregroundSwiftUIColor
         }
         if isHovering {
-            return theme.isDark ? Color.white : Color.black
+            return theme.foregroundSwiftUIColor.opacity(0.92)
         }
-        return theme.isDark ? Color(white: 0.65) : Color(hex: "#57606a")
+        return theme.isDark ? Color(white: 0.70) : Color(hex: "#57606a")
     }
 
     public var body: some View {
         HStack(spacing: 6) {
-            // Main selectable tab area
-            Button(action: onSelect) {
-                HStack(spacing: 7) {
-                    // File type icon with distinct semantic color
-                    Image(systemName: fileIconInfo.name)
-                        .font(.system(size: 11.5, weight: .medium))
-                        .foregroundColor(isActive ? fileIconInfo.color : fileIconInfo.color.opacity(0.7))
+            HStack(spacing: 6) {
+                CompatSymbol(fileIconInfo.name, size: 11, weight: .medium)
+                    .foregroundColor(isActive ? fileIconInfo.color : fileIconInfo.color.opacity(0.76))
 
-                    // Color tag badge if customized
-                    if let tagHex = document.tagColorHex {
-                        Circle()
-                            .fill(Color(hex: tagHex))
-                            .frame(width: 6, height: 6)
-                    }
-
-                    // Document title
-                    Text(document.title)
-                        .font(.system(size: 11.5, weight: isActive ? .semibold : .regular))
-                        .foregroundColor(titleColor)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                        .frame(maxWidth: 160, alignment: .leading)
-
-                    // Saved / Unsaved state color indicator
-                    if document.isModified {
-                        Circle()
-                            .fill(Color(hex: "#ff5f57")) // Warm glowing amber-red for unsaved
-                            .frame(width: 7, height: 7)
-                            .overlay(
-                                Circle()
-                                    .stroke(Color(hex: "#ff5f57").opacity(0.5), lineWidth: 1.5)
-                            )
-                            .help(loc("unsaved_changes"))
-                    } else {
-                        Circle()
-                            .fill(Color(hex: "#28c840").opacity(0.75)) // Calm green for saved
-                            .frame(width: 5.5, height: 5.5)
-                            .help(loc("saved"))
-                    }
-
-                    // Read-only indicator
-                    if document.isReadOnly {
-                        Image(systemName: "lock.fill")
-                            .font(.system(size: 8))
-                            .foregroundColor(.secondary)
-                            .help("Read-Only Document")
-                    }
+                if let tagHex = document.tagColorHex {
+                    Circle()
+                        .fill(Color(hex: tagHex))
+                        .frame(width: 6, height: 6)
                 }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(PlainButtonStyle())
 
-            // Close Tab Button (Revealed on hover for inactive tabs, always ready on active)
+                Text(document.title)
+                    .font(.system(size: 11.5, weight: isActive ? .medium : .regular))
+                    .foregroundColor(titleColor)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .frame(minWidth: 44, maxWidth: 175, alignment: .leading)
+
+                statusBadge
+            }
+
             closeButton
         }
-        .padding(.horizontal, 10)
-        .frame(height: 29)
-        .background(
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .fill(tabBgColor)
-        )
-        // Elegant top accent indicator bar that stays neatly inside and respects curvature
+        .padding(.leading, 10)
+        .padding(.trailing, 7)
+        .padding(.top, 2)
+        // Uniform attached height prevents vertical bounce when switching tabs; active tab merges over baseline
+        .frame(height: 30)
+        .background(tabBackground)
+        .clipShape(TopRoundedRectangle(radius: Self.topCornerRadius))
         .overlay(
-            VStack {
-                if isActive || document.tagColorHex != nil {
-                    Capsule()
-                        .fill(accentColor)
-                        .frame(
-                            width: isActive ? (document.tagColorHex != nil ? 34 : 28) : 22,
-                            height: isActive ? 2.5 : 1.8
-                        )
-                        .padding(.top, 2)
-                }
-                Spacer()
+            TabThreeSidedBorder(radius: Self.topCornerRadius)
+                .stroke(borderStrokeColor, lineWidth: 1)
+        )
+        .overlay(topAccentStrip, alignment: .top)
+        .overlay(trailingSeparatorOverlay, alignment: .trailing)
+        .zIndex(isActive ? 2 : (isHovering ? 1 : 0))
+        .contentShape(TopRoundedRectangle(radius: Self.topCornerRadius))
+        .onHover { isHovering = $0 }
+        .onTapGesture {
+            onSelect()
+        }
+        .accessibility(addTraits: .isButton)
+        .simultaneousGesture(
+            TapGesture(count: 2).onEnded {
+                onRename()
             }
         )
-        // Tab border framing perfectly tracing the continuous rounded shape
-        .overlay(
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .stroke(
-                    document.tagColorHex != nil
-                        ? accentColor.opacity(isActive ? 0.7 : 0.35)
-                        : (isActive
-                            ? theme.borderSwiftUIColor.opacity(theme.isDark ? 0.75 : 0.85)
-                            : (isHovering ? theme.borderSwiftUIColor.opacity(0.3) : Color.clear)),
-                    lineWidth: 1
-                )
-        )
-        .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-        .onHover { isHovering = $0 }
-        .simultaneousGesture(TapGesture(count: 2).onEnded {
-            onRename()
-        })
         .contextMenu {
             tabContextMenu
         }
     }
 
+    @ViewBuilder
+    private var trailingSeparatorOverlay: some View {
+        if showTrailingDivider && !isHovering {
+            Rectangle()
+                .fill(theme.borderSwiftUIColor.opacity(0.45))
+                .frame(width: 1, height: 14)
+        }
+    }
+
+    @ViewBuilder
+    private var statusBadge: some View {
+        if document.isModified {
+            Circle()
+                .fill(Color(hex: "#eb5757"))
+                .frame(width: 6, height: 6)
+                .compatHelp(loc("unsaved_changes"))
+        }
+
+        if document.isReadOnly {
+            CompatSymbol("lock.fill", size: 8)
+                .foregroundColor(.secondary)
+                .compatHelp("Read-Only Document")
+        }
+    }
+
+    @ViewBuilder
+    private var topAccentStrip: some View {
+        let stripSpec: (opacity: Double, height: CGFloat)? = if isActive {
+            (0.92, 2.0)
+        } else if document.tagColorHex != nil {
+            (0.75, 1.5)
+        } else if isHovering {
+            (0.38, 1.5)
+        } else {
+            nil
+        }
+
+        if let stripSpec {
+            Capsule()
+                .fill(topAccentColor.opacity(stripSpec.opacity))
+                .frame(height: stripSpec.height)
+                .padding(.horizontal, Self.topCornerRadius + 2)
+                .padding(.top, 2)
+        }
+    }
+
     private var closeButton: some View {
         ZStack {
-            if isCloseHovering {
-                Circle()
-                    .fill(Color(hex: "#ff5f56"))
-                    .frame(width: 14, height: 14)
-            } else {
-                Circle()
-                    .fill(Color.clear)
-                    .frame(width: 14, height: 14)
-            }
+            RoundedRectangle(cornerRadius: 3.5, style: .continuous)
+                .fill(isCloseHovering ? Color(hex: "#eb5757").opacity(0.24) : Color.clear)
+                .frame(width: 16, height: 16)
 
-            Image(systemName: "xmark")
-                .font(.system(size: 8, weight: .bold))
+            CompatSymbol("xmark", size: 8.5, weight: .bold)
                 .foregroundColor(
                     isCloseHovering
-                        ? .white
+                        ? Color(hex: "#eb5757")
                         : (isActive
-                            ? (theme.isDark ? Color.white.opacity(0.65) : Color.black.opacity(0.55))
-                            : (isHovering ? (theme.isDark ? Color.white.opacity(0.4) : Color.black.opacity(0.4)) : Color.clear))
+                            ? theme.foregroundSwiftUIColor.opacity(0.68)
+                            : (isHovering ? theme.foregroundSwiftUIColor.opacity(0.55) : .clear))
                 )
         }
         .frame(width: 16, height: 16)
-        .contentShape(Circle())
+        .contentShape(Rectangle())
         .onHover { isCloseHovering = $0 }
         .onTapGesture {
             onClose()
         }
-        .help("\(loc("close_tab")) (⌘W)")
+        .accessibility(addTraits: .isButton)
+        .compatHelp("\(loc("close_tab")) (⌘W)")
         .opacity(isActive || isHovering ? 1.0 : 0.0)
     }
 
@@ -293,6 +416,15 @@ public struct TabItemView: View {
     private var tabContextMenu: some View {
         Button(loc("rename_tab") + "...") { onRename() }
         Divider()
+        if canMoveLeft {
+            Button(loc("move_tab_left")) { onMoveLeft() }
+        }
+        if canMoveRight {
+            Button(loc("move_tab_right")) { onMoveRight() }
+        }
+        if canMoveLeft || canMoveRight {
+            Divider()
+        }
         Button(loc("close_tab")) { onClose() }
         Button(loc("close_other_tabs")) { onCloseOthers() }
         Button(loc("close_tabs_to_right")) { onCloseToTheRight() }
@@ -307,21 +439,27 @@ public struct TabItemView: View {
             }
             Divider()
         }
-        Menu(loc("tab_color")) {
-            Button(loc("no_color")) { document.tagColorHex = nil }
-            Divider()
-            Button("🔴 Red") { document.tagColorHex = "#ff5f57" }
-            Button("🟠 Coral") { document.tagColorHex = "#fe942e" }
-            Button("🟡 Amber") { document.tagColorHex = "#fdbc40" }
-            Button("🟢 Emerald") { document.tagColorHex = "#28c840" }
-            Button("🟢 Teal") { document.tagColorHex = "#20c997" }
-            Button("🔵 Sky Blue") { document.tagColorHex = "#528bff" }
-            Button("🟣 Indigo") { document.tagColorHex = "#6366f1" }
-            Button("🟣 Purple") { document.tagColorHex = "#b362ff" }
-            Button("🌸 Pink") { document.tagColorHex = "#ec4899" }
-            Button("⚪ Gray") { document.tagColorHex = "#808080" }
-            Divider()
-            Button(loc("custom_color") + "...") {
+        if #available(macOS 11.0, *) {
+            Menu(loc("tab_color")) {
+                Button(loc("no_color")) { document.tagColorHex = nil }
+                Divider()
+                Button("🔴 Red") { document.tagColorHex = "#ff5f57" }
+                Button("🟠 Coral") { document.tagColorHex = "#fe942e" }
+                Button("🟡 Amber") { document.tagColorHex = "#fdbc40" }
+                Button("🟢 Emerald") { document.tagColorHex = "#28c840" }
+                Button("🟢 Teal") { document.tagColorHex = "#20c997" }
+                Button("🔵 Sky Blue") { document.tagColorHex = "#528bff" }
+                Button("🟣 Indigo") { document.tagColorHex = "#6366f1" }
+                Button("🟣 Purple") { document.tagColorHex = "#b362ff" }
+                Button("🌸 Pink") { document.tagColorHex = "#ec4899" }
+                Button("⚪ Gray") { document.tagColorHex = "#808080" }
+                Divider()
+                Button(loc("custom_color") + "...") {
+                    onRename()
+                }
+            }
+        } else {
+            Button(loc("tab_color") + "...") {
                 onRename()
             }
         }
@@ -331,23 +469,31 @@ public struct TabItemView: View {
         switch document.language.id {
         case "swift":
             return ("swift", Color(hex: "#f05138"))
-        case "python":
+        case "python", "mojo":
             return ("chevron.left.forwardslash.chevron.right", Color(hex: "#3572a5"))
-        case "javascript", "typescript":
+        case "javascript":
             return ("curlybraces.square.fill", Color(hex: "#f7df1e"))
-        case "cpp", "c", "objc":
+        case "typescript":
+            return ("curlybraces.square.fill", Color(hex: "#3178c6"))
+        case "cpp", "c", "objc", "glsl":
             return ("c.square.fill", Color(hex: "#6866fb"))
         case "rust":
             return ("gearshape.2.fill", Color(hex: "#dea584"))
-        case "html", "css":
+        case "go":
+            return ("hare.fill", Color(hex: "#00add8"))
+        case "zig":
+            return ("bolt.fill", Color(hex: "#f7a41d"))
+        case "html", "css", "php":
             return ("globe", Color(hex: "#e34c26"))
-        case "markdown":
+        case "markdown", "asciidoc", "latex", "tex":
             return ("doc.richtext.fill", Color(hex: "#458588"))
-        case "json", "yaml", "xml", "toml":
+        case "json", "yaml", "xml", "toml", "props":
             return ("curlybraces", Color(hex: "#83a598"))
         case "lua":
-            return ("moon.stars.fill", Color(hex: "#000080"))
-        case "sql":
+            return ("moon.stars.fill", Color(hex: "#6c8eef"))
+        case "bash", "powershell", "batch":
+            return ("terminal.fill", Color(hex: "#4eaa25"))
+        case "sql", "mysql", "mssql":
             return ("cylinder.split.1x2.fill", Color(hex: "#e38c00"))
         default:
             return ("doc.text.fill", Color(white: 0.65))
@@ -355,8 +501,9 @@ public struct TabItemView: View {
     }
 }
 
-// MARK: - Shape: Top Rounded Rectangle (macOS 11.0+ Compatible)
+// MARK: - Shapes for Attached Top-Rounded Tab Geometry
 
+/// Slightly top-rounded tab fill clip shape (only top two corners curve smoothly; bottom edge attaches flat to editor).
 public struct TopRoundedRectangle: Shape {
     public var radius: CGFloat = 6
 
@@ -365,20 +512,45 @@ public struct TopRoundedRectangle: Shape {
     }
 
     public func path(in rect: CGRect) -> Path {
+        let r = max(0, min(radius, min(rect.width * 0.5, rect.height)))
         var path = Path()
         path.move(to: CGPoint(x: rect.minX, y: rect.maxY))
-        path.addLine(to: CGPoint(x: rect.minX, y: rect.minY + radius))
-        path.addQuadCurve(
-            to: CGPoint(x: rect.minX + radius, y: rect.minY),
-            control: CGPoint(x: rect.minX, y: rect.minY)
+        path.addArc(
+            tangent1End: CGPoint(x: rect.minX, y: rect.minY),
+            tangent2End: CGPoint(x: rect.maxX, y: rect.minY),
+            radius: r
         )
-        path.addLine(to: CGPoint(x: rect.maxX - radius, y: rect.minY))
-        path.addQuadCurve(
-            to: CGPoint(x: rect.maxX, y: rect.minY + radius),
-            control: CGPoint(x: rect.maxX, y: rect.minY)
+        path.addArc(
+            tangent1End: CGPoint(x: rect.maxX, y: rect.minY),
+            tangent2End: CGPoint(x: rect.maxX, y: rect.maxY),
+            radius: r
         )
         path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
         path.closeSubpath()
+        return path
+    }
+}
+
+/// Three-sided border (left, top two rounded corners, right) omitting the bottom stroke for flush editor attachment.
+private struct TabThreeSidedBorder: Shape {
+    var radius: CGFloat = 6
+
+    func path(in rect: CGRect) -> Path {
+        let insetRect = rect.insetBy(dx: 0.5, dy: 0.5)
+        let r = max(0, min(radius - 0.5, min(insetRect.width * 0.5, rect.height - 0.5)))
+        var path = Path()
+        path.move(to: CGPoint(x: insetRect.minX, y: rect.maxY))
+        path.addArc(
+            tangent1End: CGPoint(x: insetRect.minX, y: insetRect.minY),
+            tangent2End: CGPoint(x: insetRect.maxX, y: insetRect.minY),
+            radius: r
+        )
+        path.addArc(
+            tangent1End: CGPoint(x: insetRect.maxX, y: insetRect.minY),
+            tangent2End: CGPoint(x: insetRect.maxX, y: rect.maxY),
+            radius: r
+        )
+        path.addLine(to: CGPoint(x: insetRect.maxX, y: rect.maxY))
         return path
     }
 }

@@ -139,15 +139,17 @@ public final class LuaEngine {
             let nArgs = lua_gettop(statePtr)
             var parts: [String] = []
 
-            for paramIdx in 1...nArgs {
-                if let str = lua_to_string(statePtr, paramIdx) {
-                    parts.append(String(cString: str))
-                } else if lua_is_boolean(statePtr, paramIdx) != 0 {
-                    parts.append(lua_toboolean(statePtr, paramIdx) != 0 ? "true" : "false")
-                } else if lua_is_nil(statePtr, paramIdx) != 0 {
-                    parts.append("nil")
-                } else {
-                    parts.append("<value>")
+            if nArgs >= 1 {
+                for paramIdx in 1...nArgs {
+                    if let str = lua_to_string(statePtr, paramIdx) {
+                        parts.append(String(cString: str))
+                    } else if lua_is_boolean(statePtr, paramIdx) != 0 {
+                        parts.append(lua_toboolean(statePtr, paramIdx) != 0 ? "true" : "false")
+                    } else if lua_is_nil(statePtr, paramIdx) != 0 {
+                        parts.append("nil")
+                    } else {
+                        parts.append("<value>")
+                    }
                 }
             }
 

@@ -33,6 +33,10 @@ enum SciMsg {
     static let styleSetSize: UInt32 = 2055
     static let styleSetFore: UInt32 = 2051
     static let styleSetBack: UInt32 = 2052
+    static let styleSetBold: UInt32 = 2053
+    static let styleSetItalic: UInt32 = 2054
+    static let styleSetEolFilled: UInt32 = 2057
+    static let styleSetUnderline: UInt32 = 2059
     static let styleClearAll: UInt32 = 2050
     static let setCaretFore: UInt32 = 2069
     static let setCaretPeriod: UInt32 = 2076
@@ -59,6 +63,8 @@ public struct ScintillaEditorRepresentable: NSViewRepresentable {
 
     public var fontName: String
     public var fontSize: Int
+    public var tabIndentSpaces: Int
+    public var useSpacesForTab: Bool
     public var isWordWrapEnabled: Bool
     public var showLineNumbers: Bool
     public var showFolding: Bool
@@ -77,6 +83,8 @@ public struct ScintillaEditorRepresentable: NSViewRepresentable {
         isModified: Binding<Bool>,
         fontName: String = "Menlo",
         fontSize: Int = 13,
+        tabIndentSpaces: Int = 4,
+        useSpacesForTab: Bool = true,
         isWordWrapEnabled: Bool = false,
         showLineNumbers: Bool = true,
         showFolding: Bool = true,
@@ -94,6 +102,8 @@ public struct ScintillaEditorRepresentable: NSViewRepresentable {
         self._isModified = isModified
         self.fontName = fontName
         self.fontSize = fontSize
+        self.tabIndentSpaces = tabIndentSpaces
+        self.useSpacesForTab = useSpacesForTab
         self.isWordWrapEnabled = isWordWrapEnabled
         self.showLineNumbers = showLineNumbers
         self.showFolding = showFolding
@@ -119,10 +129,17 @@ public struct ScintillaEditorRepresentable: NSViewRepresentable {
 
         configureEditorMargins(view: view)
         configureMultiSelection(view: view)
+        applyIndentationSettings(view: view)
         context.coordinator.setupHighlightIndicator()
         applyFont(view: view, fontName: fontName, fontSize: fontSize)
-        applyTheme(view: view, theme: theme)
+        applyTheme(view: view, theme: theme, language: language)
         applyLanguage(view: view, language: language)
+
+        context.coordinator.lastFontName = fontName
+        context.coordinator.lastFontSize = fontSize
+        context.coordinator.lastThemeID = theme.id
+        context.coordinator.lastLanguageID = language.id
+        context.coordinator.lastLocaleRawValue = LocalizationManager.shared.currentLanguage.rawValue
 
         view.setString(text)
         view.message(UInt32(4003), wParam: 0, lParam: -1) // SCI_COLOURISE
@@ -162,27 +179,40 @@ public struct ScintillaEditorRepresentable: NSViewRepresentable {
         let guideMode = showIndentGuides ? UInt32(3) : UInt32(0) // SC_IV_LOOKBOTH : SC_IV_NONE
         view.message(UInt32(2132), wParam: UInt(guideMode)) // SCI_SETINDENTATIONGUIDES
 
+        let currentLocale = LocalizationManager.shared.currentLanguage.rawValue
+        if context.coordinator.lastLocaleRawValue != currentLocale {
+            view.menu = context.coordinator.buildEditorContextMenu()
+            context.coordinator.lastLocaleRawValue = currentLocale
+        }
+
+        applyIndentationSettings(view: view)
         updateAppearance(view: view, context: context)
         view.message(UInt32(SCI_SETZOOM), wParam: UInt(bitPattern: zoomOffset))
     }
 
     private func updateAppearance(view: ScintillaView, context: Context) {
-        if context.coordinator.lastFontName != fontName ||
-            context.coordinator.lastFontSize != fontSize {
+        let fontChanged = context.coordinator.lastFontName != fontName ||
+            context.coordinator.lastFontSize != fontSize
+        let themeChanged = context.coordinator.lastThemeID != theme.id
+        let languageChanged = context.coordinator.lastLanguageID != language.id
+
+        if fontChanged {
             applyFont(view: view, fontName: fontName, fontSize: fontSize)
             context.coordinator.lastFontName = fontName
             context.coordinator.lastFontSize = fontSize
         }
 
-        if context.coordinator.lastThemeID != theme.id {
+        if themeChanged || languageChanged || fontChanged {
             view.appearance = NSAppearance(named: theme.isDark ? .darkAqua : .aqua)
-            applyTheme(view: view, theme: theme)
+            applyTheme(view: view, theme: theme, language: language)
             context.coordinator.lastThemeID = theme.id
         }
 
-        if context.coordinator.lastLanguageID != language.id {
+        if languageChanged {
             applyLanguage(view: view, language: language)
             context.coordinator.lastLanguageID = language.id
+        } else if themeChanged {
+            view.message(UInt32(4003), wParam: 0, lParam: -1) // SCI_COLOURISE
         }
     }
 }
@@ -262,7 +292,7 @@ extension ScintillaEditorRepresentable {
         )
     }
 
-    func applyTheme(view: ScintillaView, theme: Theme) {
+    func applyTheme(view: ScintillaView, theme: Theme, language: LanguageDefinition) {
         let bgColor = theme.backgroundColor.scintillaColorRef
         let fgColor = theme.foregroundColor.scintillaColorRef
 
@@ -270,13 +300,15 @@ extension ScintillaEditorRepresentable {
         view.message(SciMsg.styleSetFore, wParam: UInt(STYLE_DEFAULT), lParam: fgColor)
         view.message(SciMsg.styleClearAll)
 
-        for slot in 0...127 {
-            view.message(SciMsg.styleSetBack, wParam: UInt(slot), lParam: bgColor)
-            view.message(SciMsg.styleSetFore, wParam: UInt(slot), lParam: fgColor)
-        }
+        // Restore distinct line-number margin sizing after STYLE_CLEARALL
+        _ = view.message(
+            SciMsg.styleSetSize,
+            wParam: UInt(STYLE_LINENUMBER),
+            lParam: max(9, fontSize - 1)
+        )
 
         applyMarginsAndCaretTheme(view: view, theme: theme, baseBgColor: bgColor)
-        applySyntaxHighlightTheme(view: view, theme: theme)
+        applySyntaxHighlightTheme(view: view, theme: theme, language: language)
     }
 
     func applyMarginsAndCaretTheme(
@@ -327,44 +359,23 @@ extension ScintillaEditorRepresentable {
         }
     }
 
-    func applySyntaxHighlightTheme(view: ScintillaView, theme: Theme) {
-        let commentColor = theme.commentColor.scintillaColorRef
-        let keywordColor = theme.keywordColor.scintillaColorRef
-        let stringColor = theme.stringColor.scintillaColorRef
-        let numberColor = theme.numberColor.scintillaColorRef
-        let operColor = theme.operatorColor.scintillaColorRef
-        let idenColor = theme.identifierColor.scintillaColorRef
-        let prepColor = theme.preprocessorColor.scintillaColorRef
-        let selBgColor = theme.selectionColor.scintillaColorRef
-
-        for slot in [1, 2, 3, 15] {
-            view.message(SciMsg.styleSetFore, wParam: UInt(slot), lParam: commentColor)
-        }
-        view.message(SciMsg.styleSetFore, wParam: 4, lParam: numberColor)
-        view.message(SciMsg.styleSetFore, wParam: 5, lParam: keywordColor)
-        for slot in [6, 7, 12] {
-            view.message(SciMsg.styleSetFore, wParam: UInt(slot), lParam: stringColor)
-        }
-        view.message(SciMsg.styleSetFore, wParam: 9, lParam: prepColor)
-        view.message(SciMsg.styleSetFore, wParam: 10, lParam: operColor)
-        view.message(SciMsg.styleSetFore, wParam: 11, lParam: idenColor)
-
-        view.message(SciMsg.styleSetFore, wParam: UInt(STYLE_BRACELIGHT), lParam: keywordColor)
-        view.message(SciMsg.styleSetBack, wParam: UInt(STYLE_BRACELIGHT), lParam: selBgColor)
-        view.message(SciMsg.styleSetFore, wParam: UInt(STYLE_BRACEBAD), lParam: 0x0000FF)
-        view.message(SciMsg.styleSetBack, wParam: UInt(STYLE_BRACEBAD), lParam: selBgColor)
-    }
-
     func applyLanguage(view: ScintillaView, language: LanguageDefinition) {
         language.lexerID.withCString { cLexer in
             ScintillaSetLexer(view, cLexer)
         }
 
-        if !language.keywords.isEmpty {
-            language.keywords.withCString { cKw in
+        // Populate keyword set 0..7 cleanly so switching languages leaves zero stale lists.
+        for setIndex in 0...7 {
+            let words: String
+            if setIndex == 0 {
+                words = language.keywordSets[0] ?? language.keywords
+            } else {
+                words = language.keywordSets[setIndex] ?? ""
+            }
+            words.withCString { cKw in
                 _ = view.message(
                     UInt32(SCI_SETKEYWORDS),
-                    wParam: 0,
+                    wParam: UInt(setIndex),
                     lParam: Int(bitPattern: cKw)
                 )
             }
@@ -376,6 +387,12 @@ extension ScintillaEditorRepresentable {
             setScintillaProperty(view: view, key: "fold.comment", val: "1")
             setScintillaProperty(view: view, key: "fold.preprocessor", val: "1")
             setScintillaProperty(view: view, key: "fold.html", val: "1")
+        } else {
+            setScintillaProperty(view: view, key: "fold", val: "0")
+        }
+
+        for (key, value) in language.lexerProperties {
+            setScintillaProperty(view: view, key: key, val: value)
         }
 
         view.message(UInt32(4003), wParam: 0, lParam: -1) // SCI_COLOURISE
@@ -391,6 +408,13 @@ extension ScintillaEditorRepresentable {
                 )
             }
         }
+    }
+
+    func applyIndentationSettings(view: ScintillaView) {
+        let clampedTabWidth = max(1, min(tabIndentSpaces, 16))
+        view.message(UInt32(2036), wParam: UInt(clampedTabWidth)) // SCI_SETTABWIDTH
+        view.message(UInt32(2122), wParam: UInt(clampedTabWidth)) // SCI_SETINDENT
+        view.message(UInt32(2124), wParam: useSpacesForTab ? 0 : 1) // SCI_SETUSETABS
     }
 
     func calculateLineMarginWidth(view: ScintillaView) -> Int {

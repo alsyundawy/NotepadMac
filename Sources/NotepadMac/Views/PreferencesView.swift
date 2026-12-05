@@ -66,7 +66,7 @@ public struct PreferencesView: View {
         Picker("", selection: $selectedTab) {
             Text(loc("general")).tag(0)
             Text(loc("themes")).tag(1)
-            Text("Lua Scripting").tag(2)
+            Text(loc("tab_lua_scripting")).tag(2)
         }
         .pickerStyle(SegmentedPickerStyle())
         .padding(.horizontal, 20)
@@ -151,7 +151,7 @@ public struct PreferencesView: View {
 
             // Section 3: Indentation
             VStack(alignment: .leading, spacing: 8) {
-                Text("Indentation & Spacing")
+                Text(loc("indentation_spacing"))
                     .font(.headline)
                     .foregroundColor(Color(NSColor.labelColor))
 
@@ -161,9 +161,9 @@ public struct PreferencesView: View {
                         .foregroundColor(Color(NSColor.secondaryLabelColor))
 
                     Picker("", selection: $documentManager.tabIndentSpaces) {
-                        Text("2 spaces").tag(2)
-                        Text("4 spaces").tag(4)
-                        Text("8 spaces").tag(8)
+                        Text("2 \(loc("spaces_unit"))").tag(2)
+                        Text("4 \(loc("spaces_unit"))").tag(4)
+                        Text("8 \(loc("spaces_unit"))").tag(8)
                     }
                     .frame(width: 140)
 
@@ -194,7 +194,7 @@ public struct PreferencesView: View {
                     .foregroundColor(Color(NSColor.labelColor))
                 Toggle(loc("autocompletion"), isOn: $documentManager.isAutocompletionEnabled)
                     .foregroundColor(Color(NSColor.labelColor))
-                    .help(loc("autocompletion_desc"))
+                    .compatHelp(loc("autocompletion_desc"))
             }
 
             Divider()
@@ -202,7 +202,7 @@ public struct PreferencesView: View {
             // Section 5: Updates
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("NotepadMac v1.0.0 (Build 2026.11)")
+                    Text("NotepadMac v\(AppMetadata.version) (Build \(AppMetadata.buildNumber))")
                         .font(.system(size: 12, weight: .semibold))
                     Text("GPLv3 Open Source • Designed for macOS")
                         .font(.caption)
@@ -223,7 +223,7 @@ public struct PreferencesView: View {
 
     private var themesTab: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Select Editor Theme")
+            Text(loc("select_editor_theme"))
                 .font(.headline)
                 .foregroundColor(Color(NSColor.labelColor))
 
@@ -324,9 +324,8 @@ public struct ThemeRowView: View {
                 }
 
                 if isSelected {
-                    Image(systemName: "checkmark")
+                    CompatSymbol("checkmark", size: 12, weight: .bold)
                         .foregroundColor(Color.accentColor)
-                        .font(.system(size: 12, weight: .bold))
                         .padding(.leading, 8)
                 }
             }

@@ -49,19 +49,27 @@ def create_master_icon(size=1024):
 
     # Top title/tab bar inside squircle
     bar_h = 100
+    title_bar = [pad, pad, pad + w, pad + bar_h + radius]
     draw.rounded_rectangle(
-        [pad, pad, pad + w, pad + bar_h + radius], radius=radius, fill=(24, 27, 31, 255)
+        title_bar,
+        radius=radius,
+        fill=(24, 27, 31, 255),
     )
     # Mask bottom half of top rounded rect
+    tab_fill = [pad, pad + bar_h, pad + w, pad + bar_h + radius]
     draw.rectangle(
-        [pad, pad + bar_h, pad + w, pad + bar_h + radius], fill=(33, 37, 43, 255)
+        tab_fill,
+        fill=(33, 37, 43, 255),
     )
 
     # Traffic light dots
     tl_y = pad + 45
-    draw.ellipse([pad + 50, tl_y - 12, pad + 74, tl_y + 12], fill=(255, 95, 87, 255))
-    draw.ellipse([pad + 90, tl_y - 12, pad + 114, tl_y + 12], fill=(254, 188, 46, 255))
-    draw.ellipse([pad + 130, tl_y - 12, pad + 154, tl_y + 12], fill=(40, 200, 64, 255))
+    dot_red = [pad + 50, tl_y - 12, pad + 74, tl_y + 12]
+    dot_yellow = [pad + 90, tl_y - 12, pad + 114, tl_y + 12]
+    dot_green = [pad + 130, tl_y - 12, pad + 154, tl_y + 12]
+    draw.ellipse(dot_red, fill=(255, 95, 87, 255))
+    draw.ellipse(dot_yellow, fill=(254, 188, 46, 255))
+    draw.ellipse(dot_green, fill=(40, 200, 64, 255))
 
     # Editor margin (line numbers column)
     margin_x = pad + 140
@@ -74,8 +82,11 @@ def create_master_icon(size=1024):
     # Line number bars in margin
     for i in range(7):
         ly = pad + bar_h + 60 + i * 80
+        gutter_pill = [pad + 60, ly, margin_x - 30, ly + 14]
         draw.rounded_rectangle(
-            [pad + 60, ly, margin_x - 30, ly + 14], radius=7, fill=(90, 99, 115, 255)
+            gutter_pill,
+            radius=7,
+            fill=(90, 99, 115, 255),
         )
 
     # Code syntax lines (Scintilla styling)
@@ -110,7 +121,8 @@ def create_master_icon(size=1024):
     for idx, line in enumerate(code_lines):
         ly = pad + bar_h + 60 + idx * 80
         for x, w_block, col in line:
-            draw.rounded_rectangle([x, ly, x + w_block, ly + 20], radius=10, fill=col)
+            token_rect = [x, ly, x + w_block, ly + 20]
+            draw.rounded_rectangle(token_rect, radius=10, fill=col)
 
     # Lua / Scintilla Badge in bottom right
     badge_cx = pad + w - 160
@@ -148,8 +160,10 @@ def main():
     iconset_dir = os.path.join(repo_root, "Resources", "AppIcon.iconset")
     os.makedirs(iconset_dir, exist_ok=True)
 
-    gemini_source = (
-        "/Users/alsyundawy/Downloads/Gemini_Generated_Image_emckobemckobemck.png"
+    gemini_source = os.path.join(
+        os.path.expanduser("~"),
+        "Downloads",
+        "Gemini_Generated_Image_emckobemckobemck.png",
     )
     if os.path.isfile(gemini_source):
         print(f"Loading custom app icon from {gemini_source}...")

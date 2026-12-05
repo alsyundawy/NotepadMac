@@ -33,6 +33,7 @@ public final class ScintillaEditorCoordinator: NSObject, ScintillaNotificationPr
     var lastLanguageID: String = ""
     var lastFontName: String = ""
     var lastFontSize: Int = 0
+    var lastLocaleRawValue: String = ""
 
     var observers: [NSObjectProtocol] = []
 
@@ -442,9 +443,7 @@ extension ScintillaEditorCoordinator {
         let endIdx = utf8.index(utf8.startIndex, offsetBy: currentPos, limitedBy: utf8.endIndex) ?? utf8.endIndex
         guard let prefix = String(utf8[startIdx..<endIdx]), !prefix.isEmpty else { return }
 
-        let langKeywords = parent.language.keywords
-            .components(separatedBy: .whitespacesAndNewlines)
-            .filter { $0.count >= 2 }
+        let langKeywords = parent.language.autocompleteKeywords
 
         let lowerPrefix = prefix.lowercased()
         var matches = Set<String>()

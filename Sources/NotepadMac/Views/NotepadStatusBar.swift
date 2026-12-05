@@ -98,68 +98,80 @@ public struct NotepadStatusBar: View {
                         .background(theme.borderSwiftUIColor)
 
                     // Line Ending Menu
-                    Menu {
-                        ForEach(LineEnding.allCases) { ending in
-                            Button(ending.rawValue) {
-                                doc.lineEnding = ending
+                    CompatMenuButton(items: {
+                        LineEnding.allCases.map { ending in
+                            .action(title: ending.rawValue, checked: doc.lineEnding == ending) {
+                                documentManager.setLineEnding(ending)
                             }
                         }
-                    } label: {
+                    }) {
                         Text(doc.lineEnding.rawValue)
                             .font(.system(size: 11))
                             .foregroundColor(secondaryTextColor)
                     }
-                    .menuStyle(BorderlessButtonMenuStyle())
 
                     Divider()
                         .frame(height: 12)
                         .background(theme.borderSwiftUIColor)
 
                     // Encoding Menu
-                    Menu {
-                        Button("UTF-8") { doc.encoding = .utf8 }
-                        Button("UTF-16") { doc.encoding = .utf16 }
-                        Button("ASCII") { doc.encoding = .ascii }
-                        Button("ISO-Latin-1") { doc.encoding = .isoLatin1 }
-                    } label: {
+                    CompatMenuButton(items: {
+                        [
+                            .action(title: "UTF-8", checked: doc.encoding == .utf8) {
+                                documentManager.setEncoding(.utf8)
+                            },
+                            .action(title: "UTF-16", checked: doc.encoding == .utf16) {
+                                documentManager.setEncoding(.utf16)
+                            },
+                            .action(title: "ASCII", checked: doc.encoding == .ascii) {
+                                documentManager.setEncoding(.ascii)
+                            },
+                            .action(title: "ISO-Latin-1", checked: doc.encoding == .isoLatin1) {
+                                documentManager.setEncoding(.isoLatin1)
+                            }
+                        ]
+                    }) {
                         Text(doc.encodingName)
                             .font(.system(size: 11))
                             .foregroundColor(secondaryTextColor)
                     }
-                    .menuStyle(BorderlessButtonMenuStyle())
 
                     Divider()
                         .frame(height: 12)
                         .background(theme.borderSwiftUIColor)
 
                     // Lexer Language Menu
-                    Menu {
-                        Button(LexerRegistry.shared.plainTextLanguage.displayName) {
-                            doc.language = LexerRegistry.shared.plainTextLanguage
-                        }
-
-                        Divider()
-
-                        ForEach(LexerRegistry.shared.alphabeticalGroups) { group in
-                            Menu(group.letter) {
-                                ForEach(group.languages) { lang in
-                                    Button(lang.displayName) {
-                                        doc.language = lang
-                                    }
+                    CompatMenuButton(items: {
+                        var menuItems: [CompatMenuItem] = [
+                            .action(
+                                title: LexerRegistry.shared.plainTextLanguage.displayName,
+                                checked: doc.language.id == LexerRegistry.shared.plainTextLanguage.id
+                            ) {
+                                doc.language = LexerRegistry.shared.plainTextLanguage
+                            },
+                            .divider
+                        ]
+                        for group in LexerRegistry.shared.alphabeticalGroups {
+                            let sub = group.languages.map { lang in
+                                CompatMenuItem.action(
+                                    title: lang.displayName,
+                                    checked: doc.language.id == lang.id
+                                ) {
+                                    doc.language = lang
                                 }
                             }
+                            menuItems.append(.submenu(title: group.letter, items: sub))
                         }
-                    } label: {
+                        return menuItems
+                    }) {
                         HStack(spacing: 4) {
                             Text(doc.language.displayName)
                                 .font(.system(size: 11, weight: .medium))
                                 .foregroundColor(primaryTextColor)
-                            Image(systemName: "chevron.up.chevron.down")
-                                .font(.system(size: 8))
+                            CompatSymbol("chevron.up.chevron.down", size: 8)
                                 .foregroundColor(secondaryTextColor)
                         }
                     }
-                    .menuStyle(BorderlessButtonMenuStyle())
 
                     Divider()
                         .frame(height: 12)
@@ -171,34 +183,31 @@ public struct NotepadStatusBar: View {
                             documentManager.findDialogTab = 0
                             documentManager.isFindReplaceDialogPresented = true
                         }) {
-                            Image(systemName: "magnifyingglass")
-                                .font(.system(size: 11))
+                            CompatSymbol("magnifyingglass", size: 11)
                                 .foregroundColor(secondaryTextColor)
                         }
                         .buttonStyle(PlainButtonStyle())
-                        .help("Find... (⌘F)")
+                        .compatHelp("\(loc("find_dots")) (⌘F)")
 
-                        Button(action: {
+                        Button {
                             documentManager.findDialogTab = 1
                             documentManager.isFindReplaceDialogPresented = true
-                        }) {
-                            Image(systemName: "arrow.triangle.2.circlepath")
-                                .font(.system(size: 11))
+                        } label: {
+                            CompatSymbol("arrow.triangle.2.circlepath", size: 11)
                                 .foregroundColor(secondaryTextColor)
                         }
                         .buttonStyle(PlainButtonStyle())
-                        .help("Replace... (⌥⌘F)")
+                        .compatHelp("\(loc("replace_dots")) (⌥⌘F)")
 
-                        Button(action: {
+                        Button {
                             documentManager.findDialogTab = 2
                             documentManager.isFindReplaceDialogPresented = true
-                        }) {
-                            Image(systemName: "bookmark.fill")
-                                .font(.system(size: 11))
+                        } label: {
+                            CompatSymbol("bookmark.fill", size: 11)
                                 .foregroundColor(secondaryTextColor)
                         }
                         .buttonStyle(PlainButtonStyle())
-                        .help("Mark... (⇧⌘M)")
+                        .compatHelp("\(loc("mark"))... (⇧⌘M)")
                     }
 
                     Divider()
@@ -206,13 +215,12 @@ public struct NotepadStatusBar: View {
                         .background(theme.borderSwiftUIColor)
 
                     // Word Wrap Toggle Icon
-                    Button(action: {
+                    Button {
                         documentManager.isWordWrapEnabled.toggle()
-                    }) {
+                    } label: {
                         HStack(spacing: 3) {
-                            Image(systemName: "text.word.spacing")
-                                .font(.system(size: 10))
-                            Text(documentManager.isWordWrapEnabled ? "Wrap" : "No Wrap")
+                            CompatSymbol("text.word.spacing", size: 10)
+                            Text(documentManager.isWordWrapEnabled ? loc("word_wrap_short") : loc("no_wrap_short"))
                                 .font(.system(size: 11))
                         }
                         .foregroundColor(
@@ -222,7 +230,7 @@ public struct NotepadStatusBar: View {
                         )
                     }
                     .buttonStyle(PlainButtonStyle())
-                    .help("Toggle Word Wrap (⌥Z)")
+                    .compatHelp("\(loc("toggle_word_wrap")) (⌥Z)")
 
                     Divider()
                         .frame(height: 12)
@@ -230,36 +238,34 @@ public struct NotepadStatusBar: View {
 
                     // Zoom Controls & Icons
                     HStack(spacing: 4) {
-                        Button(action: {
+                        Button {
                             documentManager.zoomOut()
-                        }) {
-                            Image(systemName: "minus.magnifyingglass")
-                                .font(.system(size: 10))
+                        } label: {
+                            CompatSymbol("minus.magnifyingglass", size: 10)
                                 .foregroundColor(secondaryTextColor)
                         }
                         .buttonStyle(PlainButtonStyle())
-                        .help("Zoom Out (⌘-)")
+                        .compatHelp("\(loc("zoom_out")) (⌘-)")
 
-                        Button(action: {
+                        Button {
                             documentManager.resetZoom()
-                        }) {
+                        } label: {
                             let zoomPercent = max(10, 100 + doc.zoomOffset * 10)
                             Text("\(zoomPercent)%")
                                 .font(.system(size: 11, design: .monospaced))
                                 .foregroundColor(primaryTextColor)
                         }
                         .buttonStyle(PlainButtonStyle())
-                        .help("Reset Zoom (⌘0)")
+                        .compatHelp("\(loc("reset_zoom")) (⌘0)")
 
-                        Button(action: {
+                        Button {
                             documentManager.zoomIn()
-                        }) {
-                            Image(systemName: "plus.magnifyingglass")
-                                .font(.system(size: 10))
+                        } label: {
+                            CompatSymbol("plus.magnifyingglass", size: 10)
                                 .foregroundColor(secondaryTextColor)
                         }
                         .buttonStyle(PlainButtonStyle())
-                        .help("Zoom In (⌘+)")
+                        .compatHelp("\(loc("zoom_in")) (⌘+)")
                     }
                 }
             }

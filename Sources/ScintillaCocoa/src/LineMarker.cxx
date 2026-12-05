@@ -10,6 +10,7 @@
 #include <cmath>
 
 #include <stdexcept>
+#include <compare>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -256,9 +257,8 @@ void LineMarker::DrawFoldingMark(Surface *surface, const PRectangle &rcWhole, Fo
 		break;
 
 	case MarkerSymbol::BoxPlus:
-		// fill=colourHead (grey→red when highlighted), frame/symbol=fore (black, stays visible)
 		DrawSymbol(surface, Shape::Square, Expansion::Plus, rcSymbol, widthStroke,
-			colourHead, fore, fore, fore);
+			fore, colourHead, colourHead, colourTail);
 		break;
 
 	case MarkerSymbol::BoxPlusConnected: {
@@ -266,23 +266,25 @@ void LineMarker::DrawFoldingMark(Surface *surface, const PRectangle &rcWhole, Fo
 			surface->FillRectangle(rcBelowSymbol, colourBelow);
 			surface->FillRectangle(rcAboveSymbol, colourBody);
 
+			const ColourRGBA colourRight = (part == FoldPart::body) ? colourTail : colourHead;
 			DrawSymbol(surface, Shape::Square, Expansion::Plus, rcSymbol, widthStroke,
-				colourHead, fore, fore, fore);
+				fore, colourHead, colourRight, colourTail);
 		}
 		break;
 
 	case MarkerSymbol::BoxMinus:
 		surface->FillRectangle(rcBelowSymbol, colourHead);
 		DrawSymbol(surface, Shape::Square, Expansion::Minus, rcSymbol, widthStroke,
-			colourHead, fore, fore, fore);
+			fore, colourHead, colourHead, colourTail);
 		break;
 
 	case MarkerSymbol::BoxMinusConnected: {
 			surface->FillRectangle(rcBelowSymbol, colourHead);
 			surface->FillRectangle(rcAboveSymbol, colourBody);
 
+			const ColourRGBA colourRight = (part == FoldPart::body) ? colourTail : colourHead;
 			DrawSymbol(surface, Shape::Square, Expansion::Minus, rcSymbol, widthStroke,
-				colourHead, fore, fore, fore);
+				fore, colourHead, colourRight, colourTail);
 		}
 		break;
 
@@ -355,7 +357,7 @@ void LineMarker::Draw(Surface *surface, const PRectangle &rcWhole, const Font *f
 		return;
 	}
 
-	if ((markType >= MarkerSymbol::VLine) && markType <= (MarkerSymbol::CircleMinusConnected)) {
+	if ((markType >= MarkerSymbol::VLine) && (markType <= MarkerSymbol::CircleMinusConnected)) {
 		DrawFoldingMark(surface, rcWhole, part);
 		return;
 	}

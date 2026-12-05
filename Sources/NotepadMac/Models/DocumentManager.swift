@@ -25,6 +25,7 @@ import SwiftUI
 
 public final class DocumentManager: ObservableObject, EditorActionDelegate {
     public static weak var mainInstance: DocumentManager?
+    public static let appShared = DocumentManager()
 
     @Published public var documents: [EditorDocument] = []
     @Published public var activeDocumentID: UUID?
@@ -131,8 +132,9 @@ public final class DocumentManager: ObservableObject, EditorActionDelegate {
 
         do {
             let data = try Data(contentsOf: url)
-            let encoding: String.Encoding = .utf8
-            let content = String(bytes: data, encoding: encoding) ?? ""
+            let decoded = Self.decodeFileData(data)
+            let encoding = decoded.encoding
+            let content = decoded.text
             let detectedLanguage = LexerRegistry.shared.detectLanguage(
                 forFilename: url.lastPathComponent,
                 content: content
@@ -153,6 +155,23 @@ public final class DocumentManager: ObservableObject, EditorActionDelegate {
         } catch {
             print("Failed to open document at \(url): \(error.localizedDescription)")
         }
+    }
+
+    private static func decodeFileData(_ data: Data) -> (text: String, encoding: String.Encoding) {
+        if let utf8Text = String(bytes: data, encoding: .utf8) {
+            return (utf8Text, .utf8)
+        }
+        if data.count >= 2 {
+            let bom = (data[0], data[1])
+            let isUtf16Bom = bom == (0xFF, 0xFE) || bom == (0xFE, 0xFF)
+            if isUtf16Bom, let utf16Text = String(bytes: data, encoding: .utf16) {
+                return (utf16Text, .utf16)
+            }
+        }
+        if let latinText = String(bytes: data, encoding: .isoLatin1) {
+            return (latinText, .isoLatin1)
+        }
+        return ("", .utf8)
     }
 
     public func saveActiveDocument() {
@@ -446,7 +465,8 @@ public final class DocumentManager: ObservableObject, EditorActionDelegate {
         DispatchQueue.main.async { [weak self] in
             guard let doc = self?.activeDocument else { return }
             var current = doc.content
-            let idx = current.index(current.startIndex, offsetBy: min(position, current.count))
+            let safePos = max(0, min(position, current.count))
+            let idx = current.index(current.startIndex, offsetBy: safePos)
             current.insert(contentsOf: text, at: idx)
             doc.content = current
             doc.isModified = true
@@ -589,6 +609,34 @@ public final class DocumentManager: ObservableObject, EditorActionDelegate {
         doc.tagColorHex = colorHex
     }
 
+    public func canMoveDocumentLeft(id: UUID) -> Bool {
+        guard let idx = documents.firstIndex(where: { $0.id == id }) else { return false }
+        return idx > 0
+    }
+
+    public func canMoveDocumentRight(id: UUID) -> Bool {
+        guard let idx = documents.firstIndex(where: { $0.id == id }) else { return false }
+        return idx + 1 < documents.count
+    }
+
+    @discardableResult
+    public func moveDocumentLeft(id: UUID) -> Bool {
+        guard let idx = documents.firstIndex(where: { $0.id == id }), idx > 0 else {
+            return false
+        }
+        documents.swapAt(idx, idx - 1)
+        return true
+    }
+
+    @discardableResult
+    public func moveDocumentRight(id: UUID) -> Bool {
+        guard let idx = documents.firstIndex(where: { $0.id == id }), idx + 1 < documents.count else {
+            return false
+        }
+        documents.swapAt(idx, idx + 1)
+        return true
+    }
+
     @discardableResult
     public func applyRenameDocument() -> Bool {
         guard let doc = documentToRename else { return false }
@@ -596,6 +644,13 @@ public final class DocumentManager: ObservableObject, EditorActionDelegate {
 
         guard !trimmed.isEmpty else {
             renameTabError = loc("title_empty_error")
+            return false
+        }
+        guard !trimmed.contains("/"),
+              !trimmed.contains("\\"),
+              trimmed != ".",
+              trimmed != ".." else {
+            renameTabError = loc("invalid_filename_error")
             return false
         }
 
@@ -612,6 +667,10 @@ public final class DocumentManager: ObservableObject, EditorActionDelegate {
         if let currentURL = doc.fileURL {
             let directory = currentURL.deletingLastPathComponent()
             let newURL = directory.appendingPathComponent(trimmed)
+            guard newURL.standardizedFileURL.deletingLastPathComponent() == directory.standardizedFileURL else {
+                renameTabError = loc("invalid_filename_error")
+                return false
+            }
 
             if newURL.path != currentURL.path && FileManager.default.fileExists(atPath: newURL.path) {
                 renameTabError = loc("file_exists_error")

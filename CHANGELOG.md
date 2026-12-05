@@ -7,6 +7,66 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.1.0] - 2026-12-05
+
+### Highlights: Scintilla 5.7.0 & Lexilla 5.6.0, 94 Languages, Top-Corner Attached Tabs, macOS 10.15 Catalina Support, Full Bilingual UI & 38-Pillar Security/Reliability Audit
+
+NotepadMac v1.1.0 upgrades the core native C++20 editing and syntax highlighting engines, expands language coverage to 94 languages, introduces a clean attached NotepadNext-inspired tab strip with gentle top-two-corner curvature, lowers the Intel deployment floor to **macOS 10.15 Catalina** while keeping **Apple Silicon (`arm64`)** on macOS 11.0+, and resolves runtime, security, localization, accessibility, and CI/IDE linter findings across the entire repository.
+
+### Added
+
+- **Scintilla 5.7.0 (Cocoa) & Lexilla 5.6.0 Engine Upgrade**:
+  - Upgraded `Sources/ScintillaCocoa` to upstream **Scintilla 5.7.0** (C++20, scroll-before-start guard, `SC_MULTIPASTE_EACH`, thin indicator fixes) and **Lexilla 5.6.0** (including `lexlib/OptionSet.cxx` and updated lexer modules).
+  - Updated `Package.swift` C++ standard to `.cxx20` and preserved **macOS 10.15 Catalina** compatibility across Objective-C++ Cocoa classes (`PlatCocoa.mm`, `ScintillaCocoa.mm`) using `@available(macOS 11.0, *)` guards around newer AppKit APIs.
+- **94 Supported Languages (`LexerRegistry` + `LexerSyntaxStyleMap`)**:
+  - Expanded language registry across Core (`LexerRegistry+LanguagesCore`), Modern (`LexerRegistry+LanguagesModern`), Data (`LexerRegistry+LanguagesData`), and Extended (`LexerRegistry+LanguagesExtended`) cohorts.
+  - Added full explicit style rules in `LexerSyntaxStyleMap` covering Go, TypeScript, GDScript, BibTeX, AsciiDoc, Raku, Terraform, Protocol Buffers, TOML, Groovy, Lua 5.5.1, Zig, Nix, Haskell, SQL dialects, and more.
+- **Catalina 10.15 Compatibility Layer (`CatalinaCompat.swift`)**:
+  - Added `CatalinaAppRunner` (`NSApplication` + `NSHostingController` fallback for macOS 10.15), `CompatSymbol`, `CompatTextEditor`, `CompatColorPicker`, `CompatMenuButton`, `CompatProgressView`, and `CompatScrollContainer`.
+- **Comprehensive User Guide (`GUIDE.md`)**:
+  - Added dedicated end-to-end documentation covering menus, keyboard shortcuts, Lua 5.5.1 scripting API, Developer & Crypto Tools Hub, Crash Recovery, and bilingual UI switching.
+
+### Changed
+
+- **Refined NotepadNext-Style Attached Tab Strip (`NotepadTabBar.swift`)**:
+  - Built custom `TopRoundedRectangle` and `TabThreeSidedBorder` shapes with `6 pt` circular arcs exclusively on the **top-left and top-right corners**, leaving the bottom edge flat and seamlessly attached to the editor surface.
+  - Inset the active `2 pt` top accent `Capsule()` within the straight segment `[radius + 2, width - radius - 2]` so color never bleeds outside rounded tab corners.
+  - Made resting inactive tabs borderless with subtle `1 pt x 14 pt` vertical dividers, fixed uniform `30 pt` tab height, and eliminated stiff tab-strip animations and hover width jitter.
+- **Full Bilingual Localization (`LocalizationManager` — 226 Synchronized EN/ID Keys)**:
+  - Connected `AppMenuCommands`, `FileMenuCommands`, `EditMenuCommands`, `FormatMenuCommands`, `ViewMenuCommands`, `ExtraMenuCommands`, `CatalinaAppRunner`, `ScintillaEditorCoordinator+ContextMenu`, `MainEditorView`, `NotepadStatusBar`, `PreferencesView`, `AboutView`, `LuaConsoleSheet`, `CrashRecoverySheet`, `CheckUpdateDialogView`, `FindReplaceDialogView`, and `ToolsDialogView` to live bilingual translations (`English` & `Bahasa Indonesia`).
+  - Removed 17 unused/dead localization aliases for 100% key utilization.
+- **Preferences Indentation Wiring (`ScintillaEditorRepresentable.swift`)**:
+  - Wired `tabIndentSpaces` and `useSpacesForTab` directly into Scintilla (`SCI_SETTABWIDTH`, `SCI_SETINDENT`, `SCI_SETUSETABS`) so Preferences changes take effect immediately.
+- **Status Bar State Synchronization (`NotepadStatusBar.swift`)**:
+  - Routed line-ending and encoding selectors through `DocumentManager.setLineEnding(_:)` and `DocumentManager.setEncoding(_:)` so buffer newlines convert properly and mark the document modified.
+- **VoiceOver Accessibility Improvements**:
+  - Added `.accessibility(addTraits: .isButton)` and `.accessibility(label:)` / `.accessibility(hidden: true)` across clickable controls and application icon images cleanly for macOS 10.15+.
+
+### Fixed
+
+- **Typing `'5'` Blocked by Menu Shortcut (`NotepadMenuCommands.swift`)**:
+  - Replaced `.keyboardShortcut(.init("5"), modifiers: [])` on **Edit -> Time/Date** with `KeyEquivalent("\u{F708}")` (`F5`) and removed duplicate `⌘+` / `⌘-` / `⌘0` shortcut bindings on **Format -> Font Size**.
+- **`LuaEngine.print()` Zero-Argument Crash (`LuaEngine.swift`)**:
+  - Guarded `if nArgs >= 1` before `1...nArgs` so calling `print()` with no arguments never triggers a fatal Swift range crash.
+- **Infinite Recursion in "Use Selection for Find" (`ScintillaEditorCoordinator+Search.swift`)**:
+  - Guarded `notif.userInfo?["query"] == nil` in the `.notepadUseSelectionForFind` observer so posting the resolved query never creates a main-queue loop.
+  - Bounded `highlightOccurrences` (`<= 500_000` bytes / `2000` matches) and replaced $O(N^2)$ prefix byte scanning in `handleMarkAll` with incremental UTF-8 offset accumulation.
+- **Security Hardening (XXE, Path Traversal, Hardcoded Credential, URL Validation)**:
+  - **CWE-611 (`DeveloperTools.swift`)**: Added `.nodeLoadExternalEntitiesNever` to `XMLDocument` parsing in `formatXml` and `minifyXml`.
+  - **CWE-22 (`DocumentManager.swift`)**: Rejected path separators (`/` and `\`), `.`, and `..` with standardized parent verification during disk tab rename (`applyRenameDocument`).
+  - **CWE-798 (`ToolsDialogView.swift`)**: Removed hardcoded fallback passphrase `"notepad"` in AES password-protected HTML encryption so empty passphrases prompt validation instead.
+  - **Negative Offset & Indent Clamping**: Clamped `editorInsertText(at:)` offsets cleanly (`max(0, min(...))`), clamped `formatJson` `indentSpaces` (`1...16`), and added Base64URL normalization (`-`/`_`) to `decodeJwt`.
+  - **Non-UTF-8 File Open Safety (`DocumentManager.swift`)**: Added UTF-8 -> UTF-16 BOM -> ISO-Latin-1 decoding fallback in `openDocument(from:)` to prevent silent empty-string truncation.
+  - **Semantic Update Comparison (`CheckUpdateDialogView.swift`)**: Added numeric semver comparison (preventing older release tags from showing upgrade prompts), verified `https://github.com/alsyundawy/NotepadMac` prefix on release URLs, reported offline failures accurately, and removed dead `@State private var releaseNotes`.
+- **Dead Code & Build/CI/Linter Hygiene**:
+  - Fixed `ScintillaBridge.mm` (`ScintillaSetLexer`) to pass `nullptr` to `SCI_SETILEXER` cleanly when clearing lexers.
+  - Removed dead variable `activeModifiedDocIds` in `AutosaveRecoveryManager.swift` and duplicate identical branches in `ToolsDialogView.loadInitialText()`.
+  - Fixed 8 `flake8` `E501` violations and replaced user-specific absolute path in `scripts/generate_app_icon.py`.
+  - Fixed `shellcheck` `SC2312` in `scripts/test-runner.sh`.
+  - Added `.yamllint.yml`, fixed `.github/workflows/codeql.yml` comments, regenerated 209-entry `compile_commands.json` (`c++20`, Apple Clang, macOS 10.15 target, zero missing files), and fixed `.vscode/settings.json` SonarLint glob patterns for standalone mode.
+
+---
+
 ## [1.0.0] - 2026-11-21
 
 ### 🌟 Release: Production Native macOS Text Editor (Scintilla Cocoa 5.6.9, Lexilla 5.5.5, Embedded Lua 5.5.1, Developer & Security Tools Hub, Modern Find/Replace/Mark Hub, Data Loss Prevention Guard, Focus Ring Elimination, Autosave Snapshot & Crash Recovery, Tab Rename & Custom Color & Universal Binary)

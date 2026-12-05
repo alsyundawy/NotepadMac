@@ -757,5 +757,156 @@ final class NotepadMacTests: XCTestCase {
         let testColor = NSColor(hex: "#FF5F57")
         XCTAssertEqual(testColor.toHex(), "#FF5F57")
     }
+
+    // MARK: - v1.1.0 Scintilla 5.7.0, Lexilla 5.6.0 & Tab Reorder Tests
+
+    func testAppMetadataV110() {
+        XCTAssertEqual(AppMetadata.version, "1.1.0")
+        XCTAssertEqual(AppMetadata.minimumMacOS, "macOS 10.15")
+        XCTAssertEqual(AppMetadata.scintillaVersion, "5.7.0")
+        XCTAssertEqual(AppMetadata.lexillaVersion, "5.6.0")
+        XCTAssertEqual(AppMetadata.luaVersion, "5.5.1")
+        XCTAssertEqual(AppMetadata.cppStandard, "C++20")
+    }
+
+    func testAllLanguagesResolveInLexilla560AndHaveStyleMaps() {
+        let registry = LexerRegistry.shared
+        XCTAssertGreaterThanOrEqual(registry.languages.count, 85)
+
+        // Verify unique IDs and live Lexilla 5.6.0 C++ instantiation + style mapping
+        var seenIDs = Set<String>()
+        for lang in registry.languages {
+            XCTAssertFalse(seenIDs.contains(lang.id), "Duplicate language id: \(lang.id)")
+            seenIDs.insert(lang.id)
+
+            let lexerPtr = lang.lexerID.withCString { ScintillaCreateLexer($0) }
+            XCTAssertNotNil(lexerPtr, "Lexilla 5.6.0 failed to instantiate lexer '\(lang.lexerID)' for '\(lang.id)'")
+            XCTAssertTrue(
+                LexerSyntaxStyleMap.hasExplicitMapping(forLexerID: lang.lexerID),
+                "Missing explicit syntax style mapping for lexer '\(lang.lexerID)'"
+            )
+            XCTAssertFalse(
+                LexerSyntaxStyleMap.rules(forLexerID: lang.lexerID).isEmpty && lang.lexerID != "null",
+                "Empty syntax rules for lexer '\(lang.lexerID)'"
+            )
+        }
+    }
+
+    func testModernLanguagesKeywordsAndProperties() {
+        let registry = LexerRegistry.shared
+
+        let lua = registry.language(forId: "lua")
+        XCTAssertTrue(lua.keywords.contains("global"))
+        XCTAssertFalse(lua.keywordSets[1]?.isEmpty ?? true)
+
+        let ts = registry.language(forExtension: "ts")
+        XCTAssertEqual(ts.id, "typescript")
+        XCTAssertEqual(ts.lexerProperties["lexer.cpp.digit.separator"], "_")
+
+        let go = registry.language(forExtension: "go")
+        XCTAssertEqual(go.id, "go")
+        XCTAssertEqual(go.lexerProperties["lexer.cpp.digit.separator"], "_")
+
+        let gd = registry.language(forExtension: "gd")
+        XCTAssertEqual(gd.id, "gdscript")
+        XCTAssertEqual(gd.lexerID, "gdscript")
+
+        let bib = registry.language(forExtension: "bib")
+        XCTAssertEqual(bib.id, "bibtex")
+        XCTAssertEqual(bib.lexerID, "bib")
+
+        XCTAssertEqual(registry.language(forExtension: "adoc").id, "asciidoc")
+        XCTAssertEqual(registry.language(forExtension: "raku").id, "raku")
+        XCTAssertEqual(registry.language(forExtension: "tf").id, "terraform")
+        XCTAssertEqual(registry.language(forExtension: "proto").id, "protobuf")
+        XCTAssertEqual(registry.detectLanguage(forFilename: "/tmp/Cargo.toml").id, "toml")
+        XCTAssertEqual(registry.detectLanguage(forFilename: "/tmp/build.gradle").id, "groovy")
+    }
+
+    func testTabReorderActions() {
+        let manager = DocumentManager()
+        let first = manager.documents[0]
+        let second = manager.newDocument(title: "Second.txt", content: "2")
+        let third = manager.newDocument(title: "Third.txt", content: "3")
+
+        XCTAssertFalse(manager.canMoveDocumentLeft(id: first.id))
+        XCTAssertTrue(manager.canMoveDocumentRight(id: first.id))
+        XCTAssertFalse(manager.moveDocumentLeft(id: first.id))
+
+        XCTAssertTrue(manager.moveDocumentLeft(id: third.id))
+        XCTAssertEqual(manager.documents.map(\.id), [first.id, third.id, second.id])
+
+        XCTAssertTrue(manager.moveDocumentRight(id: first.id))
+        XCTAssertEqual(manager.documents.map(\.id), [third.id, first.id, second.id])
+        XCTAssertFalse(manager.moveDocumentRight(id: second.id))
+    }
+
+    func testSecurityAndReliabilityRegressions() throws {
+        // 1. Lua print() with zero arguments must not crash range 1...0
+        let lua = LuaEngine()
+        let emptyPrintRes = lua.execute(script: "print()", delegate: nil)
+        XCTAssertTrue(emptyPrintRes.success)
+
+        // 2. DeveloperTools Base64URL JWT decode & safe JSON indent clamp
+        // Header: {"alg":"HS256","typ":"JWT"} -> eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9
+        // Payload containing '+' / '/' in Base64URL form ('-' / '_'): {"sub":"123?a>b"}
+        let payloadRaw = "{\"sub\":\"123?a>b\"}"
+        let payloadB64Url = Data(payloadRaw.utf8).base64EncodedString()
+            .replacingOccurrences(of: "+", with: "-")
+            .replacingOccurrences(of: "/", with: "_")
+            .replacingOccurrences(of: "=", with: "")
+        let jwt = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.\(payloadB64Url).sig"
+        let decodedJwt = DeveloperTools.decodeJwt(jwt)
+        XCTAssertNil(decodedJwt.error)
+        XCTAssertTrue(decodedJwt.info?.payloadJson.contains("123?a>b") ?? false)
+
+        let jsonRes = DeveloperTools.formatJson("{\"a\":1}", indentSpaces: -4)
+        XCTAssertNil(jsonRes.error)
+
+        // 3. DocumentManager non-UTF-8 file fallback & path-traversal rejection on rename
+        let tempDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("notepadmac-test-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: tempDir) }
+
+        let latinURL = tempDir.appendingPathComponent("latin1.txt")
+        let latinData = "Café".data(using: .isoLatin1)!
+        try latinData.write(to: latinURL)
+
+        let manager = DocumentManager()
+        manager.openDocument(from: latinURL)
+        let opened = manager.documents.first(where: { $0.fileURL == latinURL })
+        XCTAssertNotNil(opened)
+        XCTAssertEqual(opened?.content, "Café")
+        XCTAssertEqual(opened?.encoding, .isoLatin1)
+
+        manager.documentToRename = opened
+        manager.renameTabInput = "../escaped.txt"
+        XCTAssertFalse(manager.applyRenameDocument())
+        XCTAssertNotNil(manager.renameTabError)
+
+        // Negative Lua insertText offset must clamp cleanly
+        manager.activeDocumentID = opened?.id
+        manager.editorInsertText(at: -5, text: "Hi ")
+        let expectPrefix = expectation(description: "async insertText clamped")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+            XCTAssertTrue(opened?.content.hasPrefix("Hi ") ?? false)
+            expectPrefix.fulfill()
+        }
+        wait(for: [expectPrefix], timeout: 1.0)
+
+        // 4. Localization bilingual completeness for v1.1.0 keys
+        let locManager = LocalizationManager.shared
+        let prevLang = locManager.currentLanguage
+        defer { locManager.currentLanguage = prevLang }
+
+        locManager.currentLanguage = .english
+        XCTAssertEqual(locManager.localized("file_menu"), "File")
+        XCTAssertEqual(locManager.localized("no_matches_found"), "No matches found")
+
+        locManager.currentLanguage = .indonesian
+        XCTAssertEqual(locManager.localized("file_menu"), "Berkas")
+        XCTAssertEqual(locManager.localized("no_matches_found"), "Tidak ada kecocokan ditemukan")
+    }
 }
 #endif

@@ -142,11 +142,8 @@ public final class AutosaveRecoveryManager: ObservableObject {
     public func saveSnapshots(for documents: [EditorDocument]) {
         ensureRecoveryDirectory()
 
-        var activeModifiedDocIds = Set<UUID>()
-
         for doc in documents {
             if doc.isModified && !doc.content.isEmpty {
-                activeModifiedDocIds.insert(doc.id)
                 saveSnapshot(for: doc)
             } else if !doc.isModified {
                 removeSnapshot(for: doc.id)

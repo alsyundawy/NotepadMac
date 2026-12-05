@@ -71,9 +71,10 @@ public enum DeveloperTools {
                 return ("", "Failed to decode pretty JSON data")
             }
 
-            if indentSpaces != 2 {
+            let clampedIndent = max(1, min(indentSpaces, 16))
+            if clampedIndent != 2 {
                 // Adjust indentation if custom spacing is requested
-                let spaceStr = String(repeating: " ", count: indentSpaces)
+                let spaceStr = String(repeating: " ", count: clampedIndent)
                 let lines = prettyString.components(separatedBy: "\n")
                 let reformatted = lines.map { line -> String in
                     let leadingSpaces = line.prefix(while: { $0 == " " }).count
@@ -114,7 +115,12 @@ public enum DeveloperTools {
         guard !trimmed.isEmpty else { return ("", "Empty XML input") }
 
         do {
-            let doc = try XMLDocument(xmlString: trimmed, options: [.nodePreserveWhitespace, .nodeCompactEmptyElement])
+            let xmlOptions: XMLNode.Options = [
+                .nodePreserveWhitespace,
+                .nodeCompactEmptyElement,
+                .nodeLoadExternalEntitiesNever
+            ]
+            let doc = try XMLDocument(xmlString: trimmed, options: xmlOptions)
             let formatted = doc.xmlString(options: [.nodePrettyPrint])
             return (formatted, nil)
         } catch {
@@ -127,7 +133,11 @@ public enum DeveloperTools {
         guard !trimmed.isEmpty else { return ("", "Empty XML input") }
 
         do {
-            let doc = try XMLDocument(xmlString: trimmed, options: [.nodeCompactEmptyElement])
+            let xmlOptions: XMLNode.Options = [
+                .nodeCompactEmptyElement,
+                .nodeLoadExternalEntitiesNever
+            ]
+            let doc = try XMLDocument(xmlString: trimmed, options: xmlOptions)
             let minified = doc.xmlString(options: [])
             // Strip inter-tag whitespaces
             let regex = try NSRegularExpression(pattern: ">\\s+<", options: [])
@@ -147,8 +157,14 @@ public enum DeveloperTools {
             return (nil, "Invalid JWT: Token must have exactly 3 parts separated by dots")
         }
 
-        let headerStr = MimeTools.base64Decode(parts[0])
-        let payloadStr = MimeTools.base64Decode(parts[1])
+        let normalizedHeader = parts[0]
+            .replacingOccurrences(of: "-", with: "+")
+            .replacingOccurrences(of: "_", with: "/")
+        let normalizedPayload = parts[1]
+            .replacingOccurrences(of: "-", with: "+")
+            .replacingOccurrences(of: "_", with: "/")
+        let headerStr = MimeTools.base64Decode(normalizedHeader)
+        let payloadStr = MimeTools.base64Decode(normalizedPayload)
         let signature = parts[2]
 
         let formattedHeader = formatJson(headerStr).result

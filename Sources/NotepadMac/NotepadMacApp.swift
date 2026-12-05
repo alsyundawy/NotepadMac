@@ -90,6 +90,17 @@ extension Notification.Name {
 }
 
 @main
+enum NotepadMacEntryPoint {
+    static func main() {
+        if #available(macOS 11.0, *) {
+            NotepadMacApp.main()
+        } else {
+            CatalinaAppRunner.run()
+        }
+    }
+}
+
+@available(macOS 11.0, *)
 struct NotepadMacApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
 
@@ -106,6 +117,118 @@ struct NotepadMacApp: App {
             ViewMenuCommands()
             ExtraMenuCommands()
         }
+    }
+}
+
+private final class CatalinaMenuTarget: NSObject {
+    static let shared = CatalinaMenuTarget()
+
+    @objc func dispatchMenuNotification(_ sender: NSMenuItem) {
+        guard let name = sender.representedObject as? Notification.Name else { return }
+        NotificationCenter.default.post(name: name, object: nil)
+    }
+}
+
+private enum CatalinaAppRunner {
+    private static let retainedDelegate = AppDelegate()
+    private static var mainWindow: NSWindow?
+
+    static func run() {
+        let app = NSApplication.shared
+        app.delegate = retainedDelegate
+        app.setActivationPolicy(.regular)
+        app.mainMenu = buildMainMenu()
+
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 1180, height: 760),
+            styleMask: [.titled, .closable, .miniaturizable, .resizable],
+            backing: .buffered,
+            defer: false
+        )
+        window.title = AppMetadata.appName
+        window.center()
+        window.delegate = retainedDelegate
+        window.contentViewController = NSHostingController(rootView: MainEditorView())
+        window.makeKeyAndOrderFront(nil)
+        mainWindow = window
+
+        app.activate(ignoringOtherApps: true)
+        app.run()
+    }
+
+    private static func buildMainMenu() -> NSMenu {
+        let mainMenu = NSMenu()
+
+        // App Menu
+        let appMenuItem = NSMenuItem()
+        mainMenu.addItem(appMenuItem)
+        let appMenu = NSMenu()
+        appMenu.addItem(item(loc("about"), .notepadShowAbout, ""))
+        appMenu.addItem(item(loc("check_updates"), .notepadShowCheckUpdate, ""))
+        appMenu.addItem(NSMenuItem.separator())
+        appMenu.addItem(item(loc("preferences") + "...", .notepadShowPreferences, ","))
+        appMenu.addItem(NSMenuItem.separator())
+        appMenu.addItem(NSMenuItem(
+            title: loc("quit"),
+            action: #selector(NSApplication.terminate(_:)),
+            keyEquivalent: "q"
+        ))
+        appMenuItem.submenu = appMenu
+
+        // File Menu
+        let fileItem = NSMenuItem()
+        mainMenu.addItem(fileItem)
+        let fileMenu = NSMenu(title: loc("file_menu"))
+        fileMenu.addItem(item(loc("new_document"), .notepadNewDocument, "n"))
+        fileMenu.addItem(item(loc("open_file"), .notepadOpenDocument, "o"))
+        fileMenu.addItem(NSMenuItem.separator())
+        fileMenu.addItem(item(loc("save"), .notepadSaveDocument, "s"))
+        fileMenu.addItem(item(loc("save_as"), .notepadSaveAsDocument, "S"))
+        fileMenu.addItem(item(loc("close_tab"), .notepadCloseTab, "w"))
+        fileItem.submenu = fileMenu
+
+        // Edit & Search Menu
+        let editItem = NSMenuItem()
+        mainMenu.addItem(editItem)
+        let editMenu = NSMenu(title: loc("edit_menu"))
+        editMenu.addItem(item(loc("undo"), .notepadUndo, "z"))
+        editMenu.addItem(item(loc("redo"), .notepadRedo, "Z"))
+        editMenu.addItem(NSMenuItem.separator())
+        editMenu.addItem(item(loc("cut"), .notepadCut, "x"))
+        editMenu.addItem(item(loc("copy_action"), .notepadCopy, "c"))
+        editMenu.addItem(item(loc("paste"), .notepadPaste, "v"))
+        editMenu.addItem(item(loc("select_all"), .notepadSelectAll, "a"))
+        editMenu.addItem(NSMenuItem.separator())
+        editMenu.addItem(item(loc("find_dots"), .notepadShowFindDialog, "f"))
+        editMenu.addItem(item(loc("find_next"), .notepadFindNext, "g"))
+        editMenu.addItem(item(loc("find_bar"), .notepadToggleFind, "F"))
+        editMenu.addItem(item(loc("go_to_line"), .notepadPromptGoToLine, "l"))
+        editItem.submenu = editMenu
+
+        // Tools & Lua Menu
+        let toolsItem = NSMenuItem()
+        mainMenu.addItem(toolsItem)
+        let toolsMenu = NSMenu(title: loc("tools"))
+        toolsMenu.addItem(item(loc("tools_hub"), .notepadShowTools, ""))
+        toolsMenu.addItem(item(loc("lua_console"), .notepadToggleLuaConsole, ""))
+        toolsMenu.addItem(item(loc("word_wrap"), .notepadToggleWordWrap, ""))
+        toolsMenu.addItem(item(loc("zoom_in"), .notepadZoomIn, "+"))
+        toolsMenu.addItem(item(loc("zoom_out"), .notepadZoomOut, "-"))
+        toolsMenu.addItem(item(loc("reset_zoom"), .notepadResetZoom, "0"))
+        toolsItem.submenu = toolsMenu
+
+        return mainMenu
+    }
+
+    private static func item(_ title: String, _ notif: Notification.Name, _ key: String) -> NSMenuItem {
+        let mi = NSMenuItem(
+            title: title,
+            action: #selector(CatalinaMenuTarget.dispatchMenuNotification(_:)),
+            keyEquivalent: key
+        )
+        mi.target = CatalinaMenuTarget.shared
+        mi.representedObject = notif
+        return mi
     }
 }
 

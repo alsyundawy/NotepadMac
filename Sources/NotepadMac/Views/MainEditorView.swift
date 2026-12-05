@@ -138,6 +138,7 @@ public struct MainEditorView: View {
                     showFolding: documentManager.showFolding,
                     showWhiteSpace: documentManager.showWhiteSpace,
                     showIndentGuides: documentManager.showIndentGuides,
+                    isSpellCheckEnabled: documentManager.isSpellCheckEnabled,
                     theme: documentManager.activeTheme,
                     language: doc.language,
                     zoomOffset: doc.zoomOffset,
@@ -318,6 +319,9 @@ private extension View {
             }
             .onReceive(NotificationCenter.default.publisher(for: .notepadToggleSymbolOutline)) { _ in
                 manager.isSymbolOutlineVisible.toggle()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .notepadToggleSpellCheck)) { _ in
+                manager.isSpellCheckEnabled.toggle()
             }
             .onReceive(NotificationCenter.default.publisher(for: .notepadQuitApp)) { _ in
                 NSApp.terminate(nil)

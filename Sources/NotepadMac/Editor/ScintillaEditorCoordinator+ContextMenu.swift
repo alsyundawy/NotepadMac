@@ -24,9 +24,22 @@ import AppKit
 import Foundation
 import ScintillaCocoa
 
+private final class SpellingMenuPayload: NSObject {
+    let miss: MisspelledRange
+    let suggestion: String?
+
+    init(miss: MisspelledRange, suggestion: String? = nil) {
+        self.miss = miss
+        self.suggestion = suggestion
+    }
+}
+
+private let spellDynamicMenuItemTag = 9901
+
 extension ScintillaEditorCoordinator {
     func buildEditorContextMenu() -> NSMenu {
         let menu = NSMenu(title: "Editor Context Menu")
+        menu.delegate = self
 
         // Undo / Redo
         addMenuItem(to: menu, title: loc("undo"), action: #selector(contextUndo), key: "z")
@@ -215,5 +228,118 @@ extension ScintillaEditorCoordinator {
 
     @objc func contextLuaConsole() {
         NotificationCenter.default.post(name: .notepadToggleLuaConsole, object: nil)
+    }
+
+    // MARK: - NSMenuDelegate Dynamic Spellcheck Items
+
+    public func menuNeedsUpdate(_ menu: NSMenu) {
+        menu.items
+            .filter { $0.tag == spellDynamicMenuItemTag }
+            .forEach { menu.removeItem($0) }
+
+        guard parent.isSpellCheckEnabled,
+              let view = scintillaView,
+              let miss = misspellingAtContextClick(in: view) else {
+            return
+        }
+
+        var insertIndex = 0
+        let suggestions = Array(spellCheckService.suggestions(for: miss.word).prefix(5))
+        if !suggestions.isEmpty {
+            for replacement in suggestions {
+                let item = NSMenuItem(
+                    title: replacement,
+                    action: #selector(contextApplySpellingSuggestion(_:)),
+                    keyEquivalent: ""
+                )
+                item.target = self
+                item.tag = spellDynamicMenuItemTag
+                item.representedObject = SpellingMenuPayload(miss: miss, suggestion: replacement)
+                menu.insertItem(item, at: insertIndex)
+                insertIndex += 1
+            }
+            let sep = NSMenuItem.separator()
+            sep.tag = spellDynamicMenuItemTag
+            menu.insertItem(sep, at: insertIndex)
+            insertIndex += 1
+        }
+
+        let ignoreItem = NSMenuItem(
+            title: loc("ignore_spelling"),
+            action: #selector(contextIgnoreSpelling(_:)),
+            keyEquivalent: ""
+        )
+        ignoreItem.target = self
+        ignoreItem.tag = spellDynamicMenuItemTag
+        ignoreItem.representedObject = SpellingMenuPayload(miss: miss)
+        menu.insertItem(ignoreItem, at: insertIndex)
+        insertIndex += 1
+
+        let learnItem = NSMenuItem(
+            title: loc("learn_spelling"),
+            action: #selector(contextLearnSpelling(_:)),
+            keyEquivalent: ""
+        )
+        learnItem.target = self
+        learnItem.tag = spellDynamicMenuItemTag
+        learnItem.representedObject = SpellingMenuPayload(miss: miss)
+        menu.insertItem(learnItem, at: insertIndex)
+        insertIndex += 1
+
+        let bottomSep = NSMenuItem.separator()
+        bottomSep.tag = spellDynamicMenuItemTag
+        menu.insertItem(bottomSep, at: insertIndex)
+    }
+
+    private func misspellingAtContextClick(in view: ScintillaView) -> MisspelledRange? {
+        var targetPos = view.message(UInt32(SCI_GETCURRENTPOS))
+        if let event = NSApp.currentEvent,
+           event.type == .rightMouseDown || event.type == .leftMouseDown {
+            let contentView = view.scrollView?.documentView ?? view
+            let localPoint = contentView.convert(event.locationInWindow, from: nil)
+            let clickPos = view.message(
+                SciMsg.positionFromPointClose,
+                wParam: UInt(max(0, Int(localPoint.x))),
+                lParam: Int(max(0, Int(localPoint.y)))
+            )
+            if clickPos >= 0 {
+                targetPos = clickPos
+            }
+        }
+        return cachedMisspellings.first {
+            targetPos >= $0.byteLocation && targetPos <= $0.byteLocation + $0.byteLength
+        }
+    }
+
+    @objc private func contextApplySpellingSuggestion(_ sender: NSMenuItem) {
+        guard let view = scintillaView,
+              let payload = sender.representedObject as? SpellingMenuPayload,
+              let suggestion = payload.suggestion else {
+            return
+        }
+        view.message(SciMsg.beginUndoAction)
+        view.message(SciMsg.setTargetStart, wParam: UInt(payload.miss.byteLocation))
+        view.message(SciMsg.setTargetEnd, wParam: UInt(payload.miss.byteLocation + payload.miss.byteLength))
+        suggestion.withCString { cStr in
+            _ = view.message(
+                SciMsg.replaceTarget,
+                wParam: UInt(suggestion.utf8.count),
+                lParam: Int(bitPattern: cStr)
+            )
+        }
+        view.message(SciMsg.endUndoAction)
+        scheduleSpellCheck(immediate: true)
+    }
+
+    @objc private func contextIgnoreSpelling(_ sender: NSMenuItem) {
+        guard let payload = sender.representedObject as? SpellingMenuPayload else { return }
+        spellCheckService.ignoreWord(payload.miss.word)
+        scheduleSpellCheck(immediate: true)
+    }
+
+    @objc private func contextLearnSpelling(_ sender: NSMenuItem) {
+        guard let payload = sender.representedObject as? SpellingMenuPayload else { return }
+        spellCheckService.learnWord(payload.miss.word)
+        scheduleSpellCheck(immediate: true)
     }
 }

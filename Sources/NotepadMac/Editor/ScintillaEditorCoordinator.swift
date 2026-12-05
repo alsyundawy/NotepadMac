@@ -24,7 +24,7 @@ import AppKit
 import SwiftUI
 import ScintillaCocoa
 
-public final class ScintillaEditorCoordinator: NSObject, ScintillaNotificationProtocol {
+public final class ScintillaEditorCoordinator: NSObject, ScintillaNotificationProtocol, NSMenuDelegate {
     var parent: ScintillaEditorRepresentable
     weak var scintillaView: ScintillaView?
     var isUpdatingFromScintilla = false
@@ -34,6 +34,11 @@ public final class ScintillaEditorCoordinator: NSObject, ScintillaNotificationPr
     var lastFontName: String = ""
     var lastFontSize: Int = 0
     var lastLocaleRawValue: String = ""
+    var lastSpellCheckEnabled: Bool = true
+
+    let spellCheckService = SpellCheckService()
+    var cachedMisspellings: [MisspelledRange] = []
+    private var spellCheckDebounceWork: DispatchWorkItem?
 
     var observers: [NSObjectProtocol] = []
 
@@ -44,6 +49,8 @@ public final class ScintillaEditorCoordinator: NSObject, ScintillaNotificationPr
     }
 
     deinit {
+        spellCheckDebounceWork?.cancel()
+        spellCheckService.closeDocument()
         for obs in observers {
             NotificationCenter.default.removeObserver(obs)
         }
@@ -356,7 +363,56 @@ extension ScintillaEditorCoordinator {
             let modify = view.message(UInt32(SCI_GETMODIFY))
             self.parent.isModified = (modify != 0)
             self.isUpdatingFromScintilla = false
+            self.scheduleSpellCheck(immediate: false)
         }
+    }
+
+    // MARK: - Native NSSpellChecker Squiggles (Indicator 9)
+
+    func setupSpellCheckIndicator() {
+        guard let view = scintillaView else { return }
+        // Indicator 9: INDIC_SQUIGGLE (1), BGR crimson red
+        view.message(SciMsg.indicSetStyle, wParam: 9, lParam: 1)
+        view.message(SciMsg.indicSetFore, wParam: 9, lParam: 0x3333FF)
+    }
+
+    func scheduleSpellCheck(immediate: Bool) {
+        spellCheckDebounceWork?.cancel()
+        guard parent.isSpellCheckEnabled else {
+            if let view = scintillaView {
+                clearSpellCheckIndicators(view: view)
+            }
+            return
+        }
+        let work = DispatchWorkItem { [weak self] in
+            self?.runSpellCheckNow()
+        }
+        spellCheckDebounceWork = work
+        if immediate {
+            work.perform()
+        } else {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25, execute: work)
+        }
+    }
+
+    func runSpellCheckNow() {
+        guard let view = scintillaView else { return }
+        clearSpellCheckIndicators(view: view)
+        guard parent.isSpellCheckEnabled else { return }
+        let text = view.string() ?? ""
+        let misses = spellCheckService.misspelledRanges(in: text)
+        cachedMisspellings = misses
+        view.message(SciMsg.setIndicatorCurrent, wParam: 9)
+        for miss in misses where miss.byteLength > 0 {
+            view.message(SciMsg.indicatorFillRange, wParam: UInt(miss.byteLocation), lParam: miss.byteLength)
+        }
+    }
+
+    func clearSpellCheckIndicators(view: ScintillaView) {
+        cachedMisspellings.removeAll()
+        let len = max(0, view.message(UInt32(SCI_GETLENGTH)))
+        view.message(SciMsg.setIndicatorCurrent, wParam: 9)
+        view.message(SciMsg.indicatorClearRange, wParam: 0, lParam: len)
     }
 
     private func handleUpdateUINotification(view: ScintillaView) {

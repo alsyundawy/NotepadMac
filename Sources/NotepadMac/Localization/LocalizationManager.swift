@@ -351,7 +351,10 @@ public final class LocalizationManager: ObservableObject {
             "symbol_outline": "Symbol Outline",
             "filter_symbols": "Filter symbols...",
             "no_symbols_found": "No symbols found in this document",
-            "unsupported_outline_language": "Symbol outline is available for Swift, C/C++, Python, JavaScript, Lua, JSON, and Rust"
+            "unsupported_outline_language": "Symbol outline is available for Swift, C/C++, Python, JavaScript, Lua, JSON, and Rust",
+            "check_spelling_while_typing": "Check Spelling While Typing",
+            "ignore_spelling": "Ignore Spelling",
+            "learn_spelling": "Learn Spelling"
         ],
         .indonesian: [
             // App & General
@@ -622,7 +625,10 @@ public final class LocalizationManager: ObservableObject {
             "symbol_outline": "Kerangka Simbol",
             "filter_symbols": "Saring simbol...",
             "no_symbols_found": "Tidak ada simbol ditemukan di dokumen ini",
-            "unsupported_outline_language": "Kerangka simbol tersedia untuk Swift, C/C++, Python, JavaScript, Lua, JSON, dan Rust"
+            "unsupported_outline_language": "Kerangka simbol tersedia untuk Swift, C/C++, Python, JavaScript, Lua, JSON, dan Rust",
+            "check_spelling_while_typing": "Periksa Ejaan Saat Mengetik",
+            "ignore_spelling": "Abaikan Ejaan",
+            "learn_spelling": "Pelajari Ejaan"
         ]
     ]
 }

@@ -74,6 +74,7 @@ extension Notification.Name {
     public static let notepadToggleIndentGuides = Notification.Name("notepadToggleIndentGuides")
     public static let notepadToggleMarkdownPreview = Notification.Name("notepadToggleMarkdownPreview")
     public static let notepadToggleSymbolOutline = Notification.Name("notepadToggleSymbolOutline")
+    public static let notepadToggleSpellCheck = Notification.Name("notepadToggleSpellCheck")
     public static let notepadZoomIn = Notification.Name("notepadZoomIn")
     public static let notepadZoomOut = Notification.Name("notepadZoomOut")
     public static let notepadResetZoom = Notification.Name("notepadResetZoom")

@@ -55,6 +55,7 @@ public final class DocumentManager: ObservableObject, EditorActionDelegate {
     @Published public var isDocumentComparePresented: Bool = false
     @Published public var isMarkdownPreviewVisible: Bool = false
     @Published public var isSymbolOutlineVisible: Bool = false
+    @Published public var isSpellCheckEnabled: Bool = true
     @Published public var compareLeftDocumentID: UUID?
     @Published public var compareRightDocumentID: UUID?
     @Published public var targetLineInput: String = ""

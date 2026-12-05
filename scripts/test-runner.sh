@@ -329,6 +329,25 @@ require(rustSyms.contains { $0.name == "Config" } && rustSyms.contains { $0.name
 let jsonSyms = outlineSvc.extractSymbols(source: "{\"server\": {\"host\": \"localhost\"}, \"debug\": true}", languageID: "json")
 require(jsonSyms.map(\.name) == ["server", "debug"] && jsonSyms.first?.children.first?.name == "host", "JSON tree-sitter symbols failed")
 
+// 15. Native NSSpellChecker SpellCheckService checks
+let spellSvc = SpellCheckService()
+defer { spellSvc.closeDocument() }
+let spellSample = "Hello writting 👋 recieve snake_case_tok https://example.com/writting"
+let spellMisses = spellSvc.misspelledRanges(in: spellSample)
+require(spellMisses.contains { $0.word == "writting" }, "SpellCheck missed 'writting'")
+require(spellMisses.contains { $0.word == "recieve" }, "SpellCheck missed 'recieve'")
+require(!spellMisses.contains { $0.word == "snake_case_tok" }, "SpellCheck should skip snake_case identifiers")
+if let recMiss = spellMisses.first(where: { $0.word == "recieve" }) {
+    let utf8 = Array(spellSample.utf8)
+    let sliced = String(bytes: utf8[recMiss.byteLocation..<(recMiss.byteLocation + recMiss.byteLength)], encoding: .utf8)
+    require(sliced == "recieve", "SpellCheck UTF-8 byte offset mismatch after emoji")
+}
+let spellSuggestions = spellSvc.suggestions(for: "recieve")
+require(spellSuggestions.contains { $0.caseInsensitiveCompare("receive") == .orderedSame }, "SpellCheck suggestions failed")
+require(spellSvc.misspelledRanges(in: "This sentence is valid English.").isEmpty, "Valid English should not flag typos")
+spellSvc.ignoreWord("recieve")
+require(!spellSvc.misspelledRanges(in: "recieve").contains { $0.word == "recieve" }, "SpellCheck ignoreWord failed")
+
 print("✅ All NotepadMac v\(AppMetadata.version) empirical checks PASSED!")
 print("   Languages verified in Lexilla \(AppMetadata.lexillaVersion): \(registry.languages.count)")
 print("   Scintilla Cocoa \(AppMetadata.scintillaVersion) + CLua \(AppMetadata.luaVersion) verified OK")

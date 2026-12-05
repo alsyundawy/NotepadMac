@@ -1180,5 +1180,32 @@ final class NotepadMacTests: XCTestCase {
         XCTAssertTrue(service.extractSymbols(source: "struct A {}", languageID: "plain_text").isEmpty)
         _ = service.extractSymbols(source: "func broken( { {", languageID: "swift")
     }
+
+    func testSpellCheckServiceDetectionByteOffsetsAndSuggestions() {
+        let service = SpellCheckService()
+        defer { service.closeDocument() }
+
+        let sample = "Hello writting 👋 recieve snake_case_tok https://example.com/writting"
+        let misses = service.misspelledRanges(in: sample)
+        let words = misses.map(\.word)
+        XCTAssertTrue(words.contains("writting"))
+        XCTAssertTrue(words.contains("recieve"))
+        XCTAssertFalse(words.contains("snake_case_tok"))
+
+        if let recMiss = misses.first(where: { $0.word == "recieve" }) {
+            let utf8 = Array(sample.utf8)
+            let sliced = String(bytes: utf8[recMiss.byteLocation..<(recMiss.byteLocation + recMiss.byteLength)], encoding: .utf8)
+            XCTAssertEqual(sliced, "recieve")
+        }
+
+        let guesses = service.suggestions(for: "recieve")
+        XCTAssertTrue(guesses.contains { $0.caseInsensitiveCompare("receive") == .orderedSame })
+
+        XCTAssertTrue(service.misspelledRanges(in: "This sentence is valid English.").isEmpty)
+
+        service.ignoreWord("recieve")
+        let afterIgnore = service.misspelledRanges(in: "recieve")
+        XCTAssertFalse(afterIgnore.contains { $0.word == "recieve" })
+    }
 }
 #endif

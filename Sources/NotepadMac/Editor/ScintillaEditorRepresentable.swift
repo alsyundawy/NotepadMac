@@ -52,6 +52,17 @@ enum SciMsg {
     static let setFoldMarginHiColour: UInt32 = 2291
     static let markerSetFore: UInt32 = 2041
     static let markerSetBack: UInt32 = 2042
+    static let indicSetStyle: UInt32 = 2080
+    static let indicSetFore: UInt32 = 2082
+    static let setIndicatorCurrent: UInt32 = 2500
+    static let indicatorFillRange: UInt32 = 2504
+    static let indicatorClearRange: UInt32 = 2505
+    static let positionFromPointClose: UInt32 = 2023
+    static let beginUndoAction: UInt32 = 2078
+    static let endUndoAction: UInt32 = 2079
+    static let setTargetStart: UInt32 = 2190
+    static let setTargetEnd: UInt32 = 2192
+    static let replaceTarget: UInt32 = 2194
 }
 
 public struct ScintillaEditorRepresentable: NSViewRepresentable {
@@ -70,6 +81,7 @@ public struct ScintillaEditorRepresentable: NSViewRepresentable {
     public var showFolding: Bool
     public var showWhiteSpace: Bool
     public var showIndentGuides: Bool
+    public var isSpellCheckEnabled: Bool
     public var theme: Theme
     public var language: LanguageDefinition
     public var zoomOffset: Int
@@ -90,6 +102,7 @@ public struct ScintillaEditorRepresentable: NSViewRepresentable {
         showFolding: Bool = true,
         showWhiteSpace: Bool = false,
         showIndentGuides: Bool = true,
+        isSpellCheckEnabled: Bool = true,
         theme: Theme = .sparkNotepadLight,
         language: LanguageDefinition = LexerRegistry.shared.plainTextLanguage,
         zoomOffset: Int = 0,
@@ -109,6 +122,7 @@ public struct ScintillaEditorRepresentable: NSViewRepresentable {
         self.showFolding = showFolding
         self.showWhiteSpace = showWhiteSpace
         self.showIndentGuides = showIndentGuides
+        self.isSpellCheckEnabled = isSpellCheckEnabled
         self.theme = theme
         self.language = language
         self.zoomOffset = zoomOffset
@@ -131,6 +145,7 @@ public struct ScintillaEditorRepresentable: NSViewRepresentable {
         configureMultiSelection(view: view)
         applyIndentationSettings(view: view)
         context.coordinator.setupHighlightIndicator()
+        context.coordinator.setupSpellCheckIndicator()
         applyFont(view: view, fontName: fontName, fontSize: fontSize)
         applyTheme(view: view, theme: theme, language: language)
         applyLanguage(view: view, language: language)
@@ -139,12 +154,14 @@ public struct ScintillaEditorRepresentable: NSViewRepresentable {
         context.coordinator.lastFontSize = fontSize
         context.coordinator.lastThemeID = theme.id
         context.coordinator.lastLanguageID = language.id
+        context.coordinator.lastSpellCheckEnabled = isSpellCheckEnabled
         context.coordinator.lastLocaleRawValue = LocalizationManager.shared.currentLanguage.rawValue
 
         view.setString(text)
         view.message(UInt32(4003), wParam: 0, lParam: -1) // SCI_COLOURISE
         view.message(UInt32(SCI_SETSAVEPOINT))
         view.message(UInt32(SCI_EMPTYUNDOBUFFER))
+        context.coordinator.scheduleSpellCheck(immediate: true)
 
         return view
     }
@@ -157,6 +174,16 @@ public struct ScintillaEditorRepresentable: NSViewRepresentable {
             if currentText != text {
                 view.setString(text)
                 view.message(UInt32(4003), wParam: 0, lParam: -1) // SCI_COLOURISE
+                context.coordinator.scheduleSpellCheck(immediate: true)
+            }
+        }
+
+        if context.coordinator.lastSpellCheckEnabled != isSpellCheckEnabled {
+            context.coordinator.lastSpellCheckEnabled = isSpellCheckEnabled
+            if isSpellCheckEnabled {
+                context.coordinator.scheduleSpellCheck(immediate: true)
+            } else {
+                context.coordinator.clearSpellCheckIndicators(view: view)
             }
         }
 

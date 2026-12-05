@@ -173,6 +173,13 @@ struct EditMenuCommands: Commands {
                 NotificationCenter.default.post(name: .notepadInsertDateTime, object: nil)
             }
             .keyboardShortcut(KeyEquivalent("\u{F708}"), modifiers: [])
+
+            Divider()
+
+            Button(localization.localized("check_spelling_while_typing")) {
+                NotificationCenter.default.post(name: .notepadToggleSpellCheck, object: nil)
+            }
+            .keyboardShortcut(";", modifiers: [.command, .option])
         }
 
         CommandMenu(localization.localized("find")) {

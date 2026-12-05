@@ -1,0 +1,4 @@
+module CLuaExtensions {
+    umbrella header "CLuaExtensionsBridge.h"
+    export *
+}

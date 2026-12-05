@@ -273,6 +273,27 @@ require(renderedMd.contains("type=\"checkbox\""), "cmark-gfm tasklist failed")
 require(!renderedMd.contains("<script>") && !renderedMd.lowercased().contains("javascript:alert"), "cmark-gfm XSS sanitization failed")
 require(renderedMd.contains(Theme.oneDarkPro.backgroundHex), "Markdown theme CSS failed")
 
+// 13. Lua 5.5.1 extensions: LPeg + luautf8 (strict sandbox without lfs)
+let luaExt = LuaEngine()
+let lpegCheck = luaExt.execute(
+    script: "local lpeg = require(\"lpeg\")\nlocal p = lpeg.P(\"hello\") * lpeg.C(lpeg.R(\"09\")^1)\nprint(\"cap=\" .. tostring(p:match(\"hello42\")))",
+    delegate: nil
+)
+require(lpegCheck.success && lpegCheck.output.contains("cap=42"), "LPeg match failed: \(lpegCheck.error ?? lpegCheck.output)")
+
+let utf8Check = luaExt.execute(
+    script: "local u8 = require(\"luautf8\")\nlocal stdU8 = require(\"utf8\")\nprint(\"u8len=\" .. tostring(u8.len(\"Halo 👋\")))\nprint(\"u8rev=\" .. u8.reverse(\"ab👋\"))\nprint(\"stdlen=\" .. tostring(stdU8.len(\"Halo 👋\")))",
+    delegate: nil
+)
+require(utf8Check.success && utf8Check.output.contains("u8len=6") && utf8Check.output.contains("u8rev=👋ba") && utf8Check.output.contains("stdlen=6"), "luautf8 check failed: \(utf8Check.error ?? utf8Check.output)")
+
+let globalExtCheck = luaExt.execute(
+    script: "local global mode = \"v551\"\nlocal lpeg = require(\"lpeg\")\nlocal u8 = require(\"luautf8\")\nprint(mode .. \":\" .. tostring(lpeg.match(lpeg.P(\"a\")^1, \"aaa\")) .. \":\" .. tostring(u8.len(\"🎉🚀\")))",
+    delegate: nil
+)
+require(globalExtCheck.success && globalExtCheck.output.contains("v551:4:2"), "Lua 5.5.1 + extensions check failed")
+require(!luaExt.execute(script: "local lfs = require('lfs')", delegate: nil).success, "lfs must remain unavailable in strict Lua sandbox")
+
 print("✅ All NotepadMac v\(AppMetadata.version) empirical checks PASSED!")
 print("   Languages verified in Lexilla \(AppMetadata.lexillaVersion): \(registry.languages.count)")
 print("   Scintilla Cocoa \(AppMetadata.scintillaVersion) + CLua \(AppMetadata.luaVersion) verified OK")
@@ -293,6 +314,8 @@ swiftc \
   -Xcc -I -Xcc "${REPO_ROOT}/Sources/ScintillaCocoa/include" \
   -Xcc -fmodule-map-file="${REPO_ROOT}/Sources/CLua/include/module.modulemap" \
   -Xcc -I -Xcc "${REPO_ROOT}/Sources/CLua/include" \
+  -Xcc -fmodule-map-file="${REPO_ROOT}/Sources/CLuaExtensions/include/module.modulemap" \
+  -Xcc -I -Xcc "${REPO_ROOT}/Sources/CLuaExtensions/include" \
   -Xcc -fmodule-map-file="${REPO_ROOT}/Sources/CUchardet/include/module.modulemap" \
   -Xcc -I -Xcc "${REPO_ROOT}/Sources/CUchardet/include" \
   -Xcc -fmodule-map-file="${REPO_ROOT}/Sources/CPCRE2/include/module.modulemap" \

@@ -43,6 +43,10 @@ let package = Package(
             targets: ["CLua"]
         ),
         .library(
+            name: "CLuaExtensions",
+            targets: ["CLuaExtensions"]
+        ),
+        .library(
             name: "CUchardet",
             targets: ["CUchardet"]
         ),
@@ -152,11 +156,29 @@ let package = Package(
                 .define("CMARK_GFM_EXTENSIONS_STATIC_DEFINE")
             ]
         ),
+        .target(
+            name: "CLuaExtensions",
+            dependencies: ["CLua"],
+            path: "Sources/CLuaExtensions",
+            exclude: [
+                "LICENSE_lpeg.html",
+                "LICENSE_luautf8"
+            ],
+            sources: [
+                "src"
+            ],
+            publicHeadersPath: "include",
+            cSettings: [
+                .headerSearchPath("src"),
+                .headerSearchPath("include")
+            ]
+        ),
         .executableTarget(
             name: "NotepadMac",
             dependencies: [
                 "ScintillaCocoa",
                 "CLua",
+                "CLuaExtensions",
                 "CUchardet",
                 "CPCRE2",
                 "CMarkdown",
@@ -170,6 +192,7 @@ let package = Package(
                 "NotepadMac",
                 "ScintillaCocoa",
                 "CLua",
+                "CLuaExtensions",
                 "CUchardet",
                 "CPCRE2",
                 "CMarkdown",

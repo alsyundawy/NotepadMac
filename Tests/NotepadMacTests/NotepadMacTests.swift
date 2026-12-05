@@ -1087,5 +1087,38 @@ final class NotepadMacTests: XCTestCase {
         let lightHtml = MarkdownPreviewRenderer.renderHTML(markdown: "# Light", theme: .sparkNotepadLight)
         XCTAssertTrue(lightHtml.contains(Theme.sparkNotepadLight.backgroundHex))
     }
+
+    func testLuaExtensionsLPegLuaUtf8AndStrictSandbox() {
+        let lua = LuaEngine()
+
+        let lpegRes = lua.execute(
+            script: """
+            local lpeg = require("lpeg")
+            local p = lpeg.P("hello") * lpeg.C(lpeg.R("09")^1)
+            print("cap=" .. tostring(p:match("hello42")))
+            """,
+            delegate: nil
+        )
+        XCTAssertTrue(lpegRes.success, lpegRes.error ?? "")
+        XCTAssertTrue(lpegRes.output.contains("cap=42"))
+
+        let utf8Res = lua.execute(
+            script: """
+            local u8 = require("luautf8")
+            local stdU8 = require("utf8")
+            print("u8len=" .. tostring(u8.len("Halo 👋")))
+            print("u8rev=" .. u8.reverse("ab👋"))
+            print("stdlen=" .. tostring(stdU8.len("Halo 👋")))
+            """,
+            delegate: nil
+        )
+        XCTAssertTrue(utf8Res.success, utf8Res.error ?? "")
+        XCTAssertTrue(utf8Res.output.contains("u8len=6"))
+        XCTAssertTrue(utf8Res.output.contains("u8rev=👋ba"))
+        XCTAssertTrue(utf8Res.output.contains("stdlen=6"))
+
+        let sandboxRes = lua.execute(script: "local lfs = require('lfs')", delegate: nil)
+        XCTAssertFalse(sandboxRes.success)
+    }
 }
 #endif

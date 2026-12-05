@@ -22,6 +22,7 @@
 
 import Foundation
 import CLua
+import CLuaExtensions
 
 public protocol EditorActionDelegate: AnyObject {
     func editorGetText() -> String
@@ -61,6 +62,7 @@ public final class LuaEngine {
         luaStatePtr = luaL_newstate()
         guard let state = luaStatePtr else { return }
         lua_open_all_libs(state)
+        clua_preload_extensions(state)
         setupPrintRedirection()
         setupEditorTable()
     }

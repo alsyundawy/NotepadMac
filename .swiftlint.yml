@@ -9,6 +9,7 @@ excluded:
   - .build
   - build
   - Sources/CLua
+  - Sources/CLuaExtensions
   - Sources/CMarkdown
   - Sources/CPCRE2
   - Sources/CUchardet

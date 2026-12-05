@@ -348,6 +348,51 @@ require(spellSvc.misspelledRanges(in: "This sentence is valid English.").isEmpty
 spellSvc.ignoreWord("recieve")
 require(!spellSvc.misspelledRanges(in: "recieve").contains { $0.word == "recieve" }, "SpellCheck ignoreWord failed")
 
+// 16. Git CLI Gutter Service (GitGutterService) checks
+let sampleDiff = """
+diff --git a/file.swift b/file.swift
+@@ -3,0 +4,2 @@
+@@ -10 +12 @@
+@@ -15,3 +17,5 @@
+@@ -22,2 +23,0 @@
+"""
+let parsedMarkers = GitGutterService.shared.parseUnifiedDiff(sampleDiff)
+require(parsedMarkers.contains(GitLineMarker(line: 4, status: .added)), "Git hunk add failed")
+require(parsedMarkers.contains(GitLineMarker(line: 12, status: .modified)), "Git hunk single mod failed")
+require(parsedMarkers.contains(GitLineMarker(line: 19, status: .modified)), "Git hunk multi mod failed")
+require(parsedMarkers.contains(GitLineMarker(line: 20, status: .added)), "Git hunk trailing add failed")
+require(parsedMarkers.contains(GitLineMarker(line: 23, status: .deleted)), "Git hunk delete failed")
+
+let gitRepoDir = FileManager.default.temporaryDirectory.appendingPathComponent("notepadmac_git_\(UUID().uuidString)")
+try FileManager.default.createDirectory(at: gitRepoDir, withIntermediateDirectories: true)
+defer { try? FileManager.default.removeItem(at: gitRepoDir) }
+let gitSampleFile = gitRepoDir.appendingPathComponent("sample.txt")
+try "a\nb\nc\n".write(to: gitSampleFile, atomically: true, encoding: .utf8)
+
+let outsideRepo = GitGutterService.shared.inspectFile(at: gitSampleFile)
+require(outsideRepo.repo == nil && outsideRepo.markers.isEmpty, "Non-repo inspection should be empty")
+
+func runGitSetup(_ args: [String]) throws {
+    let p = Process()
+    p.executableURL = URL(fileURLWithPath: "/usr/bin/git")
+    p.arguments = args
+    p.currentDirectoryURL = gitRepoDir
+    try p.run()
+    p.waitUntilExit()
+    require(p.terminationStatus == 0, "git setup failed for \(args.joined(separator: " "))")
+}
+try runGitSetup(["init", "-b", "main"])
+try runGitSetup(["config", "user.name", "NotepadMac Test"])
+try runGitSetup(["config", "user.email", "test@example.com"])
+try runGitSetup(["add", "sample.txt"])
+try runGitSetup(["commit", "-m", "initial"])
+
+try "a\nb_mod\nc\nd_added\n".write(to: gitSampleFile, atomically: true, encoding: .utf8)
+let gitRes = GitGutterService.shared.inspectFile(at: gitSampleFile)
+require(gitRes.repo?.branch == "main", "Git branch detection failed: \(gitRes.repo?.branch ?? "nil")")
+require(gitRes.markers.contains(GitLineMarker(line: 2, status: .modified)), "Git CLI modified line failed")
+require(gitRes.markers.contains(GitLineMarker(line: 4, status: .added)), "Git CLI added line failed")
+
 print("✅ All NotepadMac v\(AppMetadata.version) empirical checks PASSED!")
 print("   Languages verified in Lexilla \(AppMetadata.lexillaVersion): \(registry.languages.count)")
 print("   Scintilla Cocoa \(AppMetadata.scintillaVersion) + CLua \(AppMetadata.luaVersion) verified OK")

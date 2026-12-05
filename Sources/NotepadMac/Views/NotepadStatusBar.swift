@@ -70,6 +70,20 @@ public struct NotepadStatusBar: View {
                     Text(doc.fileSizeDescription)
                         .font(.system(size: 11))
                         .foregroundColor(secondaryTextColor)
+
+                    if let branch = doc.gitBranch, !branch.isEmpty {
+                        Text("•")
+                            .foregroundColor(separatorColor)
+
+                        HStack(spacing: 3) {
+                            CompatSymbol("arrow.branch", size: 10)
+                                .foregroundColor(theme.isDark ? .green : Color(hex: "#1a7f37"))
+                            Text(branch)
+                                .font(.system(size: 11, design: .monospaced))
+                                .foregroundColor(secondaryTextColor)
+                                .lineLimit(1)
+                        }
+                    }
                 }
             } else {
                 Text(loc("ready"))

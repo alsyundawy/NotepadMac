@@ -67,6 +67,7 @@ public struct CompatSymbol: View {
         case "arrow.up.left.and.arrow.down.right": return "⤢"
         case "arrow.uturn.backward": return "↶"
         case "arrow.uturn.forward": return "↷"
+        case "arrow.branch": return "⎇"
         case "chevron.up": return "⌃"
         case "chevron.down": return "▾"
         case "chevron.right": return "▸"

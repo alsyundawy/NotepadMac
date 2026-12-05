@@ -35,10 +35,13 @@ public final class ScintillaEditorCoordinator: NSObject, ScintillaNotificationPr
     var lastFontSize: Int = 0
     var lastLocaleRawValue: String = ""
     var lastSpellCheckEnabled: Bool = true
+    var lastFileURL: URL?
 
     let spellCheckService = SpellCheckService()
     var cachedMisspellings: [MisspelledRange] = []
     private var spellCheckDebounceWork: DispatchWorkItem?
+    private var gitDebounceWork: DispatchWorkItem?
+    private var gitGeneration: Int = 0
 
     var observers: [NSObjectProtocol] = []
 
@@ -50,6 +53,7 @@ public final class ScintillaEditorCoordinator: NSObject, ScintillaNotificationPr
 
     deinit {
         spellCheckDebounceWork?.cancel()
+        gitDebounceWork?.cancel()
         spellCheckService.closeDocument()
         for obs in observers {
             NotificationCenter.default.removeObserver(obs)
@@ -364,6 +368,7 @@ extension ScintillaEditorCoordinator {
             self.parent.isModified = (modify != 0)
             self.isUpdatingFromScintilla = false
             self.scheduleSpellCheck(immediate: false)
+            self.scheduleGitGutterRefresh(immediate: false)
         }
     }
 
@@ -413,6 +418,51 @@ extension ScintillaEditorCoordinator {
         let len = max(0, view.message(UInt32(SCI_GETLENGTH)))
         view.message(SciMsg.setIndicatorCurrent, wParam: 9)
         view.message(SciMsg.indicatorClearRange, wParam: 0, lParam: len)
+    }
+
+    // MARK: - Git CLI Gutter Markers (Margin 3)
+
+    func scheduleGitGutterRefresh(immediate: Bool) {
+        gitDebounceWork?.cancel()
+        gitGeneration += 1
+        let targetGen = gitGeneration
+        let targetURL = parent.fileURL
+        let currentText = scintillaView?.string()
+
+        let work = DispatchWorkItem { [weak self] in
+            GitGutterService.shared.inspectFileAsync(
+                at: targetURL,
+                liveContent: currentText,
+                generation: targetGen
+            ) { [weak self] repo, markers, gen in
+                guard let self = self, gen == self.gitGeneration else { return }
+                self.parent.onGitBranchUpdated?(repo?.branch)
+                if let view = self.scintillaView {
+                    self.applyGitMarkers(markers, to: view)
+                }
+            }
+        }
+        gitDebounceWork = work
+        if immediate {
+            work.perform()
+        } else {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35, execute: work)
+        }
+    }
+
+    private func applyGitMarkers(_ markers: [GitLineMarker], to view: ScintillaView) {
+        for markerNum in [21, 22, 23] {
+            view.message(UInt32(SCI_MARKERDELETEALL), wParam: UInt(markerNum))
+        }
+        let lineCount = max(1, view.message(SciMsg.getLineCount))
+        for marker in markers {
+            let zeroBasedLine = min(lineCount - 1, max(0, marker.line - 1))
+            view.message(
+                UInt32(SCI_MARKERADD),
+                wParam: UInt(zeroBasedLine),
+                lParam: marker.status.markerNumber
+            )
+        }
     }
 
     private func handleUpdateUINotification(view: ScintillaView) {

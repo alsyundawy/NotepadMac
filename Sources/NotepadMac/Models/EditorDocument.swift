@@ -71,6 +71,7 @@ public final class EditorDocument: Identifiable, ObservableObject, Hashable {
     @Published public var selectionLength: Int
     @Published public var zoomOffset: Int
     @Published public var tagColorHex: String?
+    @Published public var gitBranch: String?
 
     public init(
         id: UUID = UUID(),

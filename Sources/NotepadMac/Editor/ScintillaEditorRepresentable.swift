@@ -63,6 +63,7 @@ enum SciMsg {
     static let setTargetStart: UInt32 = 2190
     static let setTargetEnd: UInt32 = 2192
     static let replaceTarget: UInt32 = 2194
+    static let getLineCount: UInt32 = 2154
 }
 
 public struct ScintillaEditorRepresentable: NSViewRepresentable {
@@ -85,7 +86,9 @@ public struct ScintillaEditorRepresentable: NSViewRepresentable {
     public var theme: Theme
     public var language: LanguageDefinition
     public var zoomOffset: Int
+    public var fileURL: URL?
     public var documentManager: DocumentManager?
+    public var onGitBranchUpdated: ((String?) -> Void)?
 
     public init(
         text: Binding<String>,
@@ -106,7 +109,9 @@ public struct ScintillaEditorRepresentable: NSViewRepresentable {
         theme: Theme = .sparkNotepadLight,
         language: LanguageDefinition = LexerRegistry.shared.plainTextLanguage,
         zoomOffset: Int = 0,
-        documentManager: DocumentManager? = nil
+        fileURL: URL? = nil,
+        documentManager: DocumentManager? = nil,
+        onGitBranchUpdated: ((String?) -> Void)? = nil
     ) {
         self._text = text
         self._cursorLine = cursorLine
@@ -126,7 +131,9 @@ public struct ScintillaEditorRepresentable: NSViewRepresentable {
         self.theme = theme
         self.language = language
         self.zoomOffset = zoomOffset
+        self.fileURL = fileURL
         self.documentManager = documentManager
+        self.onGitBranchUpdated = onGitBranchUpdated
     }
 
     public func makeCoordinator() -> ScintillaEditorCoordinator {
@@ -155,6 +162,7 @@ public struct ScintillaEditorRepresentable: NSViewRepresentable {
         context.coordinator.lastThemeID = theme.id
         context.coordinator.lastLanguageID = language.id
         context.coordinator.lastSpellCheckEnabled = isSpellCheckEnabled
+        context.coordinator.lastFileURL = fileURL
         context.coordinator.lastLocaleRawValue = LocalizationManager.shared.currentLanguage.rawValue
 
         view.setString(text)
@@ -162,6 +170,7 @@ public struct ScintillaEditorRepresentable: NSViewRepresentable {
         view.message(UInt32(SCI_SETSAVEPOINT))
         view.message(UInt32(SCI_EMPTYUNDOBUFFER))
         context.coordinator.scheduleSpellCheck(immediate: true)
+        context.coordinator.scheduleGitGutterRefresh(immediate: true)
 
         return view
     }
@@ -175,7 +184,13 @@ public struct ScintillaEditorRepresentable: NSViewRepresentable {
                 view.setString(text)
                 view.message(UInt32(4003), wParam: 0, lParam: -1) // SCI_COLOURISE
                 context.coordinator.scheduleSpellCheck(immediate: true)
+                context.coordinator.scheduleGitGutterRefresh(immediate: true)
             }
+        }
+
+        if context.coordinator.lastFileURL != fileURL {
+            context.coordinator.lastFileURL = fileURL
+            context.coordinator.scheduleGitGutterRefresh(immediate: true)
         }
 
         if context.coordinator.lastSpellCheckEnabled != isSpellCheckEnabled {
@@ -274,6 +289,20 @@ extension ScintillaEditorRepresentable {
 
         configureFolderMarkers(view: view)
         view.message(UInt32(SCI_SETFOLDFLAGS), wParam: 16, lParam: 0)
+
+        // Margin 3: Git diff gutter (4px bar using markers 21=added, 22=modified, 23=deleted)
+        view.message(UInt32(SCI_SETMARGINTYPEN), wParam: 3, lParam: Int(SC_MARGIN_SYMBOL))
+        view.message(UInt32(SCI_SETMARGINWIDTHN), wParam: 3, lParam: 4)
+        let gitMask = (1 << 21) | (1 << 22) | (1 << 23)
+        view.message(UInt32(SCI_SETMARGINMASKN), wParam: 3, lParam: gitMask)
+        view.message(UInt32(SCI_SETMARGINSENSITIVEN), wParam: 3, lParam: 0)
+
+        view.message(UInt32(SCI_MARKERDEFINE), wParam: 21, lParam: Int(SC_MARK_FULLRECT))
+        view.message(SciMsg.markerSetBack, wParam: 21, lParam: 0x50B93F)
+        view.message(UInt32(SCI_MARKERDEFINE), wParam: 22, lParam: Int(SC_MARK_FULLRECT))
+        view.message(SciMsg.markerSetBack, wParam: 22, lParam: 0xF6823B)
+        view.message(UInt32(SCI_MARKERDEFINE), wParam: 23, lParam: Int(SC_MARK_FULLRECT))
+        view.message(SciMsg.markerSetBack, wParam: 23, lParam: 0x4951F8)
     }
 
     func configureFolderMarkers(view: ScintillaView) {
@@ -355,6 +384,7 @@ extension ScintillaEditorRepresentable {
         view.message(SciMsg.setMarginBackN, wParam: 0, lParam: lineBgColor)
         view.message(SciMsg.setMarginBackN, wParam: 1, lParam: lineBgColor)
         view.message(SciMsg.setMarginBackN, wParam: 2, lParam: foldBgColor)
+        view.message(SciMsg.setMarginBackN, wParam: 3, lParam: baseBgColor)
 
         view.message(SciMsg.setFoldMarginColour, wParam: 1, lParam: foldBgColor)
         view.message(SciMsg.setFoldMarginHiColour, wParam: 1, lParam: foldBgColor)

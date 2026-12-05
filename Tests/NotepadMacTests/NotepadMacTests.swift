@@ -1207,5 +1207,73 @@ final class NotepadMacTests: XCTestCase {
         let afterIgnore = service.misspelledRanges(in: "recieve")
         XCTAssertFalse(afterIgnore.contains { $0.word == "recieve" })
     }
+
+    func testGitGutterUnifiedDiffAndTempRepository() throws {
+        let diff = """
+        diff --git a/file.swift b/file.swift
+        --- a/file.swift
+        +++ b/file.swift
+        @@ -3,0 +4,2 @@
+        +line4
+        +line5
+        @@ -10 +12 @@
+        -old
+        +new
+        @@ -15,3 +17,5 @@
+        -1
+        -2
+        -3
+        +a
+        +b
+        +c
+        +d
+        +e
+        @@ -22,2 +23,0 @@
+        -del1
+        -del2
+        """
+        let markers = GitGutterService.shared.parseUnifiedDiff(diff)
+        XCTAssertTrue(markers.contains(GitLineMarker(line: 4, status: .added)))
+        XCTAssertTrue(markers.contains(GitLineMarker(line: 5, status: .added)))
+        XCTAssertTrue(markers.contains(GitLineMarker(line: 12, status: .modified)))
+        XCTAssertTrue(markers.contains(GitLineMarker(line: 17, status: .modified)))
+        XCTAssertTrue(markers.contains(GitLineMarker(line: 19, status: .modified)))
+        XCTAssertTrue(markers.contains(GitLineMarker(line: 20, status: .added)))
+        XCTAssertTrue(markers.contains(GitLineMarker(line: 21, status: .added)))
+        XCTAssertTrue(markers.contains(GitLineMarker(line: 23, status: .deleted)))
+
+        let tempDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("notepadmac_git_unit_\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: tempDir) }
+
+        let fileURL = tempDir.appendingPathComponent("sample.txt")
+        try "a\nb\nc\n".write(to: fileURL, atomically: true, encoding: .utf8)
+
+        let noRepo = GitGutterService.shared.inspectFile(at: fileURL)
+        XCTAssertNil(noRepo.repo)
+        XCTAssertTrue(noRepo.markers.isEmpty)
+
+        func runGit(_ args: [String]) throws {
+            let proc = Process()
+            proc.executableURL = URL(fileURLWithPath: "/usr/bin/git")
+            proc.arguments = args
+            proc.currentDirectoryURL = tempDir
+            try proc.run()
+            proc.waitUntilExit()
+        }
+
+        try runGit(["init", "-b", "main"])
+        try runGit(["config", "user.name", "NotepadMac Test"])
+        try runGit(["config", "user.email", "test@example.com"])
+        try runGit(["add", "sample.txt"])
+        try runGit(["commit", "-m", "init"])
+
+        try "a\nb_mod\nc\nd_added\n".write(to: fileURL, atomically: true, encoding: .utf8)
+        let inspected = GitGutterService.shared.inspectFile(at: fileURL)
+        XCTAssertEqual(inspected.repo?.branch, "main")
+        XCTAssertTrue(inspected.markers.contains(GitLineMarker(line: 2, status: .modified)))
+        XCTAssertTrue(inspected.markers.contains(GitLineMarker(line: 4, status: .added)))
+    }
 }
 #endif

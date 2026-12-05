@@ -142,7 +142,11 @@ public struct MainEditorView: View {
                     theme: documentManager.activeTheme,
                     language: doc.language,
                     zoomOffset: doc.zoomOffset,
-                    documentManager: documentManager
+                    fileURL: doc.fileURL,
+                    documentManager: documentManager,
+                    onGitBranchUpdated: { branch in
+                        doc.gitBranch = branch
+                    }
                 )
                 .id(doc.id)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

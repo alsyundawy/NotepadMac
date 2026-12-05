@@ -265,6 +265,14 @@ require(diffCrlf.allSatisfy { $0.kind == .unchanged }, "CRLF normalization diff 
 dm.openCompare(left: d1.id, right: d2.id)
 require(dm.isDocumentComparePresented && dm.compareLeftDocumentID == d1.id && dm.compareRightDocumentID == d2.id, "Compare state check failed")
 
+// 12. MarkdownPreviewRenderer (cmark-gfm) checks
+let mdSample = "# Title\n\n| A | B |\n| - | - |\n| 1 | 2 |\n\n- [x] ok\n\n~~old~~\n\n<script>alert(1)</script>\n[bad](javascript:alert(1))"
+let renderedMd = MarkdownPreviewRenderer.renderHTML(markdown: mdSample, theme: .oneDarkPro)
+require(renderedMd.contains("<h1>") && renderedMd.contains("<table>") && renderedMd.contains("<del>"), "cmark-gfm GFM rendering failed")
+require(renderedMd.contains("type=\"checkbox\""), "cmark-gfm tasklist failed")
+require(!renderedMd.contains("<script>") && !renderedMd.lowercased().contains("javascript:alert"), "cmark-gfm XSS sanitization failed")
+require(renderedMd.contains(Theme.oneDarkPro.backgroundHex), "Markdown theme CSS failed")
+
 print("✅ All NotepadMac v\(AppMetadata.version) empirical checks PASSED!")
 print("   Languages verified in Lexilla \(AppMetadata.lexillaVersion): \(registry.languages.count)")
 print("   Scintilla Cocoa \(AppMetadata.scintillaVersion) + CLua \(AppMetadata.luaVersion) verified OK")
@@ -289,10 +297,12 @@ swiftc \
   -Xcc -I -Xcc "${REPO_ROOT}/Sources/CUchardet/include" \
   -Xcc -fmodule-map-file="${REPO_ROOT}/Sources/CPCRE2/include/module.modulemap" \
   -Xcc -I -Xcc "${REPO_ROOT}/Sources/CPCRE2/include" \
+  -Xcc -fmodule-map-file="${REPO_ROOT}/Sources/CMarkdown/include/module.modulemap" \
+  -Xcc -I -Xcc "${REPO_ROOT}/Sources/CMarkdown/include" \
   -L "${BIN_PATH}" \
   "${OBJECT_FILES[@]}" \
   "${RUNNER_SRC}" \
-  -lc++ -framework AppKit -framework SwiftUI -framework Cocoa -framework QuartzCore -framework Security -framework CryptoKit \
+  -lc++ -framework AppKit -framework SwiftUI -framework Cocoa -framework QuartzCore -framework Security -framework CryptoKit -framework WebKit \
   -o "${RUNNER_BIN}"
 
 verify_static_linkage() {

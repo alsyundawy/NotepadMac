@@ -89,43 +89,58 @@ public struct MainEditorView: View {
     @ViewBuilder
     private var editorCoreSection: some View {
         if let doc = documentManager.activeDocument {
-            ScintillaEditorRepresentable(
-                text: Binding(
-                    get: { doc.content },
-                    set: { doc.content = $0 }
-                ),
-                cursorLine: Binding(
-                    get: { doc.cursorLine },
-                    set: { doc.cursorLine = $0 }
-                ),
-                cursorColumn: Binding(
-                    get: { doc.cursorColumn },
-                    set: { doc.cursorColumn = $0 }
-                ),
-                selectionLength: Binding(
-                    get: { doc.selectionLength },
-                    set: { doc.selectionLength = $0 }
-                ),
-                isModified: Binding(
-                    get: { doc.isModified },
-                    set: { doc.isModified = $0 }
-                ),
-                fontName: documentManager.fontName,
-                fontSize: documentManager.fontSize,
-                tabIndentSpaces: documentManager.tabIndentSpaces,
-                useSpacesForTab: documentManager.useSpacesForTab,
-                isWordWrapEnabled: documentManager.isWordWrapEnabled,
-                showLineNumbers: documentManager.showLineNumbers,
-                showFolding: documentManager.showFolding,
-                showWhiteSpace: documentManager.showWhiteSpace,
-                showIndentGuides: documentManager.showIndentGuides,
-                theme: documentManager.activeTheme,
-                language: doc.language,
-                zoomOffset: doc.zoomOffset,
-                documentManager: documentManager
-            )
-            .id(doc.id)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            HStack(spacing: 0) {
+                ScintillaEditorRepresentable(
+                    text: Binding(
+                        get: { doc.content },
+                        set: { doc.content = $0 }
+                    ),
+                    cursorLine: Binding(
+                        get: { doc.cursorLine },
+                        set: { doc.cursorLine = $0 }
+                    ),
+                    cursorColumn: Binding(
+                        get: { doc.cursorColumn },
+                        set: { doc.cursorColumn = $0 }
+                    ),
+                    selectionLength: Binding(
+                        get: { doc.selectionLength },
+                        set: { doc.selectionLength = $0 }
+                    ),
+                    isModified: Binding(
+                        get: { doc.isModified },
+                        set: { doc.isModified = $0 }
+                    ),
+                    fontName: documentManager.fontName,
+                    fontSize: documentManager.fontSize,
+                    tabIndentSpaces: documentManager.tabIndentSpaces,
+                    useSpacesForTab: documentManager.useSpacesForTab,
+                    isWordWrapEnabled: documentManager.isWordWrapEnabled,
+                    showLineNumbers: documentManager.showLineNumbers,
+                    showFolding: documentManager.showFolding,
+                    showWhiteSpace: documentManager.showWhiteSpace,
+                    showIndentGuides: documentManager.showIndentGuides,
+                    theme: documentManager.activeTheme,
+                    language: doc.language,
+                    zoomOffset: doc.zoomOffset,
+                    documentManager: documentManager
+                )
+                .id(doc.id)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                if documentManager.isMarkdownPreviewVisible {
+                    Divider()
+                    MarkdownPreviewPane(
+                        markdown: doc.content,
+                        theme: documentManager.activeTheme,
+                        onClose: {
+                            documentManager.isMarkdownPreviewVisible = false
+                        }
+                    )
+                    .frame(minWidth: 320, idealWidth: 420, maxWidth: 640)
+                    .frame(maxHeight: .infinity)
+                }
+            }
         } else {
             emptyPlaceholderSection
         }
@@ -279,6 +294,9 @@ private extension View {
             }
             .onReceive(NotificationCenter.default.publisher(for: .notepadShowDocumentCompare)) { _ in
                 manager.openCompare()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .notepadToggleMarkdownPreview)) { _ in
+                manager.isMarkdownPreviewVisible.toggle()
             }
             .onReceive(NotificationCenter.default.publisher(for: .notepadQuitApp)) { _ in
                 NSApp.terminate(nil)

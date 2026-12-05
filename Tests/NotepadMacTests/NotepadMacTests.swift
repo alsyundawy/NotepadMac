@@ -1050,5 +1050,42 @@ final class NotepadMacTests: XCTestCase {
         XCTAssertEqual(mgr.compareLeftDocumentID, leftDoc.id)
         XCTAssertEqual(mgr.compareRightDocumentID, rightDoc.id)
     }
+
+    // MARK: - v1.2.0 Task 4: MarkdownPreviewRenderer (cmark-gfm)
+
+    func testMarkdownPreviewRendererGFMThemeAndXSSNeutralization() {
+        let gfmInput = """
+        # NotepadMac Preview
+
+        | Feature | Status |
+        | :--- | :--- |
+        | Tables | Ready |
+
+        - [x] Task Complete
+        - [ ] Task Open
+
+        ~~Deprecated~~
+
+        ```swift
+        let x = 1
+        ```
+
+        <script>alert('xss')</script>
+        [Click](javascript:alert(1))
+        """
+
+        let darkHtml = MarkdownPreviewRenderer.renderHTML(markdown: gfmInput, theme: .oneDarkPro)
+        XCTAssertTrue(darkHtml.contains("<h1>"))
+        XCTAssertTrue(darkHtml.contains("<table>"))
+        XCTAssertTrue(darkHtml.contains("type=\"checkbox\""))
+        XCTAssertTrue(darkHtml.contains("<del>"))
+        XCTAssertTrue(darkHtml.contains("<code"))
+        XCTAssertTrue(darkHtml.contains(Theme.oneDarkPro.backgroundHex))
+        XCTAssertFalse(darkHtml.contains("<script>"))
+        XCTAssertFalse(darkHtml.lowercased().contains("javascript:alert"))
+
+        let lightHtml = MarkdownPreviewRenderer.renderHTML(markdown: "# Light", theme: .sparkNotepadLight)
+        XCTAssertTrue(lightHtml.contains(Theme.sparkNotepadLight.backgroundHex))
+    }
 }
 #endif

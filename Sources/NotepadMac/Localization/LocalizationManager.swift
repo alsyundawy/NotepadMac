@@ -346,7 +346,8 @@ public final class LocalizationManager: ObservableObject {
             "added_label": "added",
             "removed_label": "removed",
             "modified_label": "modified",
-            "no_differences_found": "No differences between selected documents"
+            "no_differences_found": "No differences between selected documents",
+            "markdown_preview": "Markdown Preview"
         ],
         .indonesian: [
             // App & General
@@ -612,7 +613,8 @@ public final class LocalizationManager: ObservableObject {
             "added_label": "ditambah",
             "removed_label": "dihapus",
             "modified_label": "diubah",
-            "no_differences_found": "Tidak ada perbedaan antar dokumen yang dipilih"
+            "no_differences_found": "Tidak ada perbedaan antar dokumen yang dipilih",
+            "markdown_preview": "Pratinjau Markdown"
         ]
     ]
 }

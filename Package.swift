@@ -49,6 +49,10 @@ let package = Package(
         .library(
             name: "CPCRE2",
             targets: ["CPCRE2"]
+        ),
+        .library(
+            name: "CMarkdown",
+            targets: ["CMarkdown"]
         )
     ],
     dependencies: [
@@ -129,6 +133,25 @@ let package = Package(
                 .define("PCRE2_STATIC")
             ]
         ),
+        .target(
+            name: "CMarkdown",
+            path: "Sources/CMarkdown",
+            exclude: [
+                "COPYING",
+                "src/case_fold_switch.inc",
+                "src/entities.inc"
+            ],
+            sources: [
+                "src"
+            ],
+            publicHeadersPath: "include",
+            cSettings: [
+                .headerSearchPath("src"),
+                .headerSearchPath("src/extensions"),
+                .define("CMARK_GFM_STATIC_DEFINE"),
+                .define("CMARK_GFM_EXTENSIONS_STATIC_DEFINE")
+            ]
+        ),
         .executableTarget(
             name: "NotepadMac",
             dependencies: [
@@ -136,6 +159,7 @@ let package = Package(
                 "CLua",
                 "CUchardet",
                 "CPCRE2",
+                "CMarkdown",
                 .product(name: "Differ", package: "Differ")
             ],
             path: "Sources/NotepadMac"
@@ -148,6 +172,7 @@ let package = Package(
                 "CLua",
                 "CUchardet",
                 "CPCRE2",
+                "CMarkdown",
                 .product(name: "Differ", package: "Differ")
             ],
             path: "Tests/NotepadMacTests"

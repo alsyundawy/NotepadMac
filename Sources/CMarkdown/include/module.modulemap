@@ -1,0 +1,4 @@
+module CMarkdown {
+    umbrella header "CMarkdownBridge.h"
+    export *
+}

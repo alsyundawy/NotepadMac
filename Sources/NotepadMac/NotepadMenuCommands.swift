@@ -371,6 +371,10 @@ struct ViewMenuCommands: Commands {
             Button(localization.localized("indent_guides")) {
                 NotificationCenter.default.post(name: .notepadToggleIndentGuides, object: nil)
             }
+            Button(localization.localized("markdown_preview")) {
+                NotificationCenter.default.post(name: .notepadToggleMarkdownPreview, object: nil)
+            }
+            .keyboardShortcut("m", modifiers: [.command, .option])
 
             Divider()
 

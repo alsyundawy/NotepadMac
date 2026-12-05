@@ -274,6 +274,15 @@ public struct NotepadToolbar: View {
             ) {
                 documentManager.showIndentGuides.toggle()
             }
+            ToolbarButton(
+                icon: "doc.richtext.fill",
+                title: loc("markdown_preview"),
+                shortcut: "⌥⌘M",
+                isEnabled: true,
+                isActive: documentManager.isMarkdownPreviewVisible
+            ) {
+                documentManager.isMarkdownPreviewVisible.toggle()
+            }
         }
     }
 

@@ -53,6 +53,7 @@ public final class DocumentManager: ObservableObject, EditorActionDelegate {
     @Published public var toolsDialogTab: Int = 0
     @Published public var isCheckUpdatePresented: Bool = false
     @Published public var isDocumentComparePresented: Bool = false
+    @Published public var isMarkdownPreviewVisible: Bool = false
     @Published public var compareLeftDocumentID: UUID?
     @Published public var compareRightDocumentID: UUID?
     @Published public var targetLineInput: String = ""

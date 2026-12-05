@@ -1012,5 +1012,43 @@ final class NotepadMacTests: XCTestCase {
         let evilInput = String(repeating: "a", count: 32) + "!"
         XCTAssertThrowsError(try PCRE2RegexEngine.findFirst(pattern: "(a+)+$", in: evilInput))
     }
+
+    // MARK: - v1.2.0 Task 3: DocumentDiffService (Differ)
+
+    func testDocumentDiffServiceCompareAndCRLFNormalization() {
+        let identical = DocumentDiffService.compare(left: "alpha\nbeta", right: "alpha\nbeta")
+        XCTAssertEqual(identical.count, 2)
+        XCTAssertTrue(identical.allSatisfy { $0.kind == .unchanged && $0.leftLine == $0.rightLine })
+
+        let inserted = DocumentDiffService.compare(left: "a\nc", right: "a\nb\nc")
+        XCTAssertEqual(inserted.map(\.kind), [.unchanged, .inserted, .unchanged])
+        XCTAssertNil(inserted[1].leftLine)
+        XCTAssertEqual(inserted[1].rightLine, 2)
+        XCTAssertEqual(inserted[1].rightText, "b")
+
+        let deleted = DocumentDiffService.compare(left: "a\nb\nc", right: "a\nc")
+        XCTAssertEqual(deleted.map(\.kind), [.unchanged, .deleted, .unchanged])
+        XCTAssertEqual(deleted[1].leftLine, 2)
+        XCTAssertNil(deleted[1].rightLine)
+        XCTAssertEqual(deleted[1].leftText, "b")
+
+        let modified = DocumentDiffService.compare(left: "a\nold\nc", right: "a\nnew\nc")
+        XCTAssertEqual(modified.map(\.kind), [.unchanged, .modified, .unchanged])
+        XCTAssertEqual(modified[1].leftLine, 2)
+        XCTAssertEqual(modified[1].rightLine, 2)
+        XCTAssertEqual(modified[1].leftText, "old")
+        XCTAssertEqual(modified[1].rightText, "new")
+
+        let crlfNormalized = DocumentDiffService.compare(left: "line1\r\nline2", right: "line1\nline2")
+        XCTAssertTrue(crlfNormalized.allSatisfy { $0.kind == .unchanged })
+
+        let mgr = DocumentManager()
+        let rightDoc = mgr.newDocument(title: "CompareRight.txt", content: "v2")
+        let leftDoc = mgr.documents[0]
+        mgr.openCompare(left: leftDoc.id, right: rightDoc.id)
+        XCTAssertTrue(mgr.isDocumentComparePresented)
+        XCTAssertEqual(mgr.compareLeftDocumentID, leftDoc.id)
+        XCTAssertEqual(mgr.compareRightDocumentID, rightDoc.id)
+    }
 }
 #endif

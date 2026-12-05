@@ -81,6 +81,13 @@ public struct NotepadTabBar: View {
                                     },
                                     onMoveRight: {
                                         documentManager.moveDocumentRight(id: doc.id)
+                                    },
+                                    canCompareWithActive: !isActive && documentManager.documents.count >= 2,
+                                    onCompareWithActive: {
+                                        documentManager.openCompare(
+                                            left: documentManager.activeDocumentID,
+                                            right: doc.id
+                                        )
                                     }
                                 )
                                 .id(doc.id)
@@ -185,6 +192,7 @@ public struct TabItemView: View {
     public let theme: Theme
     public let canMoveLeft: Bool
     public let canMoveRight: Bool
+    public let canCompareWithActive: Bool
     public let showTrailingDivider: Bool
     public let onSelect: () -> Void
     public let onRename: () -> Void
@@ -193,6 +201,7 @@ public struct TabItemView: View {
     public let onCloseToTheRight: () -> Void
     public let onMoveLeft: () -> Void
     public let onMoveRight: () -> Void
+    public let onCompareWithActive: () -> Void
 
     @State private var isHovering: Bool = false
     @State private var isCloseHovering: Bool = false
@@ -210,13 +219,16 @@ public struct TabItemView: View {
         onCloseOthers: @escaping () -> Void,
         onCloseToTheRight: @escaping () -> Void,
         onMoveLeft: @escaping () -> Void = {},
-        onMoveRight: @escaping () -> Void = {}
+        onMoveRight: @escaping () -> Void = {},
+        canCompareWithActive: Bool = false,
+        onCompareWithActive: @escaping () -> Void = {}
     ) {
         self.document = document
         self.isActive = isActive
         self.theme = theme
         self.canMoveLeft = canMoveLeft
         self.canMoveRight = canMoveRight
+        self.canCompareWithActive = canCompareWithActive
         self.showTrailingDivider = showTrailingDivider
         self.onSelect = onSelect
         self.onRename = onRename
@@ -225,6 +237,7 @@ public struct TabItemView: View {
         self.onCloseToTheRight = onCloseToTheRight
         self.onMoveLeft = onMoveLeft
         self.onMoveRight = onMoveRight
+        self.onCompareWithActive = onCompareWithActive
     }
 
     private static let topCornerRadius: CGFloat = 6
@@ -423,6 +436,10 @@ public struct TabItemView: View {
             Button(loc("move_tab_right")) { onMoveRight() }
         }
         if canMoveLeft || canMoveRight {
+            Divider()
+        }
+        if canCompareWithActive {
+            Button(loc("compare_with_active_tab")) { onCompareWithActive() }
             Divider()
         }
         Button(loc("close_tab")) { onClose() }

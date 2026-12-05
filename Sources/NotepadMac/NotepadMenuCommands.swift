@@ -514,6 +514,10 @@ struct ExtraMenuCommands: Commands {
                 NotificationCenter.default.post(name: .notepadToggleLuaConsole, object: nil)
             }
             .keyboardShortcut("l", modifiers: [.command, .option])
+
+            Button(localization.localized("compare_documents") + "...") {
+                NotificationCenter.default.post(name: .notepadShowDocumentCompare, object: nil)
+            }
         }
 
         CommandGroup(replacing: .help) {

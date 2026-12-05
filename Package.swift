@@ -51,7 +51,9 @@ let package = Package(
             targets: ["CPCRE2"]
         )
     ],
-    dependencies: [],
+    dependencies: [
+        .package(url: "https://github.com/tonyarnold/Differ.git", exact: "1.4.6")
+    ],
     targets: [
         .target(
             name: "CLua",
@@ -133,7 +135,8 @@ let package = Package(
                 "ScintillaCocoa",
                 "CLua",
                 "CUchardet",
-                "CPCRE2"
+                "CPCRE2",
+                .product(name: "Differ", package: "Differ")
             ],
             path: "Sources/NotepadMac"
         ),
@@ -144,7 +147,8 @@ let package = Package(
                 "ScintillaCocoa",
                 "CLua",
                 "CUchardet",
-                "CPCRE2"
+                "CPCRE2",
+                .product(name: "Differ", package: "Differ")
             ],
             path: "Tests/NotepadMacTests"
         )

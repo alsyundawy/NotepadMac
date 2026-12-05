@@ -52,6 +52,9 @@ public final class DocumentManager: ObservableObject, EditorActionDelegate {
     @Published public var isToolsDialogPresented: Bool = false
     @Published public var toolsDialogTab: Int = 0
     @Published public var isCheckUpdatePresented: Bool = false
+    @Published public var isDocumentComparePresented: Bool = false
+    @Published public var compareLeftDocumentID: UUID?
+    @Published public var compareRightDocumentID: UUID?
     @Published public var targetLineInput: String = ""
 
     // Autosave & Crash Recovery
@@ -114,6 +117,18 @@ public final class DocumentManager: ObservableObject, EditorActionDelegate {
         set {
             activeDocumentID = newValue?.id
         }
+    }
+
+    // MARK: - Document Compare
+
+    public func openCompare(left leftID: UUID? = nil, right rightID: UUID? = nil) {
+        let resolvedLeft = leftID ?? activeDocumentID ?? documents.first?.id
+        let resolvedRight = rightID
+            ?? documents.first(where: { $0.id != resolvedLeft })?.id
+            ?? resolvedLeft
+        compareLeftDocumentID = resolvedLeft
+        compareRightDocumentID = resolvedRight
+        isDocumentComparePresented = true
     }
 
     // MARK: - Document Actions

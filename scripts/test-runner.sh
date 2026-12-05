@@ -255,6 +255,16 @@ var threwRedos = false
 do { _ = try PCRE2RegexEngine.findFirst(pattern: "(a+)+$", in: String(repeating: "a", count: 32) + "!") } catch { threwRedos = true }
 require(threwRedos, "PCRE2 ReDoS guard failed")
 
+// 11. DocumentDiffService (Differ) checks
+let diffSame = DocumentDiffService.compare(left: "alpha\nbeta", right: "alpha\nbeta")
+require(diffSame.count == 2 && diffSame.allSatisfy { $0.kind == .unchanged }, "Identical diff check failed")
+let diffMod = DocumentDiffService.compare(left: "a\nold\nc", right: "a\nnew\nc")
+require(diffMod.count == 3 && diffMod[1].kind == .modified && diffMod[1].leftLine == 2 && diffMod[1].rightLine == 2, "Modified row check failed")
+let diffCrlf = DocumentDiffService.compare(left: "x\r\ny", right: "x\ny")
+require(diffCrlf.allSatisfy { $0.kind == .unchanged }, "CRLF normalization diff failed")
+dm.openCompare(left: d1.id, right: d2.id)
+require(dm.isDocumentComparePresented && dm.compareLeftDocumentID == d1.id && dm.compareRightDocumentID == d2.id, "Compare state check failed")
+
 print("✅ All NotepadMac v\(AppMetadata.version) empirical checks PASSED!")
 print("   Languages verified in Lexilla \(AppMetadata.lexillaVersion): \(registry.languages.count)")
 print("   Scintilla Cocoa \(AppMetadata.scintillaVersion) + CLua \(AppMetadata.luaVersion) verified OK")

@@ -334,7 +334,19 @@ public final class LocalizationManager: ObservableObject {
             "title_empty_error": "Document name cannot be empty.",
             "invalid_filename_error": "Document name cannot contain path separators.",
             "file_exists_error": "A file with this name already exists in this folder.",
-            "rename_failed_error": "Failed to rename file: %@"
+            "rename_failed_error": "Failed to rename file: %@",
+
+            // Document Compare (v1.2.0)
+            "compare_documents": "Compare Documents",
+            "compare_with_active_tab": "Compare With Active Tab",
+            "left_document": "Left",
+            "right_document": "Right",
+            "swap_sides": "Swap Documents",
+            "only_changes": "Only Changes",
+            "added_label": "added",
+            "removed_label": "removed",
+            "modified_label": "modified",
+            "no_differences_found": "No differences between selected documents"
         ],
         .indonesian: [
             // App & General
@@ -588,7 +600,19 @@ public final class LocalizationManager: ObservableObject {
             "title_empty_error": "Nama dokumen tidak boleh kosong.",
             "invalid_filename_error": "Nama berkas tidak boleh mengandung pemisah jalur.",
             "file_exists_error": "Berkas dengan nama tersebut sudah ada di folder ini.",
-            "rename_failed_error": "Gagal mengganti nama berkas: %@"
+            "rename_failed_error": "Gagal mengganti nama berkas: %@",
+
+            // Document Compare (v1.2.0)
+            "compare_documents": "Bandingkan Dokumen",
+            "compare_with_active_tab": "Bandingkan dengan Tab Aktif",
+            "left_document": "Kiri",
+            "right_document": "Kanan",
+            "swap_sides": "Tukar Sisi Dokumen",
+            "only_changes": "Hanya Perubahan",
+            "added_label": "ditambah",
+            "removed_label": "dihapus",
+            "modified_label": "diubah",
+            "no_differences_found": "Tidak ada perbedaan antar dokumen yang dipilih"
         ]
     ]
 }

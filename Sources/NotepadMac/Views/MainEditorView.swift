@@ -63,6 +63,9 @@ public struct MainEditorView: View {
         .sheet(isPresented: $documentManager.isRenameTabPresented) {
             RenameTabSheet(documentManager: documentManager)
         }
+        .sheet(isPresented: $documentManager.isDocumentComparePresented) {
+            DocumentCompareView(documentManager: documentManager)
+        }
         .applyDocumentNotifications(manager: documentManager)
         .applyViewTogglesNotifications(manager: documentManager)
         .applyZoomAndSelectionNotifications(manager: documentManager)
@@ -273,6 +276,9 @@ private extension View {
             }
             .onReceive(NotificationCenter.default.publisher(for: .notepadShowCheckUpdate)) { _ in
                 manager.showCheckForUpdates()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .notepadShowDocumentCompare)) { _ in
+                manager.openCompare()
             }
             .onReceive(NotificationCenter.default.publisher(for: .notepadQuitApp)) { _ in
                 NSApp.terminate(nil)

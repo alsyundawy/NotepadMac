@@ -247,5 +247,20 @@ swiftc \
   -lc++ -framework AppKit -framework SwiftUI -framework Cocoa -framework QuartzCore -framework Security -framework CryptoKit \
   -o "${RUNNER_BIN}"
 
+verify_static_linkage() {
+  local target_bin="$1"
+  [[ -f ${target_bin} ]] || return 0
+  local bad_dylibs
+  bad_dylibs=$(otool -L "${target_bin}" | tail -n +2 | grep -E '^[[:space:]]*(/usr/local/|/opt/homebrew/|/Users/|/Library/)' || true)
+  if [[ -n ${bad_dylibs} ]]; then
+    echo "❌ Non-system dynamic library detected in ${target_bin}:" >&2
+    echo "${bad_dylibs}" >&2
+    exit 1
+  fi
+}
+
+verify_static_linkage "${RUNNER_BIN}"
+verify_static_linkage "${BIN_PATH}/NotepadMac"
+
 "${RUNNER_BIN}"
 echo "=== All NotepadMac Unit & Engine Tests Passed Successfully ==="

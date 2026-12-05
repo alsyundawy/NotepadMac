@@ -117,10 +117,28 @@ public final class EditorDocument: Identifiable, ObservableObject, Hashable {
         switch encoding {
         case .utf8: return "UTF-8"
         case .utf16: return "UTF-16"
+        case .utf16LittleEndian: return "UTF-16LE"
+        case .utf16BigEndian: return "UTF-16BE"
+        case .utf32LittleEndian: return "UTF-32LE"
+        case .utf32BigEndian: return "UTF-32BE"
         case .ascii: return "ASCII"
-        case .isoLatin1: return "ISO-Latin-1"
+        case .isoLatin1: return "ISO-8859-1"
+        case .isoLatin2: return "ISO-8859-2"
         case .macOSRoman: return "Mac Roman"
-        default: return "Unicode"
+        case .shiftJIS: return "Shift_JIS"
+        case .japaneseEUC: return "EUC-JP"
+        case .iso2022JP: return "ISO-2022-JP"
+        case .windowsCP1250: return "Windows-1250"
+        case .windowsCP1251: return "Windows-1251"
+        case .windowsCP1252: return "Windows-1252"
+        case .windowsCP1253: return "Windows-1253"
+        case .windowsCP1254: return "Windows-1254"
+        default:
+            let cfEncoding = CFStringConvertNSStringEncodingToEncoding(encoding.rawValue)
+            if let iana = CFStringConvertEncodingToIANACharSetName(cfEncoding) as String?, !iana.isEmpty {
+                return iana.uppercased()
+            }
+            return "Unicode"
         }
     }
 

@@ -7,6 +7,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.2.0] - 2026-12-06
+
+### Highlights: Zero-Dylib Static Toolchain Expansion — Charset Detection, PCRE2 Regex, Diff Compare, GFM Markdown Preview, Tree-Sitter Symbol Outline, LPeg + luautf8, Native Spellcheck & Git Gutter
+
+NotepadMac v1.2.0 delivers eight statically linked developer capabilities with zero third-party `.dylib` dependencies while preserving full **macOS 10.15 Catalina (`x86_64`)** and **Apple Silicon (`arm64`)** Universal binary compatibility.
+
+### Added in v1.2.0
+
+- **Automatic Encoding Detection (`Sources/CUchardet` — `uchardet 0.0.8`)**:
+  - Added `EncodingDetector` and updated `DocumentManager.decodeFileData` for UTF BOM fast-paths plus statistical charset detection (Shift_JIS, EUC-KR, Big5, GB18030, ISO-8859-1, Windows-1252, UTF-8).
+- **Perl-Compatible Regex Engine (`Sources/CPCRE2` — `PCRE2 10.45`)**:
+  - Added `PCRE2RegexEngine` (`SUPPORT_UNICODE`, `SUPPORT_JIT=OFF`) with ReDoS bounds (`match_limit = 50,000`, `depth_limit = 250`) powering all regex Find, Replace, Count, Mark All, and Smart Highlight paths.
+- **Side-by-Side Document Compare (`Differ 1.4.6`)**:
+  - Added `DocumentDiffService` and `DocumentCompareView`, reachable via **Compare Documents...** or the tab right-click menu (**Compare With Active Tab**), with `Only Changes` filtering and document swap.
+- **Sandboxed Markdown Live Preview (`Sources/CMarkdown` — `cmark-gfm 0.29.0.gfm.12`)**:
+  - Added `MarkdownPreviewRenderer` + `MarkdownPreviewPane` (`⌥⌘M`) supporting GFM tables, strikethrough, autolinks, tagfilter, task lists, theme-matched CSS, strict CSP, omitted `CMARK_OPT_UNSAFE`, and JavaScript disabled in `WKWebView`.
+- **Tree-Sitter AST Symbol Outline (`Sources/CTreeSitter` — `tree-sitter 0.27.2`)**:
+  - Bundled the C11 runtime and 7 MIT grammars (**Swift, C/C++, Python, JavaScript/TypeScript, Lua, JSON, Rust**) driving `SymbolOutlineService` and Catalina-compatible `SymbolOutlineSidebar` (`⌥⌘O`) with `SCI_ENSUREVISIBLEENFORCEPOLICY` jump-to-line support.
+- **Lua 5.5.1 Standard Extensions (`Sources/CLuaExtensions` — `LPeg 1.1.0` & `luautf8 0.3.0`)**:
+  - Preloaded `lpeg` and `luautf8` into Lua's `package.preload` without symbol collisions with built-in Lua `utf8`, while keeping filesystem `lfs` disabled inside the sandbox.
+- **Native Spelling Checker (`NSSpellChecker`)**:
+  - Added `SpellCheckService` (`⌥⌘;`) rendering Scintilla Indicator `9` squiggles with UTF-8 byte offset translation and `NSMenuDelegate` right-click spelling suggestions, Ignore Spelling, and Learn Spelling.
+- **Git CLI Gutter & Branch Badge (`GitGutterService`)**:
+  - Added asynchronous timeout-guarded `/usr/bin/git` CLI inspection (`diff --unified=0`, `symbolic-ref --short HEAD`) rendering added/modified/deleted line indicators in Scintilla Margin `3` alongside an active branch badge in the status bar.
+
+### Verified in v1.2.0
+
+- Verified clean Universal Mach-O build (`build/NotepadMac-1.2.0-macOS-Universal.dmg` `11.2 MiB`, SHA-256 `80c5a69f17b7ca01928e8ff5fd2252046da88612bcc433aa78f6134b64d26c7a`; `.zip` `10.0 MiB`, SHA-256 `3e96734f642062e3bd741115fef6898f4ce405fde4b0c07ef0b660c52d4607de`), `vtool` (`x86_64` minos `10.15`, `arm64` minos `11.0`), `otool -L` static linkage gate, `swiftlint --strict`, `shellcheck`, `shfmt`, and `./scripts/test-runner.sh`.
+
+---
+
 ## [1.1.0] - 2026-12-05
 
 ### Highlights: Scintilla 5.7.0 & Lexilla 5.6.0, 94 Languages, Top-Corner Attached Tabs, macOS 10.15 Catalina Support, Full Bilingual UI & 38-Pillar Security/Reliability Audit

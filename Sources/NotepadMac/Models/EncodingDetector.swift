@@ -86,13 +86,17 @@ public enum EncodingDetector {
     }
 
     private static func detectBOM(in data: Data) -> DetectedEncoding? {
-        if data.count >= 3, data[0] == 0xEF, data[1] == 0xBB, data[2] == 0xBF {
+        let base = data.startIndex
+        if data.count >= 3,
+           data[base] == 0xEF,
+           data[base + 1] == 0xBB,
+           data[base + 2] == 0xBF {
             return DetectedEncoding(encoding: .utf8, ianaName: "UTF-8", hasBOM: true)
         }
         if data.count >= 2 {
-            let bom = (data[0], data[1])
+            let bom = (data[base], data[base + 1])
             if bom == (0xFF, 0xFE) {
-                if data.count >= 4, data[2] == 0x00, data[3] == 0x00 {
+                if data.count >= 4, data[base + 2] == 0x00, data[base + 3] == 0x00 {
                     return DetectedEncoding(encoding: .utf32LittleEndian, ianaName: "UTF-32LE", hasBOM: true)
                 }
                 return DetectedEncoding(encoding: .utf16, ianaName: "UTF-16LE", hasBOM: true)
@@ -101,7 +105,11 @@ public enum EncodingDetector {
                 return DetectedEncoding(encoding: .utf16, ianaName: "UTF-16BE", hasBOM: true)
             }
         }
-        if data.count >= 4, data[0] == 0x00, data[1] == 0x00, data[2] == 0xFE, data[3] == 0xFF {
+        if data.count >= 4,
+           data[base] == 0x00,
+           data[base + 1] == 0x00,
+           data[base + 2] == 0xFE,
+           data[base + 3] == 0xFF {
             return DetectedEncoding(encoding: .utf32BigEndian, ianaName: "UTF-32BE", hasBOM: true)
         }
         return nil

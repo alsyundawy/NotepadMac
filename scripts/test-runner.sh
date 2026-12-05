@@ -70,7 +70,7 @@ final class TestEditorDelegate: EditorActionDelegate {
 _ = NSApplication.shared
 
 // 1. Metadata & version assertions
-require(AppMetadata.version == "1.1.0", "AppMetadata.version != 1.1.0")
+require(AppMetadata.version == "1.2.0", "AppMetadata.version != 1.2.0")
 require(AppMetadata.minimumMacOS == "macOS 10.15", "minimumMacOS != macOS 10.15")
 require(AppMetadata.scintillaVersion == "5.7.0", "Scintilla version != 5.7.0")
 require(AppMetadata.lexillaVersion == "5.6.0", "Lexilla version != 5.6.0")
@@ -392,6 +392,40 @@ let gitRes = GitGutterService.shared.inspectFile(at: gitSampleFile)
 require(gitRes.repo?.branch == "main", "Git branch detection failed: \(gitRes.repo?.branch ?? "nil")")
 require(gitRes.markers.contains(GitLineMarker(line: 2, status: .modified)), "Git CLI modified line failed")
 require(gitRes.markers.contains(GitLineMarker(line: 4, status: .added)), "Git CLI added line failed")
+
+// 17. Security & Hardening Regression Checks
+let sbLua = LuaEngine()
+require(!sbLua.execute(script: "os.execute('id')", delegate: nil).success, "Sandbox must block os.execute")
+require(!sbLua.execute(script: "return io.open('/etc/passwd')", delegate: nil).success, "Sandbox must omit io")
+require(!sbLua.execute(script: "return debug.getregistry()", delegate: nil).success, "Sandbox must omit debug")
+require(!sbLua.execute(script: "dofile('/etc/passwd')", delegate: nil).success, "Sandbox must block dofile")
+require(!sbLua.execute(script: "while true do end", delegate: nil).success, "Sandbox must enforce instruction limit")
+require(sbLua.execute(script: "print(os.date('%Y'))", delegate: nil).success, "Safe os.date must work")
+for _ in 0..<50 {
+    require(sbLua.execute(script: "return 1, 2, 3, 4", delegate: nil).success, "Stack-safe return failed")
+    require(!sbLua.execute(script: "error({ code = 1 })", delegate: nil).success, "Non-string error failed")
+}
+
+let redosCaught: Bool
+do {
+    _ = try PCRE2RegexEngine.findFirst(
+        pattern: "(a|aa)+$",
+        in: "prefix " + String(repeating: "a", count: 40) + "!",
+        startByteOffset: 7
+    )
+    redosCaught = false
+} catch PCRE2RegexError.executionLimit {
+    redosCaught = true
+} catch {
+    redosCaught = false
+}
+require(redosCaught, "PCRE2 runtime limit past offset 0 must classify as .executionLimit")
+
+let cspCheck = MarkdownPreviewRenderer.renderHTML(markdown: "# hi", theme: .sparkNotepadLight)
+require(cspCheck.contains("img-src data:;") && !cspCheck.contains("img-src data: https:"), "Markdown CSP must block remote img-src")
+require(EditorDocument(encoding: .shiftJIS).encodingName == "Shift_JIS", "Shift_JIS encodingName mismatch")
+let slicedBomData = Data([0xAA, 0xEF, 0xBB, 0xBF, 0x61]).dropFirst()
+require(EncodingDetector.detect(data: slicedBomData).hasBOM, "Data slice BOM detection failed")
 
 print("✅ All NotepadMac v\(AppMetadata.version) empirical checks PASSED!")
 print("   Languages verified in Lexilla \(AppMetadata.lexillaVersion): \(registry.languages.count)")

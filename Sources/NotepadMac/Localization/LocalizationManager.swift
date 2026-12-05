@@ -300,7 +300,7 @@ public final class LocalizationManager: ObservableObject {
             "checking_for_updates": "Checking for updates from GitHub...",
             "up_to_date": "You are using the latest version of NotepadMac!",
             "new_release_available": "New release %@ is available on GitHub!",
-            "update_check_failed": "Unable to reach GitHub right now. You are running v1.1.0.",
+            "update_check_failed": "Unable to reach GitHub right now. You are running v1.2.0.",
             "check_again": "Check Again",
             "visit_releases": "Visit GitHub Releases",
 
@@ -574,7 +574,7 @@ public final class LocalizationManager: ObservableObject {
             "checking_for_updates": "Memeriksa pembaruan dari GitHub...",
             "up_to_date": "Anda menggunakan versi NotepadMac paling baru!",
             "new_release_available": "Rilis baru %@ tersedia di GitHub!",
-            "update_check_failed": "Tidak dapat menghubungi GitHub saat ini. Anda menjalankan v1.1.0.",
+            "update_check_failed": "Tidak dapat menghubungi GitHub saat ini. Anda menjalankan v1.2.0.",
             "check_again": "Periksa Lagi",
             "visit_releases": "Kunjungi Rilis GitHub",
 

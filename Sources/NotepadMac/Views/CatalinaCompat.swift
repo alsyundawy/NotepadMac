@@ -172,18 +172,34 @@ public extension View {
     }
 }
 
+private final class CatalinaValueBox<Value> {
+    var lastValue: Value?
+}
+
 private struct CatalinaOnChangeModifier<Value: Equatable>: ViewModifier {
     let value: Value
     let action: (Value) -> Void
-    @State private var previousValue: Value?
+    @State private var box = CatalinaValueBox<Value>()
 
     func body(content: Content) -> some View {
-        content.onReceive(Just(value)) { current in
-            if let prev = previousValue, prev != current {
-                action(current)
+        content
+            .onAppear {
+                if box.lastValue == nil {
+                    box.lastValue = value
+                }
             }
-            previousValue = current
-        }
+            .onReceive(Just(value)) { current in
+                guard let prev = box.lastValue else {
+                    box.lastValue = current
+                    return
+                }
+                if prev != current {
+                    box.lastValue = current
+                    DispatchQueue.main.async {
+                        action(current)
+                    }
+                }
+            }
     }
 }
 
@@ -267,10 +283,18 @@ private struct CatalinaTextView: NSViewRepresentable {
     }
 
     func updateNSView(_ nsView: NSScrollView, context: Context) {
+        context.coordinator.parent = self
         guard let tv = nsView.documentView as? NSTextView else { return }
+        if tv.font != font {
+            tv.font = font
+        }
         if !context.coordinator.isUpdating && tv.string != text {
             tv.string = text
         }
+    }
+
+    static func dismantleNSView(_ nsView: NSScrollView, coordinator: Coordinator) {
+        (nsView.documentView as? NSTextView)?.delegate = nil
     }
 
     final class Coordinator: NSObject, NSTextViewDelegate {
@@ -333,15 +357,25 @@ private struct CatalinaColorWell: NSViewRepresentable {
 
     func makeNSView(context: Context) -> NSColorWell {
         let well = NSColorWell()
+        well.color = Self.resolveNSColor(from: selection)
         well.target = context.coordinator
         well.action = #selector(Coordinator.colorChanged(_:))
         return well
     }
 
     func updateNSView(_ nsView: NSColorWell, context: Context) {
-        if #available(macOS 11.0, *) {
-            nsView.color = NSColor(selection)
+        context.coordinator.parent = self
+        let resolved = Self.resolveNSColor(from: selection)
+        if nsView.color != resolved {
+            nsView.color = resolved
         }
+    }
+
+    private static func resolveNSColor(from color: Color) -> NSColor {
+        if #available(macOS 11.0, *) {
+            return NSColor(color)
+        }
+        return NSColor(hex: color.toHex())
     }
 
     final class Coordinator: NSObject {

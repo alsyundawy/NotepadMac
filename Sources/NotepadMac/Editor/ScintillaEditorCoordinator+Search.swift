@@ -256,12 +256,13 @@ extension ScintillaEditorCoordinator {
         do {
             var matched: RegexMatchResult?
             if options.backwards {
+                let stepBack = selStart == selEnd ? max(0, selStart - 1) : selStart
                 matched = try PCRE2RegexEngine.findPrevious(
                     pattern: query,
                     in: fullText,
                     matchCase: options.matchCase,
                     wholeWord: options.wholeWord,
-                    beforeByteOffset: selStart
+                    beforeByteOffset: stepBack
                 )
                 if matched == nil && options.wrap {
                     matched = try PCRE2RegexEngine.findPrevious(
@@ -273,12 +274,13 @@ extension ScintillaEditorCoordinator {
                     )
                 }
             } else {
+                let stepForward = selStart == selEnd ? min(fullText.utf8.count, selEnd + 1) : selEnd
                 matched = try PCRE2RegexEngine.findFirst(
                     pattern: query,
                     in: fullText,
                     matchCase: options.matchCase,
                     wholeWord: options.wholeWord,
-                    startByteOffset: selEnd
+                    startByteOffset: stepForward
                 )
                 if matched == nil && options.wrap {
                     matched = try PCRE2RegexEngine.findFirst(
@@ -351,16 +353,17 @@ extension ScintillaEditorCoordinator {
             ) ?? utf8.endIndex
             if let selected = String(utf8[startIdx..<endIdx]) {
                 if isRegex {
-                    let anchored = wholeWord ? "\\A\\b(?:\(query))\\b\\z" : "\\A(?:\(query))\\z"
                     if let rxMatch = try? PCRE2RegexEngine.findFirst(
-                        pattern: anchored,
-                        in: selected,
-                        matchCase: matchCase
-                    ) {
+                        pattern: query,
+                        in: fullText,
+                        matchCase: matchCase,
+                        wholeWord: wholeWord,
+                        startByteOffset: selStart
+                    ), rxMatch.utf8Range == selStart..<selEnd {
                         selectionMatches = true
                         effectiveReplacement = PCRE2RegexEngine.expandReplacement(
                             template: replace,
-                            in: selected,
+                            in: fullText,
                             match: rxMatch
                         )
                     }
@@ -414,8 +417,17 @@ extension ScintillaEditorCoordinator {
                     wholeWord: wholeWord
                 )
                 if replacement.count > 0 {
+                    let docLen = max(0, view.message(UInt32(SCI_GETLENGTH)))
                     view.message(UInt32(2078)) // SCI_BEGINUNDOACTION
-                    view.setString(replacement.result)
+                    view.message(SciMsg.setTargetStart, wParam: 0)
+                    view.message(SciMsg.setTargetEnd, wParam: UInt(docLen))
+                    replacement.result.withCString { cRepl in
+                        _ = view.message(
+                            SciMsg.replaceTarget,
+                            wParam: UInt(replacement.result.utf8.count),
+                            lParam: Int(bitPattern: cRepl)
+                        )
+                    }
                     view.message(UInt32(2079)) // SCI_ENDUNDOACTION
                     notifySearchStatus("Replaced \(replacement.count) occurrence(s)")
                 } else {

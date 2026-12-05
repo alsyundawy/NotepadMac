@@ -26,9 +26,13 @@ static void np_attach_ext(cmark_parser *parser, const char *name) {
 }
 
 char *np_cmark_render_gfm_html(const char *markdown, size_t len) {
+    if (markdown == NULL) {
+        return NULL;
+    }
+
     cmark_gfm_core_extensions_ensure_registered();
 
-    const int options = CMARK_OPT_DEFAULT;
+    const int options = CMARK_OPT_DEFAULT | CMARK_OPT_VALIDATE_UTF8;
     cmark_parser *parser = cmark_parser_new(options);
     if (parser == NULL) {
         return NULL;
@@ -40,8 +44,7 @@ char *np_cmark_render_gfm_html(const char *markdown, size_t len) {
     np_attach_ext(parser, "tagfilter");
     np_attach_ext(parser, "tasklist");
 
-    const char *safe_input = (markdown != NULL) ? markdown : "";
-    cmark_parser_feed(parser, safe_input, len);
+    cmark_parser_feed(parser, markdown, len);
     cmark_node *doc = cmark_parser_finish(parser);
     if (doc == NULL) {
         cmark_parser_free(parser);

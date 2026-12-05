@@ -307,7 +307,7 @@ public enum PCRE2RegexEngine {
                 String(cString: cPtr)
             }
         }
-        if err.offset > 0 || err.code >= 100 {
+        if err.code >= 100 {
             return .invalidPattern(message: message, offset: Int(err.offset))
         }
         return .executionLimit(message: message)

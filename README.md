@@ -5,20 +5,24 @@
 [![MegaLinter](https://github.com/alsyundawy/NotepadMac/actions/workflows/mega-linter.yml/badge.svg)](https://github.com/alsyundawy/NotepadMac/actions/workflows/mega-linter.yml)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
-**NotepadMac v1.1.0** is a native, fast, security-hardened macOS text & source code editor built with **SwiftUI**, **AppKit**, **Scintilla Cocoa 5.7.0**, **Lexilla 5.6.0**, and an embedded sandboxed **Lua 5.5.1** scripting engine—running natively as a Universal Mach-O binary on **Apple Silicon (`arm64`, macOS 11.0+)** and **Intel (`x86_64`, macOS 10.15 Catalina+)**.
+**NotepadMac v1.2.0** is a native, fast, security-hardened macOS text & source code editor built with **SwiftUI**, **AppKit**, **Scintilla Cocoa 5.7.0**, **Lexilla 5.6.0**, and an embedded sandboxed **Lua 5.5.1** scripting engine—running natively as a Universal Mach-O binary on **Apple Silicon (`arm64`, macOS 11.0+)** and **Intel (`x86_64`, macOS 10.15 Catalina+)**.
 
-> **Documentation & Guides**: [User & Developer Guide (`GUIDE.md`)](GUIDE.md) • [Changelog (`CHANGELOG.md`)](CHANGELOG.md) • [Engineering Notes (`DOCNOTE.md`)](DOCNOTE.md) • [Technical Spec (`SPEC.md`)](SPEC.md)
+> **Documentation & Guides**: [User & Developer Guide (`GUIDE.md`)](GUIDE.md) • [Changelog (`CHANGELOG.md`)](CHANGELOG.md) • [Engineering Notes (`DOCNOTE.md`)](DOCNOTE.md) • [Technical Spec (`SPEC.md`)](SPEC.md) • [Third-Party Notices (`THIRD_PARTY_NOTICES.md`)](THIRD_PARTY_NOTICES.md)
 
 ---
 
-## Key Features (`v1.1.0`)
+## Key Features (`v1.2.0`)
 
 - **Scintilla 5.7.0 & Lexilla 5.6.0 (`C++20`)**: Hardware-accelerated editing, multi-selection, hierarchical code folding, smart highlight occurrences, brace matching, configurable tab width / space indentation, and **94 supported languages** across Core, Modern, Data, and Extended cohorts.
-- **NotepadNext-Inspired Attached Tab Strip**: Clean uniform `30 pt` tabs with gentle `6 pt` top-two-corner rounding, inset `2 pt` active accent bar (zero corner bleed), borderless resting tabs with `1 pt` dividers, right-click rename/move/color tagging, and zero stiff tab animations.
+- **Automatic Charset Detection (`uchardet 0.0.8`)**: Automatically detects legacy and international file encodings (UTF-8, UTF-16/32 BOM, Shift_JIS, EUC-KR, Big5, GB18030, ISO-8859-1, Windows-1252, and more) cleanly on file open.
+- **Perl-Compatible Regex Search & Replace (`PCRE2 10.45`)**: Full Unicode/UCP PCRE2 pattern matching in Find, Replace, Count, Mark All, and Smart Highlight with bounded ReDoS protection (`match_limit = 50,000`, `depth_limit = 250`).
+- **Side-by-Side Document Compare (`Differ 1.4.6`)**: Compare any two open tabs side-by-side (`Compare With Active Tab` context menu or `Compare Documents...`) with line numbers, added/removed/modified highlighting, `Only Changes` filter, and swap button.
+- **Sandboxed Markdown Live Preview (`cmark-gfm 0.29.0.gfm.12`)**: Split-pane GFM preview (`⌥⌘M`) supporting tables, task lists, strikethrough, autolinks, active theme CSS synchronization, strict CSP, `CMARK_OPT_UNSAFE` disabled, and JavaScript disabled in `WKWebView`.
+- **Tree-Sitter AST Symbol Outline (`tree-sitter 0.27.2`, `⌥⌘O`)**: Parallel AST sidebar for **Swift, C/C++, Python, JavaScript/TypeScript, Lua, JSON, and Rust** with live symbol filtering and click-to-jump navigation.
+- **Native Spelling & Git Gutter Integrations**: Real-time AppKit `NSSpellChecker` squiggles (`⌥⌘;`, Indicator `9`) with right-click suggestions, plus asynchronous `/usr/bin/git` CLI diff bars in Scintilla Margin `3` and branch status in the footer.
+- **Lua 5.5.1 + `LPeg 1.1.0` & `luautf8 0.3.0` (`⌥⌘L`)**: Automate buffer edits cleanly with full PEG pattern parsing and Unicode UTF-8 string utilities inside an isolated Lua sandbox (`lfs` disabled).
 - **Catalina 10.15+ Universal Architecture**: Dual `x86_64` (`minos 10.15`) + `arm64` (`11.0`) Mach-O binary with dedicated `CatalinaAppRunner` and `CatalinaCompat` UI adapters and **zero third-party runtime `.dylib` dependencies**.
-- **Full Bilingual UI (`English` & `Bahasa Indonesia`)**: Reactive live translation across all 226 synchronized keys in menus, editor right-click context menus, status bar, preferences, crash recovery, and tools dialogs.
-- **Modern Find, Replace & Mark Hub (`⌘F` / `⌥⌘F` / `⇧⌘M`)**: Regex search, Whole Word, Match Case, Wrap Around, inline Find Bar (`⇧⌘F`), bookmark line gutter (`🔖`), highlight indicators, and Copy Marked Text.
-- **Embedded Lua 5.5.1 Scripting Console (`⌥⌘L`)**: Automate buffer edits cleanly using `editor.getText()`, `editor.setText()`, `editor.insertText()`, `editor.getLineCount()`, `editor.getCurrentLine()`, `editor.clear()`, `editor.zoomIn()`, `editor.zoomOut()`, and `print(...)`.
+- **Full Bilingual UI (`English` & `Bahasa Indonesia`)**: Reactive live translation across menus, editor right-click context menus, status bar, preferences, crash recovery, compare/outline panes, and tools dialogs.
 - **Developer & Security Tools Hub (`⌃⌘T`)**:
   - **Hashes & File Checksum**: MD5, SHA-1, SHA-256, SHA-384, SHA-512, IEEE 802.3 CRC32, memory-mapped file hashing, and two-file byte comparison.
   - **Encryption**: AES-256-GCM with PBKDF2-HMAC-SHA256 (`100,000` iterations, random 16-byte salt, `NPMENC01:`) and password strength evaluation.
@@ -27,14 +31,14 @@
 
 ---
 
-## Download & Checksums (`v1.1.0`)
+## Download & Checksums (`v1.2.0`)
 
 Prebuilt signed Universal binaries are available via [GitHub Releases](https://github.com/alsyundawy/NotepadMac/releases):
 
-| Package                                | Architecture                 | Size     | SHA-256                                                            |
-| :------------------------------------- | :--------------------------- | :------- | :----------------------------------------------------------------- |
-| `NotepadMac-1.1.0-macOS-Universal.dmg` | Universal (`x86_64`/`arm64`) | `5.9 MB` | `38df4de714aa3e53b4000b11e84c07d9c3ec83fc46b69b1eb95d3606920cea27` |
-| `NotepadMac-1.1.0-macOS-Universal.zip` | Universal (`x86_64`/`arm64`) | `5.1 MB` | `89c20cf0aa676c71e24b48aa9cf5eff0df54441481edb006d22ecfcf6189ff28` |
+| Package                                | Architecture                 | Size       | SHA-256                                                            |
+| :------------------------------------- | :--------------------------- | :--------- | :----------------------------------------------------------------- |
+| `NotepadMac-1.2.0-macOS-Universal.dmg` | Universal (`x86_64`/`arm64`) | `11.2 MiB` | `80c5a69f17b7ca01928e8ff5fd2252046da88612bcc433aa78f6134b64d26c7a` |
+| `NotepadMac-1.2.0-macOS-Universal.zip` | Universal (`x86_64`/`arm64`) | `10.0 MiB` | `3e96734f642062e3bd741115fef6898f4ce405fde4b0c07ef0b660c52d4607de` |
 
 See the complete walkthrough and keyboard shortcut table in [GUIDE.md](GUIDE.md).
 

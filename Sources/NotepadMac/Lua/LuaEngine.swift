@@ -58,13 +58,52 @@ public final class LuaEngine {
         }
     }
 
+    private static let maxInstructionsPerExecution: Int32 = 2_000_000
+
     private func initLuaState() {
         luaStatePtr = luaL_newstate()
         guard let state = luaStatePtr else { return }
-        lua_open_all_libs(state)
+        lua_open_sandbox_libs(state)
+        hardenSandboxGlobals(state)
         clua_preload_extensions(state)
         setupPrintRedirection()
         setupEditorTable()
+    }
+
+    private func hardenSandboxGlobals(_ state: OpaquePointer) {
+        for blockedGlobal in ["dofile", "loadfile"] {
+            lua_pushnil(state)
+            lua_setglobal(state, blockedGlobal)
+        }
+
+        lua_getglobal(state, "os")
+        if lua_type(state, -1) == LUA_TTABLE {
+            for blockedOS in ["execute", "exit", "getenv", "remove", "rename", "setlocale", "tmpname"] {
+                lua_pushnil(state)
+                lua_setfield(state, -2, blockedOS)
+            }
+        }
+        lua_settop(state, -2)
+
+        lua_getglobal(state, "package")
+        if lua_type(state, -1) == LUA_TTABLE {
+            lua_pushnil(state)
+            lua_setfield(state, -2, "loadlib")
+            lua_pushstring(state, "")
+            lua_setfield(state, -2, "path")
+            lua_pushstring(state, "")
+            lua_setfield(state, -2, "cpath")
+
+            lua_getfield(state, -1, "searchers")
+            if lua_type(state, -1) == LUA_TTABLE {
+                for idx in 2...8 {
+                    lua_pushnil(state)
+                    lua_rawseti(state, -2, lua_Integer(idx))
+                }
+            }
+            lua_settop(state, -2)
+        }
+        lua_settop(state, -2)
     }
 
     public func reset() {
@@ -90,10 +129,14 @@ public final class LuaEngine {
             )
         }
 
-        let enginePtr = Unmanaged.passUnretained(self).toOpaque()
-        lua_pushlightuserdata(state, enginePtr)
-        lua_setfield(state, lua_registry_index(), "notepad_engine_instance")
+        let savedTop = lua_gettop(state)
+        defer {
+            lua_disable_instruction_limit(state)
+            lua_settop(state, savedTop)
+            self.currentDelegate = nil
+        }
 
+        lua_enable_instruction_limit(state, Self.maxInstructionsPerExecution)
         let status = script.withCString { cStr in
             lua_do_string(state, cStr)
         }
@@ -103,7 +146,6 @@ public final class LuaEngine {
             let errorMsg: String
             if let errStr = lua_to_string(state, -1) {
                 errorMsg = String(cString: errStr)
-                lua_settop(state, -2)
             } else {
                 errorMsg = "Unknown Lua runtime error"
             }
@@ -130,12 +172,11 @@ public final class LuaEngine {
 
         let printFunc: @convention(c) (OpaquePointer?) -> Int32 = { statePtr in
             guard let statePtr = statePtr else { return 0 }
-            lua_getfield(statePtr, lua_registry_index(), "notepad_engine_instance")
-            guard let rawPtr = lua_touserdata(statePtr, -1) else {
-                lua_settop(statePtr, -2)
+            let engineIdx = lua_upvalue_index(1)
+            guard lua_is_lightuserdata_value(statePtr, engineIdx) != 0,
+                  let rawPtr = lua_touserdata(statePtr, engineIdx) else {
                 return 0
             }
-            lua_settop(statePtr, -2)
 
             let engine = Unmanaged<LuaEngine>.fromOpaque(rawPtr).takeUnretainedValue()
             let nArgs = lua_gettop(statePtr)
@@ -159,7 +200,8 @@ public final class LuaEngine {
             return 0
         }
 
-        lua_pushcclosure(state, printFunc, 0)
+        lua_pushlightuserdata(state, Unmanaged.passUnretained(self).toOpaque())
+        lua_pushcclosure(state, printFunc, 1)
         lua_setglobal(state, "print")
     }
 
@@ -186,17 +228,15 @@ public final class LuaEngine {
 
         let cCallback: @convention(c) (OpaquePointer?) -> Int32 = { statePtr in
             guard let statePtr = statePtr else { return 0 }
-            lua_getfield(statePtr, lua_registry_index(), "notepad_engine_instance")
-            guard let rawPtr = lua_touserdata(statePtr, -1) else {
-                lua_settop(statePtr, -2)
+            let engineIdx = lua_upvalue_index(2)
+            guard lua_is_lightuserdata_value(statePtr, engineIdx) != 0,
+                  let rawPtr = lua_touserdata(statePtr, engineIdx),
+                  let nameC = lua_to_string(statePtr, lua_upvalue_index(1)) else {
                 return 0
             }
-            lua_settop(statePtr, -2)
 
             let engine = Unmanaged<LuaEngine>.fromOpaque(rawPtr).takeUnretainedValue()
             let delegate = engine.activeDelegate
-
-            guard let nameC = lua_to_string(statePtr, lua_upvalue_index(1)) else { return 0 }
             let methodName = String(cString: nameC)
 
             return LuaEngine.dispatchEditorMethod(
@@ -207,7 +247,8 @@ public final class LuaEngine {
         }
 
         lua_pushstring(state, name)
-        lua_pushcclosure(state, cCallback, 1)
+        lua_pushlightuserdata(state, Unmanaged.passUnretained(self).toOpaque())
+        lua_pushcclosure(state, cCallback, 2)
         lua_setfield(state, -2, name)
     }
 

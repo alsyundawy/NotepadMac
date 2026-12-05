@@ -42,6 +42,7 @@ public final class ScintillaEditorCoordinator: NSObject, ScintillaNotificationPr
     private var spellCheckDebounceWork: DispatchWorkItem?
     private var gitDebounceWork: DispatchWorkItem?
     private var gitGeneration: Int = 0
+    private var pendingSyncCount: Int = 0
 
     var observers: [NSObjectProtocol] = []
 
@@ -348,9 +349,9 @@ extension ScintillaEditorCoordinator {
             handleUpdateUINotification(view: view)
         } else if code == 2010 {
             handleMarginClickNotification(notif: notif, view: view)
-        } else if code == 2011 {
+        } else if code == UInt32(SCN_SAVEPOINTREACHED) {
             DispatchQueue.main.async { [weak self] in self?.parent.isModified = false }
-        } else if code == 2012 {
+        } else if code == UInt32(SCN_SAVEPOINTLEFT) {
             DispatchQueue.main.async { [weak self] in self?.parent.isModified = true }
         }
     }
@@ -359,6 +360,7 @@ extension ScintillaEditorCoordinator {
         let mask: Int32 = 0x1 | 0x2
         guard (notif.modificationType & mask) != 0 else { return }
 
+        pendingSyncCount += 1
         isUpdatingFromScintilla = true
         let newText = view.string() ?? ""
         DispatchQueue.main.async { [weak self] in
@@ -366,7 +368,8 @@ extension ScintillaEditorCoordinator {
             self.parent.text = newText
             let modify = view.message(UInt32(SCI_GETMODIFY))
             self.parent.isModified = (modify != 0)
-            self.isUpdatingFromScintilla = false
+            self.pendingSyncCount = max(0, self.pendingSyncCount - 1)
+            self.isUpdatingFromScintilla = self.pendingSyncCount > 0
             self.scheduleSpellCheck(immediate: false)
             self.scheduleGitGutterRefresh(immediate: false)
         }

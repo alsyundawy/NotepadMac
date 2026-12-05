@@ -1,12 +1,21 @@
 # NotepadMac Engineering & Architecture Release Notes (`DOCNOTE.md`)
 
-**Version**: `1.1.0` (Build `2026.12`)
-**Release Date**: `2026-12-05`
+**Version**: `1.2.0` (Build `2026.12`)
+**Release Date**: `2026-12-06`
 **Architecture**: Universal Mach-O Binary — Apple Silicon (`arm64`, macOS 11.0+) & Intel (`x86_64`, **macOS 10.15 Catalina+**)
 
 ---
 
-## 1. Engine Upgrades (`Scintilla 5.7.0` + `Lexilla 5.6.0` + `Lua 5.5.1`)
+## 1. Static Engine & Extension Stack (`v1.2.0`)
+
+- **Core Editing (`Scintilla 5.7.0` + `Lexilla 5.6.0`, `C++20`)**: Hardware-accelerated editing across 94 language profiles with Scintilla Margin `3` Git gutter indicators, Indicator `8` search/mark highlights, and Indicator `9` native spellcheck squiggles.
+- **Encoding Detection (`Sources/CUchardet` — `uchardet 0.0.8`)**: Statistical charset classification integrated into `EncodingDetector.detectEncoding` and `DocumentManager.decodeFileData` with UTF BOM fast-paths and confidence gating.
+- **Perl-Compatible Regex (`Sources/CPCRE2` — `PCRE2 10.45`)**: 8-bit UTF-8 + Unicode character property (`SUPPORT_UNICODE`) engine backing Find Next/Prev, Replace Next/All, Count, Mark All, and Regex highlights with `match_limit = 50,000` and `depth_limit = 250` ReDoS caps.
+- **Side-by-Side Document Compare (`Differ 1.4.6`)**: Myers line diffing rendered side-by-side (`DocumentCompareView`) with `Only Changes` filter, tab context menu trigger (`Compare With Active Tab`), and document swap.
+- **Sandboxed Markdown Preview (`Sources/CMarkdown` — `cmark-gfm 0.29.0.gfm.12`)**: Full GFM extensions (`table`, `strikethrough`, `autolink`, `tagfilter`, `tasklist`), strict Content-Security-Policy, omitted `CMARK_OPT_UNSAFE`, JavaScript disabled in `WKWebView`, and external link delegation.
+- **AST Symbol Outline (`Sources/CTreeSitter` — `tree-sitter 0.27.2`)**: Parallel incremental AST extraction across 7 bundled MIT grammars (`Swift`, `C/C++`, `Python`, `JavaScript/TypeScript`, `Lua`, `JSON`, `Rust`) with `OutlineGroup`-free Catalina UI (`SymbolOutlineSidebar`) and `SCI_ENSUREVISIBLEENFORCEPOLICY` jump-to-line navigation.
+- **Sandboxed Lua 5.5.1 + Extensions (`Sources/CLuaExtensions` — `LPeg 1.1.0`, `luautf8 0.3.0`)**: Preloaded into `package.preload` (`require("lpeg")`, `require("luautf8")`) without `luaopen_utf8` symbol collisions and with `lfs` omitted for strict sandbox isolation.
+- **Native Spelling & Git CLI Gutter**: AppKit `NSSpellChecker` with dynamic `NSMenuDelegate` right-click suggestions + UTF-8 byte translation, plus timeout-guarded async `/usr/bin/git` CLI (`diff --unified=0`, `symbolic-ref --short HEAD`) without `libgit2` overhead.
 
 - **Scintilla Cocoa 5.7.0**:
   - Updated all core `include/`, `src/`, and `cocoa/` sources to upstream Scintilla 5.7.0 (`C++20`), including scroll-before-start bounds fixes, `SC_MULTIPASTE_EACH` handling, thin indicator drawing improvements, and updated `ScintillaBridge.mm` (`ScintillaSetLexer` cleanly resets to `nullptr` when switching back to Plain Text).
@@ -50,12 +59,12 @@
 - **VoiceOver Accessibility**:
   - Added `.accessibility(addTraits: .isButton)` and icon `.accessibility(label:)` / `.accessibility(hidden: true)` annotations compatible with macOS 10.15+.
 
-## 4. Build Artifacts, Checksums & Tooling Health (`v1.1.0`)
+## 4. Build Artifacts, Checksums & Tooling Health (`v1.2.0`)
 
-| Artifact                                     | Architecture       | Min OS Target    | Size     | SHA-256                                                            |
-| :------------------------------------------- | :----------------- | :--------------- | :------- | :----------------------------------------------------------------- |
-| `build/NotepadMac-1.1.0-macOS-Universal.dmg` | `x86_64` + `arm64` | `10.15` / `11.0` | `5.9 MB` | `38df4de714aa3e53b4000b11e84c07d9c3ec83fc46b69b1eb95d3606920cea27` |
-| `build/NotepadMac-1.1.0-macOS-Universal.zip` | `x86_64` + `arm64` | `10.15` / `11.0` | `5.1 MB` | `89c20cf0aa676c71e24b48aa9cf5eff0df54441481edb006d22ecfcf6189ff28` |
+| Artifact                                     | Architecture       | Min OS Target    | Size       | SHA-256                                                            |
+| :------------------------------------------- | :----------------- | :--------------- | :--------- | :----------------------------------------------------------------- |
+| `build/NotepadMac-1.2.0-macOS-Universal.dmg` | `x86_64` + `arm64` | `10.15` / `11.0` | `11.2 MiB` | `80c5a69f17b7ca01928e8ff5fd2252046da88612bcc433aa78f6134b64d26c7a` |
+| `build/NotepadMac-1.2.0-macOS-Universal.zip` | `x86_64` + `arm64` | `10.15` / `11.0` | `10.0 MiB` | `3e96734f642062e3bd741115fef6898f4ce405fde4b0c07ef0b660c52d4607de` |
 
 - `otool -L` verified: zero Homebrew or third-party dynamic library dependencies (`/usr/lib/` and `/System/Library/Frameworks/` only).
 - `hdiutil verify`: `VALID` CRC32 disk image verification.

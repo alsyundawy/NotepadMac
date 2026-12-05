@@ -151,14 +151,24 @@ public final class DocumentManager: ObservableObject, EditorActionDelegate {
     }
 
     public func openDocument(from url: URL) {
-        // Check if already open
-        if let existing = documents.first(where: { $0.fileURL == url }) {
+        let canonicalURL = url.resolvingSymlinksInPath().standardizedFileURL
+        // Check if already open (canonicalizing symlinks)
+        if let existing = documents.first(where: {
+            $0.fileURL?.resolvingSymlinksInPath().standardizedFileURL == canonicalURL
+        }) {
             activeDocumentID = existing.id
             return
         }
 
         do {
-            let data = try Data(contentsOf: url)
+            let maxOpenBytes = 100 * 1024 * 1024
+            if let attrs = try? FileManager.default.attributesOfItem(atPath: canonicalURL.path),
+               let fileSize = attrs[.size] as? Int,
+               fileSize > maxOpenBytes {
+                print("Refusing to load oversized file (\(fileSize) bytes): \(canonicalURL.path)")
+                return
+            }
+            let data = try Data(contentsOf: canonicalURL)
             let decoded = Self.decodeFileData(data)
             let encoding = decoded.encoding
             let content = decoded.text

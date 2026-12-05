@@ -49,29 +49,47 @@ public struct DocumentCompareView: View {
         return documentManager.documents.first(where: { $0.id != leftDoc?.id }) ?? leftDoc
     }
 
-    private var allRows: [DiffRow] {
-        DocumentDiffService.compare(
-            left: leftDoc?.content ?? "",
-            right: rightDoc?.content ?? ""
-        )
-    }
-
-    private var visibleRows: [DiffRow] {
-        showOnlyChanges ? allRows.filter { $0.kind != .unchanged } : allRows
-    }
-
     public var body: some View {
-        let rows = allRows
-        let addedCount = rows.filter { $0.kind == .inserted }.count
-        let removedCount = rows.filter { $0.kind == .deleted }.count
-        let modifiedCount = rows.filter { $0.kind == .modified }.count
+        if let left = leftDoc, let right = rightDoc {
+            DocumentCompareBody(
+                documentManager: documentManager,
+                leftDocument: left,
+                rightDocument: right,
+                showOnlyChanges: $showOnlyChanges
+            )
+        } else {
+            EmptyView()
+        }
+    }
+}
+
+private struct DocumentCompareBody: View {
+    @ObservedObject var documentManager: DocumentManager
+    @ObservedObject var leftDocument: EditorDocument
+    @ObservedObject var rightDocument: EditorDocument
+    @ObservedObject private var localization = LocalizationManager.shared
+    @Binding var showOnlyChanges: Bool
+
+    private var theme: Theme {
+        documentManager.activeTheme
+    }
+
+    var body: some View {
+        let allRows = DocumentDiffService.compare(
+            left: leftDocument.content,
+            right: rightDocument.content
+        )
+        let addedCount = allRows.filter { $0.kind == .inserted }.count
+        let removedCount = allRows.filter { $0.kind == .deleted }.count
+        let modifiedCount = allRows.filter { $0.kind == .modified }.count
+        let rows = showOnlyChanges ? allRows.filter { $0.kind != .unchanged } : allRows
 
         VStack(spacing: 0) {
             headerBar(added: addedCount, removed: removedCount, modified: modifiedCount)
             Divider()
             documentSelectorBar
             Divider()
-            diffListSection
+            diffListSection(rows: rows)
         }
         .frame(minWidth: 880, minHeight: 540)
         .background(theme.backgroundSwiftUIColor)
@@ -123,8 +141,8 @@ public struct DocumentCompareView: View {
                     .font(.system(size: 11.5, weight: .medium))
                     .foregroundColor(.secondary)
                 documentMenuButton(
-                    title: leftDoc?.title ?? "-",
-                    selectedID: leftDoc?.id
+                    title: leftDocument.title,
+                    selectedID: leftDocument.id
                 ) { chosenID in
                     documentManager.compareLeftDocumentID = chosenID
                 }
@@ -132,9 +150,10 @@ public struct DocumentCompareView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
 
             Button {
-                let prevLeft = documentManager.compareLeftDocumentID
-                documentManager.compareLeftDocumentID = documentManager.compareRightDocumentID
-                documentManager.compareRightDocumentID = prevLeft
+                let currentLeft = leftDocument.id
+                let currentRight = rightDocument.id
+                documentManager.compareLeftDocumentID = currentRight
+                documentManager.compareRightDocumentID = currentLeft
             } label: {
                 CompatSymbol("arrow.triangle.2.circlepath", size: 12, weight: .medium)
                     .padding(4)
@@ -147,8 +166,8 @@ public struct DocumentCompareView: View {
                     .font(.system(size: 11.5, weight: .medium))
                     .foregroundColor(.secondary)
                 documentMenuButton(
-                    title: rightDoc?.title ?? "-",
-                    selectedID: rightDoc?.id
+                    title: rightDocument.title,
+                    selectedID: rightDocument.id
                 ) { chosenID in
                     documentManager.compareRightDocumentID = chosenID
                 }
@@ -191,8 +210,7 @@ public struct DocumentCompareView: View {
     }
 
     @ViewBuilder
-    private var diffListSection: some View {
-        let rows = visibleRows
+    private func diffListSection(rows: [DiffRow]) -> some View {
         if rows.isEmpty {
             VStack(spacing: 8) {
                 CompatSymbol("checkmark.circle", size: 28)

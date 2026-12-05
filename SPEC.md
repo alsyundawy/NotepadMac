@@ -8,13 +8,14 @@ Target audience: Developers, sysadmins, writers, and power users who want a ligh
 
 ## 2. Tech Stack & Requirements
 
-- **Version**: 1.1.0 (`Build 2026.12`)
+- **Version**: 1.2.0 (`Build 2026.12`)
 - **Platform**: macOS 10.15 (Catalina) and later (`x86_64` 10.15+ / `arm64` 11.0+)
 - **Architecture**: Universal binary (`arm64` Apple Silicon + `x86_64` Intel)
-- **Language**: Swift 5.9+ / 6.x, Objective-C++ (C++20)
+- **Language**: Swift 5.9+ / 6.x, Objective-C++ (C++20), Static C11 (`CLua`, `CLuaExtensions`, `CPCRE2`, `CMarkdown`, `CTreeSitter`) & C++ (`CUchardet`)
 - **Editor Core**: Scintilla 5.7.0 (Cocoa port) + Lexilla 5.6.0
-- **Scripting Engine**: Embedded Lua 5.5.1 via native `CLua`
-- **UI Framework**: SwiftUI (Chrome, Toolbar, NotepadNext-style Tab Bar, Status Bar, Preferences, Lua Console) + AppKit (`NSViewRepresentable` bridge)
+- **Enhancement Engines**: `uchardet 0.0.8`, `PCRE2 10.45` (ReDoS-bounded), `Differ 1.4.6`, `cmark-gfm 0.29.0.gfm.12`, `LPeg 1.1.0` + `luautf8 0.3.0`, `tree-sitter 0.27.2` (Swift, C/C++, Python, JS, Lua, JSON, Rust), Apple `NSSpellChecker`, and async `/usr/bin/git` CLI
+- **Scripting Engine**: Embedded Lua 5.5.1 via native `CLua` + `CLuaExtensions`
+- **UI Framework**: SwiftUI (Chrome, Toolbar, NotepadNext-style Tab Bar, Status Bar, Preferences, Lua Console, Compare View, Symbol Outline, Markdown Preview) + AppKit (`NSViewRepresentable` / `WKWebView` bridge)
 - **Build System**: Swift Package Manager + Shell packaging scripts for universal `.app` bundle, `.zip`, and `.dmg`
 
 ## 3. Supported Languages & Lexers (94 Languages)
@@ -34,9 +35,9 @@ Target audience: Developers, sysadmins, writers, and power users who want a ligh
 
 - **Toolbar**: Permanent dark toolbar (`#21252b`) with productivity actions, zoom controls, Lua Console, and Tools Hub triggers.
 - **Tab Bar (`NotepadTabBar`)**: Refined NotepadNext-inspired attached top-rounded tabs (`TopRoundedRectangle` + `TabThreeSidedBorder` with smooth `6pt` circular arc on top two corners only, clean borderless resting inactive tabs with vertical hairlines, uniform `30pt` height without stiff animations or hover jitter), `2pt` sleek top accent stripe, subtle tint gradient on custom-colored tabs, quick-actions Open Tabs switcher, double-click new tab, tab reorder left/right, and zero-focus-ring close buttons.
-- **Editor Area**: `NSViewRepresentable` (`ScintillaView` 5.7.0) with lexer-aware syntax styling (`LexerSyntaxStyleMap`), line numbers, code folding margin, multi-selection + column-to-multi-edit, discrete wheel snap/acceleration, and native context menu.
-- **Find & Replace Bar / Hub**: Collapsible quick search bar and full Find/Replace/Mark modal driving native Scintilla search indicators and bookmarks.
-- **Status Bar**: Live cursor position, selection length, line count, encoding, line endings (LF/CRLF/CR), lexer switcher, and theme picker.
+- **Editor Area**: `NSViewRepresentable` (`ScintillaView` 5.7.0) with lexer-aware syntax styling (`LexerSyntaxStyleMap`), line numbers, code folding margin, Git CLI diff gutter (Margin `3`), `NSSpellChecker` red squiggles (Indicator `9`) + right-click suggestions, PCRE2 regex find/replace, multi-selection + column-to-multi-edit, and native context menu.
+- **Sidebars & Split Panes**: Tree-sitter AST Document Symbol Outline (`⌥⌘O`), sandboxed `cmark-gfm` `WKWebView` Markdown Live Preview (`⌥⌘M`), and side-by-side `Differ` Document Compare (`Compare Documents...`).
+- **Status Bar**: Live cursor position, selection length, line count, Git branch indicator, encoding, line endings (LF/CRLF/CR), lexer switcher, and theme picker.
 - **Lua Scripting Console & Tools Hub**: Interactive Lua 5.5.1 sheet (`⌘K`) + Hash, MIME, Converter, AES-256-GCM Crypto, and Web/JSON/HTML Formatter/Encryptor tools.
 
 ## 6. Commands

@@ -140,6 +140,12 @@ public struct ScintillaEditorRepresentable: NSViewRepresentable {
         ScintillaEditorCoordinator(self)
     }
 
+    public static func dismantleNSView(_ view: ScintillaView, coordinator: ScintillaEditorCoordinator) {
+        view.delegate = nil
+        view.menu = nil
+        coordinator.scintillaView = nil
+    }
+
     public func makeNSView(context: Context) -> ScintillaView {
         let view = ScintillaView(frame: .zero)
         view.delegate = context.coordinator

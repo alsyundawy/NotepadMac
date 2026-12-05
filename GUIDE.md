@@ -1,12 +1,12 @@
 # NotepadMac User & Developer Guide
 
-**Version**: `1.1.0` | **Platforms**: macOS `10.15` Catalina+ (`x86_64`) & Apple Silicon (`arm64`)
+**Version**: `1.2.0` | **Platforms**: macOS `10.15` Catalina+ (`x86_64`) & Apple Silicon (`arm64`)
 
 ---
 
 ## 1. Getting Started
 
-1. Download **`NotepadMac-1.1.0-macOS-Universal.dmg`** (or `.zip`) from [GitHub Releases](https://github.com/alsyundawy/NotepadMac/releases).
+1. Download **`NotepadMac-1.2.0-macOS-Universal.dmg`** (or `.zip`) from [GitHub Releases](https://github.com/alsyundawy/NotepadMac/releases).
 2. Drag **`NotepadMac.app`** into **`/Applications`**.
 3. On first launch (ad-hoc signed open-source binary), Control-click `NotepadMac.app` -> **Open** if Gatekeeper prompts.
 
@@ -25,7 +25,8 @@
 - **Attached Tab Strip (`NotepadNext` Style)**: Top-two-corner curved active tab sits seamlessly flush with the code surface with a top accent capsule.
 - **Tab Reordering & Context Menu**: Right-click any tab to **Rename Tab**, assign a **Tab Color** (10 presets or custom macOS color picker), **Move Tab Left / Right**, **Reveal in Finder**, **Copy Full Path**, **Close Other Tabs**, or **Close Tabs to the Right**.
 - **Unsaved Protection & Crash Recovery**: Modified tabs display a red status badge, trigger save prompts on close/quit (`Save` / `Don't Save` / `Cancel`), and save atomic SHA-256-verified snapshots every 10 seconds under `~/Library/Application Support/NotepadMac/Recovery/` (`0700` dir / `0600` files).
-- **Automatic Charset Decoding**: Files opened from disk are decoded automatically as UTF-8, UTF-16 (LE/BE BOM), or ISO-Latin-1 without silent empty truncation.
+- **Automatic Charset Decoding (`uchardet`)**: Files opened from disk are decoded automatically via statistical `uchardet 0.0.8` detection (UTF-8, UTF-16/32 BOM, Shift_JIS, EUC-KR, Big5, GB18030, ISO-8859-1, Windows-1252, and more) without silent empty truncation.
+- **Compare Documents & Live Markdown Preview**: Right-click any tab (`Compare With Active Tab`) to open side-by-side line diffs, toggle Markdown Preview (`⌥⌘M`), or inspect hierarchical AST symbols (`⌥⌘O`).
 - **Line Endings & Encoding Conversion**: Switch cleanly via **Format -> Line Endings / File Encoding** or the Status Bar menus (`Unix (LF)`, `Windows (CRLF)`, `Classic Mac (CR)`, `UTF-8`, `UTF-16`, `ASCII`, `ISO-Latin-1`).
 
 ---
@@ -43,6 +44,7 @@
 | **Edit**        | Undo / Redo                                      | `⌘Z` / `⇧⌘Z`                        |
 | **Edit**        | Cut / Copy / Paste / Select All                  | `⌘X` / `⌘C` / `⌘V` / `⌘A`           |
 | **Edit**        | Duplicate Line / Delete Line                     | `⌘D` / `⇧⌘K`                        |
+| **Edit**        | Check Spelling While Typing                      | `⌥⌘;`                               |
 | **Edit**        | Insert Date / Time (`yyyy-MM-dd HH:mm:ss`)       | `F5`                                |
 | **Search**      | Find / Replace / Mark Hub                        | `⌘F` / `⌥⌘F` / `⇧⌘M`                |
 | **Search**      | Toggle Inline Find Bar                           | `⇧⌘F`                               |
@@ -51,6 +53,7 @@
 | **Search**      | Go to Line                                       | `⌘L`                                |
 | **Format**      | UPPERCASE / lowercase                            | `⇧⌘U` / `⌥⌘U`                       |
 | **Format**      | Toggle Word Wrap                                 | `⌥Z`                                |
+| **View**        | Markdown Preview / Symbol Outline                | `⌥⌘M` / `⌥⌘O`                       |
 | **View**        | Zoom In / Zoom Out / Reset Zoom                  | `⌘+` / `⌘-` / `⌘0`                  |
 | **Tools & Lua** | Tools Hub / Hash / MIME / Convert / Crypto / Dev | `⌃⌘T` / `H` / `M` / `C` / `E` / `D` |
 | **Tools & Lua** | Lua Scripting Console                            | `⌥⌘L`                               |

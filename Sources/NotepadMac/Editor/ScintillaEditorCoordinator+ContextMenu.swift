@@ -296,11 +296,14 @@ extension ScintillaEditorCoordinator {
         if let event = NSApp.currentEvent,
            event.type == .rightMouseDown || event.type == .leftMouseDown {
             let contentView = view.scrollView?.documentView ?? view
-            let localPoint = contentView.convert(event.locationInWindow, from: nil)
+            let docPoint = contentView.convert(event.locationInWindow, from: nil)
+            let scrollOrigin = view.scrollView?.contentView.bounds.origin ?? .zero
+            let viewportX = max(0, Int(docPoint.x - scrollOrigin.x))
+            let viewportY = max(0, Int(docPoint.y - scrollOrigin.y))
             let clickPos = view.message(
                 SciMsg.positionFromPointClose,
-                wParam: UInt(max(0, Int(localPoint.x))),
-                lParam: Int(max(0, Int(localPoint.y)))
+                wParam: UInt(viewportX),
+                lParam: viewportY
             )
             if clickPos >= 0 {
                 targetPos = clickPos

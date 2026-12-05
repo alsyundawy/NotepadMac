@@ -763,8 +763,8 @@ final class NotepadMacTests: XCTestCase {
 
     // MARK: - v1.1.0 Scintilla 5.7.0, Lexilla 5.6.0 & Tab Reorder Tests
 
-    func testAppMetadataV110() {
-        XCTAssertEqual(AppMetadata.version, "1.1.0")
+    func testAppMetadataV120() {
+        XCTAssertEqual(AppMetadata.version, "1.2.0")
         XCTAssertEqual(AppMetadata.minimumMacOS, "macOS 10.15")
         XCTAssertEqual(AppMetadata.scintillaVersion, "5.7.0")
         XCTAssertEqual(AppMetadata.lexillaVersion, "5.6.0")
@@ -1274,6 +1274,48 @@ final class NotepadMacTests: XCTestCase {
         XCTAssertEqual(inspected.repo?.branch, "main")
         XCTAssertTrue(inspected.markers.contains(GitLineMarker(line: 2, status: .modified)))
         XCTAssertTrue(inspected.markers.contains(GitLineMarker(line: 4, status: .added)))
+    }
+
+    func testSecurityAuditHardeningRegressions() {
+        // 1. Strict Lua 5.5.1 sandbox verification
+        let lua = LuaEngine()
+        XCTAssertFalse(lua.execute(script: "os.execute('id')", delegate: nil).success)
+        XCTAssertFalse(lua.execute(script: "return io.open('/etc/passwd')", delegate: nil).success)
+        XCTAssertFalse(lua.execute(script: "return debug.getregistry()", delegate: nil).success)
+        XCTAssertFalse(lua.execute(script: "dofile('/etc/passwd')", delegate: nil).success)
+        XCTAssertFalse(lua.execute(script: "while true do end", delegate: nil).success)
+        XCTAssertTrue(lua.execute(script: "print(os.date('%Y'))", delegate: nil).success)
+        // Ensure stack stays clean across return values & non-string errors
+        for _ in 0..<50 {
+            XCTAssertTrue(lua.execute(script: "return 1, 2, 3, 4", delegate: nil).success)
+            XCTAssertFalse(lua.execute(script: "error({ code = 1 })", delegate: nil).success)
+        }
+
+        // 2. PCRE2 runtime match limit error classification past offset 0
+        do {
+            _ = try PCRE2RegexEngine.findFirst(
+                pattern: "(a|aa)+$",
+                in: "prefix " + String(repeating: "a", count: 40) + "!",
+                startByteOffset: 7
+            )
+            XCTFail("Expected executionLimit")
+        } catch let PCRE2RegexError.executionLimit(message) {
+            XCTAssertFalse(message.isEmpty)
+        } catch {
+            XCTFail("Unexpected error classification: \(error)")
+        }
+
+        // 3. Markdown preview strict offline CSP (no remote https image tracking)
+        let mdHtml = MarkdownPreviewRenderer.renderHTML(markdown: "![x](https://example.com/a.png)", theme: .sparkNotepadLight)
+        XCTAssertTrue(mdHtml.contains("img-src data:;"))
+        XCTAssertFalse(mdHtml.contains("img-src data: https:"))
+
+        // 4. EditorDocument.encodingName & Data slice BOM detection
+        let sjisDoc = EditorDocument(encoding: .shiftJIS)
+        XCTAssertEqual(sjisDoc.encodingName, "Shift_JIS")
+        let slicedBom = Data([0xAA, 0xEF, 0xBB, 0xBF, 0x61]).dropFirst()
+        let bomDetected = EncodingDetector.detect(data: slicedBom)
+        XCTAssertTrue(bomDetected.hasBOM && bomDetected.encoding == .utf8)
     }
 }
 #endif

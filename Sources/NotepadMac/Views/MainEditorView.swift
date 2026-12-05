@@ -22,10 +22,56 @@
 
 import SwiftUI
 
+private enum MainModalSheet: String, Identifiable {
+    case preferences
+    case about
+    case findReplace
+    case luaConsole
+    case goToLine
+    case tools
+    case checkUpdate
+    case crashRecovery
+    case renameTab
+    case documentCompare
+
+    var id: String { rawValue }
+}
+
 public struct MainEditorView: View {
     @ObservedObject private var documentManager = DocumentManager.appShared
 
     public init() {}
+
+    private var activeSheetBinding: Binding<MainModalSheet?> {
+        Binding(
+            get: {
+                if documentManager.isPreferencesPresented { return .preferences }
+                if documentManager.isAboutPresented { return .about }
+                if documentManager.isFindReplaceDialogPresented { return .findReplace }
+                if documentManager.isLuaConsolePresented { return .luaConsole }
+                if documentManager.isGoToLinePresented { return .goToLine }
+                if documentManager.isToolsDialogPresented { return .tools }
+                if documentManager.isCheckUpdatePresented { return .checkUpdate }
+                if documentManager.isCrashRecoveryPresented { return .crashRecovery }
+                if documentManager.isRenameTabPresented { return .renameTab }
+                if documentManager.isDocumentComparePresented { return .documentCompare }
+                return nil
+            },
+            set: { next in
+                guard next == nil else { return }
+                documentManager.isPreferencesPresented = false
+                documentManager.isAboutPresented = false
+                documentManager.isFindReplaceDialogPresented = false
+                documentManager.isLuaConsolePresented = false
+                documentManager.isGoToLinePresented = false
+                documentManager.isToolsDialogPresented = false
+                documentManager.isCheckUpdatePresented = false
+                documentManager.isCrashRecoveryPresented = false
+                documentManager.isRenameTabPresented = false
+                documentManager.isDocumentComparePresented = false
+            }
+        )
+    }
 
     public var body: some View {
         VStack(spacing: 0) {
@@ -36,35 +82,8 @@ public struct MainEditorView: View {
             NotepadStatusBar(documentManager: documentManager)
         }
         .frame(minWidth: 800, minHeight: 500)
-        .sheet(isPresented: $documentManager.isPreferencesPresented) {
-            PreferencesView(documentManager: documentManager)
-        }
-        .sheet(isPresented: $documentManager.isAboutPresented) {
-            AboutView(documentManager: documentManager)
-        }
-        .sheet(isPresented: $documentManager.isFindReplaceDialogPresented) {
-            FindReplaceDialogView(documentManager: documentManager)
-        }
-        .sheet(isPresented: $documentManager.isLuaConsolePresented) {
-            LuaConsoleSheet(documentManager: documentManager)
-        }
-        .sheet(isPresented: $documentManager.isGoToLinePresented) {
-            GoToLineSheet(documentManager: documentManager)
-        }
-        .sheet(isPresented: $documentManager.isToolsDialogPresented) {
-            ToolsDialogView(documentManager: documentManager, initialTab: documentManager.toolsDialogTab)
-        }
-        .sheet(isPresented: $documentManager.isCheckUpdatePresented) {
-            CheckUpdateDialogView(documentManager: documentManager)
-        }
-        .sheet(isPresented: $documentManager.isCrashRecoveryPresented) {
-            CrashRecoverySheet(documentManager: documentManager)
-        }
-        .sheet(isPresented: $documentManager.isRenameTabPresented) {
-            RenameTabSheet(documentManager: documentManager)
-        }
-        .sheet(isPresented: $documentManager.isDocumentComparePresented) {
-            DocumentCompareView(documentManager: documentManager)
+        .sheet(item: activeSheetBinding) { sheet in
+            sheetContent(for: sheet)
         }
         .applyDocumentNotifications(manager: documentManager)
         .applyViewTogglesNotifications(manager: documentManager)
@@ -79,6 +98,32 @@ public struct MainEditorView: View {
     }
 
     @ViewBuilder
+    private func sheetContent(for sheet: MainModalSheet) -> some View {
+        switch sheet {
+        case .preferences:
+            PreferencesView(documentManager: documentManager)
+        case .about:
+            AboutView(documentManager: documentManager)
+        case .findReplace:
+            FindReplaceDialogView(documentManager: documentManager)
+        case .luaConsole:
+            LuaConsoleSheet(documentManager: documentManager)
+        case .goToLine:
+            GoToLineSheet(documentManager: documentManager)
+        case .tools:
+            ToolsDialogView(documentManager: documentManager, initialTab: documentManager.toolsDialogTab)
+        case .checkUpdate:
+            CheckUpdateDialogView(documentManager: documentManager)
+        case .crashRecovery:
+            CrashRecoverySheet(documentManager: documentManager)
+        case .renameTab:
+            RenameTabSheet(documentManager: documentManager)
+        case .documentCompare:
+            DocumentCompareView(documentManager: documentManager)
+        }
+    }
+
+    @ViewBuilder
     private var findReplaceSection: some View {
         if documentManager.isFindReplaceBarVisible {
             FindReplaceBar(documentManager: documentManager)
@@ -89,81 +134,7 @@ public struct MainEditorView: View {
     @ViewBuilder
     private var editorCoreSection: some View {
         if let doc = documentManager.activeDocument {
-            HStack(spacing: 0) {
-                if documentManager.isSymbolOutlineVisible {
-                    SymbolOutlineSidebar(
-                        documentID: doc.id,
-                        source: doc.content,
-                        languageID: doc.language.id,
-                        theme: documentManager.activeTheme,
-                        onSelectLine: { line in
-                            documentManager.goToLine(line)
-                        },
-                        onClose: {
-                            documentManager.isSymbolOutlineVisible = false
-                        }
-                    )
-                    .frame(minWidth: 190, idealWidth: 230, maxWidth: 320)
-                    .frame(maxHeight: .infinity)
-                    Divider()
-                }
-
-                ScintillaEditorRepresentable(
-                    text: Binding(
-                        get: { doc.content },
-                        set: { doc.content = $0 }
-                    ),
-                    cursorLine: Binding(
-                        get: { doc.cursorLine },
-                        set: { doc.cursorLine = $0 }
-                    ),
-                    cursorColumn: Binding(
-                        get: { doc.cursorColumn },
-                        set: { doc.cursorColumn = $0 }
-                    ),
-                    selectionLength: Binding(
-                        get: { doc.selectionLength },
-                        set: { doc.selectionLength = $0 }
-                    ),
-                    isModified: Binding(
-                        get: { doc.isModified },
-                        set: { doc.isModified = $0 }
-                    ),
-                    fontName: documentManager.fontName,
-                    fontSize: documentManager.fontSize,
-                    tabIndentSpaces: documentManager.tabIndentSpaces,
-                    useSpacesForTab: documentManager.useSpacesForTab,
-                    isWordWrapEnabled: documentManager.isWordWrapEnabled,
-                    showLineNumbers: documentManager.showLineNumbers,
-                    showFolding: documentManager.showFolding,
-                    showWhiteSpace: documentManager.showWhiteSpace,
-                    showIndentGuides: documentManager.showIndentGuides,
-                    isSpellCheckEnabled: documentManager.isSpellCheckEnabled,
-                    theme: documentManager.activeTheme,
-                    language: doc.language,
-                    zoomOffset: doc.zoomOffset,
-                    fileURL: doc.fileURL,
-                    documentManager: documentManager,
-                    onGitBranchUpdated: { branch in
-                        doc.gitBranch = branch
-                    }
-                )
-                .id(doc.id)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-
-                if documentManager.isMarkdownPreviewVisible {
-                    Divider()
-                    MarkdownPreviewPane(
-                        markdown: doc.content,
-                        theme: documentManager.activeTheme,
-                        onClose: {
-                            documentManager.isMarkdownPreviewVisible = false
-                        }
-                    )
-                    .frame(minWidth: 320, idealWidth: 420, maxWidth: 640)
-                    .frame(maxHeight: .infinity)
-                }
-            }
+            ActiveEditorWorkspace(document: doc, documentManager: documentManager)
         } else {
             emptyPlaceholderSection
         }
@@ -376,5 +347,88 @@ public struct GoToLineSheet: View {
         .frame(width: 280)
         .background(Color(NSColor.windowBackgroundColor))
         .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+    }
+}
+
+private struct ActiveEditorWorkspace: View {
+    @ObservedObject var document: EditorDocument
+    @ObservedObject var documentManager: DocumentManager
+
+    var body: some View {
+        HStack(spacing: 0) {
+            if documentManager.isSymbolOutlineVisible {
+                SymbolOutlineSidebar(
+                    documentID: document.id,
+                    source: document.content,
+                    languageID: document.language.id,
+                    theme: documentManager.activeTheme,
+                    onSelectLine: { line in
+                        documentManager.goToLine(line)
+                    },
+                    onClose: {
+                        documentManager.isSymbolOutlineVisible = false
+                    }
+                )
+                .frame(minWidth: 190, idealWidth: 230, maxWidth: 320)
+                .frame(maxHeight: .infinity)
+                Divider()
+            }
+
+            ScintillaEditorRepresentable(
+                text: Binding(
+                    get: { document.content },
+                    set: { document.content = $0 }
+                ),
+                cursorLine: Binding(
+                    get: { document.cursorLine },
+                    set: { document.cursorLine = $0 }
+                ),
+                cursorColumn: Binding(
+                    get: { document.cursorColumn },
+                    set: { document.cursorColumn = $0 }
+                ),
+                selectionLength: Binding(
+                    get: { document.selectionLength },
+                    set: { document.selectionLength = $0 }
+                ),
+                isModified: Binding(
+                    get: { document.isModified },
+                    set: { document.isModified = $0 }
+                ),
+                fontName: documentManager.fontName,
+                fontSize: documentManager.fontSize,
+                tabIndentSpaces: documentManager.tabIndentSpaces,
+                useSpacesForTab: documentManager.useSpacesForTab,
+                isWordWrapEnabled: documentManager.isWordWrapEnabled,
+                showLineNumbers: documentManager.showLineNumbers,
+                showFolding: documentManager.showFolding,
+                showWhiteSpace: documentManager.showWhiteSpace,
+                showIndentGuides: documentManager.showIndentGuides,
+                isSpellCheckEnabled: documentManager.isSpellCheckEnabled,
+                theme: documentManager.activeTheme,
+                language: document.language,
+                zoomOffset: document.zoomOffset,
+                fileURL: document.fileURL,
+                documentManager: documentManager,
+                onGitBranchUpdated: { branch in
+                    document.gitBranch = branch
+                }
+            )
+            .id(document.id)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+            if documentManager.isMarkdownPreviewVisible {
+                Divider()
+                MarkdownPreviewPane(
+                    markdown: document.content,
+                    theme: documentManager.activeTheme,
+                    onClose: {
+                        documentManager.isMarkdownPreviewVisible = false
+                    }
+                )
+                .frame(minWidth: 320, idealWidth: 420, maxWidth: 640)
+                .frame(maxHeight: .infinity)
+            }
+        }
     }
 }

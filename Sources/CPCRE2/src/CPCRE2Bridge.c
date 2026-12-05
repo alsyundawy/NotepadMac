@@ -70,6 +70,7 @@ static pcre2_match_context *np_create_match_context(uint32_t match_limit, uint32
     if (depth_limit > 0) {
         pcre2_set_depth_limit(ctx, depth_limit);
     }
+    pcre2_set_heap_limit(ctx, 4096U);
     return ctx;
 }
 
@@ -260,8 +261,11 @@ int np_pcre2_find_all(
     const char *safe_subject = subject != NULL ? subject : "";
     size_t offset = 0;
     uint32_t extra_options = 0;
+    size_t iterations = 0;
+    const size_t max_iterations = 250000U;
 
-    while (offset <= subject_len && count < effective_limit) {
+    while (offset <= subject_len && count < effective_limit && iterations < max_iterations) {
+        iterations++;
         const int rc = pcre2_match(
             re,
             (PCRE2_SPTR)safe_subject,
@@ -291,7 +295,23 @@ int np_pcre2_find_all(
         }
 
         if (count == capacity) {
+            if (capacity > SIZE_MAX / 2U) {
+                np_write_error(out_error, PCRE2_ERROR_NOMEMORY, offset);
+                np_pcre2_matches_free(items, count);
+                pcre2_match_data_free(match_data);
+                pcre2_match_context_free(mcontext);
+                pcre2_code_free(re);
+                return -1;
+            }
             const size_t new_capacity = capacity * 2U;
+            if (new_capacity > SIZE_MAX / sizeof(NpPcre2Match)) {
+                np_write_error(out_error, PCRE2_ERROR_NOMEMORY, offset);
+                np_pcre2_matches_free(items, count);
+                pcre2_match_data_free(match_data);
+                pcre2_match_context_free(mcontext);
+                pcre2_code_free(re);
+                return -1;
+            }
             NpPcre2Match *grown = (NpPcre2Match *)realloc(items, new_capacity * sizeof(NpPcre2Match));
             if (grown == NULL) {
                 np_write_error(out_error, PCRE2_ERROR_NOMEMORY, offset);

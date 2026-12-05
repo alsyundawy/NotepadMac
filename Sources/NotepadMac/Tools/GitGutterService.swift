@@ -20,6 +20,7 @@
  * along with NotepadMac.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+import Darwin
 import Foundation
 
 public enum GitLineStatus: Equatable, Hashable {
@@ -62,6 +63,7 @@ public final class GitGutterService {
 
     private static let gitExecutablePath = "/usr/bin/git"
     private static let commandTimeoutSeconds: TimeInterval = 3.0
+    private static let maxStdoutBytes = 1_048_576
     private static let maxLiveDiffBytes = 512_000
     private static let maxUntrackedMarkers = 2_000
 
@@ -114,17 +116,17 @@ public final class GitGutterService {
 
         let branch = resolveBranchName(in: parentDir)
         let repoInfo = GitRepositoryInfo(rootPath: rootPath, branch: branch)
-        let relativePath = computeRelativePath(file: resolvedFile, repoRootPath: rootPath)
 
-        if let content = liveContent, content.utf8.count <= Self.maxLiveDiffBytes {
-            if let headBlob = runGit(["show", "HEAD:\(relativePath)"], in: URL(fileURLWithPath: rootPath)),
-               headBlob.exitCode == 0 {
-                return (repoInfo, markersFromBufferComparison(headText: headBlob.stdout, currentText: content))
-            }
+        if let content = liveContent,
+           content.utf8.count <= Self.maxLiveDiffBytes,
+           let relativePath = computeRelativePath(file: resolvedFile, repoRootPath: rootPath),
+           let headBlob = runGit(["show", "HEAD:\(relativePath)"], in: URL(fileURLWithPath: rootPath)),
+           headBlob.exitCode == 0 {
+            return (repoInfo, markersFromBufferComparison(headText: headBlob.stdout, currentText: content))
         }
 
         if let diffRes = runGit(
-            ["diff", "--unified=0", "--no-ext-diff", "HEAD", "--", resolvedFile.lastPathComponent],
+            ["diff", "--unified=0", "--no-ext-diff", "--no-textconv", "--no-renames", "HEAD", "--", resolvedFile.lastPathComponent],
             in: parentDir
         ), diffRes.exitCode == 0 {
             let markers = parseUnifiedDiff(diffRes.stdout)
@@ -243,61 +245,124 @@ public final class GitGutterService {
         return "HEAD"
     }
 
-    private func computeRelativePath(file: URL, repoRootPath: String) -> String {
-        let resolvedRoot = URL(fileURLWithPath: repoRootPath).resolvingSymlinksInPath().path
-        let prefix = resolvedRoot.hasSuffix("/") ? resolvedRoot : resolvedRoot + "/"
-        if file.path.hasPrefix(prefix) {
-            return String(file.path.dropFirst(prefix.count))
+    private func computeRelativePath(file: URL, repoRootPath: String) -> String? {
+        let rootComps = URL(fileURLWithPath: repoRootPath).resolvingSymlinksInPath().pathComponents
+        let fileComps = file.pathComponents
+        guard fileComps.count > rootComps.count else { return nil }
+        let matchedExact = Array(fileComps.prefix(rootComps.count)) == rootComps
+        let matchedCaseFold = zip(fileComps.prefix(rootComps.count), rootComps).allSatisfy {
+            $0.caseInsensitiveCompare($1) == .orderedSame
         }
-        return file.lastPathComponent
+        guard matchedExact || matchedCaseFold else { return nil }
+        return fileComps.dropFirst(rootComps.count).joined(separator: "/")
+    }
+
+    private func sanitizedGitEnvironment() -> [String: String] {
+        var env = ProcessInfo.processInfo.environment
+        let blockedKeys = [
+            "GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY",
+            "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_CONFIG", "GIT_CONFIG_PARAMETERS",
+            "GIT_CONFIG_COUNT", "GIT_EXTERNAL_DIFF", "GIT_EXEC_PATH"
+        ]
+        for key in blockedKeys {
+            env.removeValue(forKey: key)
+        }
+        env["GIT_OPTIONAL_LOCKS"] = "0"
+        env["GIT_TERMINAL_PROMPT"] = "0"
+        env["GIT_CONFIG_NOSYSTEM"] = "1"
+        return env
     }
 
     private func runGit(_ arguments: [String], in directory: URL) -> (exitCode: Int32, stdout: String)? {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: Self.gitExecutablePath)
-        process.arguments = ["-c", "core.fsmonitor=false", "-c", "color.ui=false"] + arguments
+        process.arguments = [
+            "--no-pager",
+            "-c", "core.fsmonitor=false",
+            "-c", "color.ui=false",
+            "-c", "diff.external=false",
+            "-c", "core.quotePath=false",
+            "-c", "protocol.file.allow=never"
+        ] + arguments
         process.currentDirectoryURL = directory
-
-        var env = ProcessInfo.processInfo.environment
-        env["GIT_OPTIONAL_LOCKS"] = "0"
-        process.environment = env
+        process.environment = sanitizedGitEnvironment()
 
         let stdoutPipe = Pipe()
         let stderrPipe = Pipe()
         process.standardOutput = stdoutPipe
         process.standardError = stderrPipe
 
-        let group = DispatchGroup()
-        var outData = Data()
-        group.enter()
+        let outLock = NSLock()
+        var outBuffer = Data()
+        var exceededLimit = false
+
+        let readGroup = DispatchGroup()
+        readGroup.enter()
         DispatchQueue.global(qos: .utility).async {
-            outData = stdoutPipe.fileHandleForReading.readDataToEndOfFile()
-            group.leave()
+            let handle = stdoutPipe.fileHandleForReading
+            while true {
+                let chunk = handle.availableData
+                if chunk.isEmpty { break }
+                outLock.lock()
+                if outBuffer.count + chunk.count > Self.maxStdoutBytes {
+                    exceededLimit = true
+                    outLock.unlock()
+                    if process.isRunning {
+                        process.terminate()
+                    }
+                    break
+                }
+                outBuffer.append(chunk)
+                outLock.unlock()
+            }
+            try? handle.close()
+            readGroup.leave()
         }
-        group.enter()
+
+        readGroup.enter()
         DispatchQueue.global(qos: .utility).async {
-            _ = stderrPipe.fileHandleForReading.readDataToEndOfFile()
-            group.leave()
+            let handle = stderrPipe.fileHandleForReading
+            while !handle.availableData.isEmpty {}
+            try? handle.close()
+            readGroup.leave()
+        }
+
+        let exitSemaphore = DispatchSemaphore(value: 0)
+        process.terminationHandler = { _ in
+            exitSemaphore.signal()
         }
 
         do {
             try process.run()
         } catch {
+            try? stdoutPipe.fileHandleForReading.close()
+            try? stderrPipe.fileHandleForReading.close()
             return nil
         }
 
-        let deadline = Date().addingTimeInterval(Self.commandTimeoutSeconds)
-        while process.isRunning && Date() < deadline {
-            Thread.sleep(forTimeInterval: 0.02)
-        }
-        if process.isRunning {
+        if exitSemaphore.wait(timeout: .now() + Self.commandTimeoutSeconds) == .timedOut {
             process.terminate()
+            if exitSemaphore.wait(timeout: .now() + 0.3) == .timedOut && process.isRunning {
+                kill(process.processIdentifier, SIGKILL)
+                _ = exitSemaphore.wait(timeout: .now() + 0.3)
+            }
+            process.waitUntilExit()
+            _ = readGroup.wait(timeout: .now() + 0.5)
             return nil
         }
-        process.waitUntilExit()
-        _ = group.wait(timeout: .now() + 1.0)
 
-        let stdout = String(data: outData, encoding: .utf8) ?? ""
+        process.waitUntilExit()
+        guard readGroup.wait(timeout: .now() + 1.0) == .success else {
+            return nil
+        }
+
+        outLock.lock()
+        let isOversize = exceededLimit
+        let captured = outBuffer
+        outLock.unlock()
+        guard !isOversize, let stdout = String(data: captured, encoding: .utf8) else {
+            return nil
+        }
         return (process.terminationStatus, stdout)
     }
 }

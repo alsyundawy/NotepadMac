@@ -103,19 +103,26 @@ private struct MarkdownWebViewRepresentable: NSViewRepresentable {
         private var lastThemeID: String?
         private var pendingWorkItem: DispatchWorkItem?
 
+        deinit {
+            pendingWorkItem?.cancel()
+        }
+
         func scheduleRender(
             markdown: String,
             theme: Theme,
             in webView: WKWebView,
             immediate: Bool
         ) {
+            pendingWorkItem?.cancel()
+            pendingWorkItem = nil
+
             if lastMarkdown == markdown && lastThemeID == theme.id {
                 return
             }
-            pendingWorkItem?.cancel()
 
             let renderAction = { [weak self, weak webView] in
                 guard let self, let webView else { return }
+                self.pendingWorkItem = nil
                 self.lastMarkdown = markdown
                 self.lastThemeID = theme.id
                 let html = MarkdownPreviewRenderer.renderHTML(markdown: markdown, theme: theme)

@@ -129,17 +129,20 @@ public struct SymbolOutlineSidebar: View {
     private var contentBody: some View {
         if !SymbolOutlineService.shared.supportsLanguage(languageID: languageID) {
             emptyState(loc("unsupported_outline_language"))
-        } else if visibleRows.isEmpty {
-            emptyState(loc("no_symbols_found"))
         } else {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 2) {
-                    ForEach(visibleRows) { row in
-                        rowView(row)
+            let rows = visibleRows
+            if rows.isEmpty {
+                emptyState(loc("no_symbols_found"))
+            } else {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 2) {
+                        ForEach(rows) { row in
+                            rowView(row)
+                        }
                     }
+                    .padding(.vertical, 4)
+                    .padding(.horizontal, 4)
                 }
-                .padding(.vertical, 4)
-                .padding(.horizontal, 4)
             }
         }
     }

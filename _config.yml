@@ -1,0 +1,47 @@
+title: "NotepadMac"
+description: "Fast, lightweight native macOS source & text editor built with SwiftUI, AppKit, Scintilla Cocoa 5.7.0, Lexilla 5.6.0 (116 languages), and sandboxed Lua 5.5.1."
+version: "1.2.0"
+url: "https://alsyundawy.github.io"
+baseurl: "/NotepadMac"
+lang: en-US
+author:
+  name: "Harry Dertin Sutisna Alsyundawy"
+  url: "https://alsyundawy.com"
+plugins:
+  - jekyll-seo-tag
+  - jekyll-sitemap
+exclude:
+  - Sources
+  - Tests
+  - Resources/NotepadMac.entitlements
+  - Resources/Info.plist
+  - Package.swift
+  - Package.resolved
+  - compile_commands.json
+  - sonar-project.properties
+  - VERSION
+  - thirdparty
+  - scripts
+  - tasks
+  - vendor
+  - build
+  - dist
+  - .build
+  - .cache
+  - .trunk
+  - .vscode
+  - .github
+  - .env
+  - .env.example
+  - .env.vm
+  - .env.vm.example
+  - LICENSE
+  - DEPLOYMENT.md
+  - GUIDE.md
+  - SPEC.md
+  - WIKI.md
+  - DOCNOTE.md
+  - CHANGELOG.md
+  - README.md
+  - README-id.md
+  - THIRD_PARTY_NOTICES.md

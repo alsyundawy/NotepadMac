@@ -1,0 +1,58 @@
+name: CI SBOM Generation (CycloneDX & SPDX)
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+  pull_request:
+    branches: ["**"]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  sbom:
+    name: Generate CycloneDX 1.5 + SPDX 2.3 SBOM
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      SYFT_VERSION: "1.58.0"
+      SYFT_SHA256: "8bf6b1b9f1cd0b9eaca595f8f4b45f5d2815850a5b0f78d31fac0023772d24e8"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install SHA-256 Verified Syft Binary
+        run: |
+          set -Eeuo pipefail
+          mkdir -p "$HOME/.local/bin" dist/sbom
+          url="https://github.com/anchore/syft/releases/download"
+          url="${url}/v${SYFT_VERSION}/syft_${SYFT_VERSION}_linux_amd64.tar.gz"
+          curl -fsSL "${url}" -o /tmp/syft.tar.gz
+          echo "${SYFT_SHA256}  /tmp/syft.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/syft.tar.gz -C "$HOME/.local/bin" syft
+          rm -f /tmp/syft.tar.gz
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Generate Native & SwiftPM SBOMs
+        run: |
+          set -Eeuo pipefail
+          bash scripts/generate_sbom.sh --output dist/sbom
+          syft scan Package.resolved -o cyclonedx-json=dist/sbom/notepadmac-swiftpm.cdx.json
+          syft scan Package.resolved -o spdx-json=dist/sbom/notepadmac-swiftpm.spdx.json
+
+      - name: Upload SBOM Artifacts
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom-cyclonedx-spdx
+          path: dist/sbom/
+          retention-days: 30
+          if-no-files-found: error

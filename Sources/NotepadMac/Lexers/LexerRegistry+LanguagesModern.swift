@@ -31,7 +31,12 @@ extension LexerRegistry {
         langNsis, langOctave, langPostScript, langPovRay, langProtobuf,
         langPureBasic, langRaku, langRegistry, langSmalltalk, langSML,
         langSolidity, langSystemVerilog, langTerraform, langTeX, langTxt2tags,
-        langVisualProlog
+        langVisualProlog,
+        langAbl, langAsn1, langAsymptote, langAutoIt, langAviSynth,
+        langBlitzBasic, langCil, langClarion, langDataFlex, langEcl,
+        langFortran77, langIecSt, langIntelHex, langKixtart, langLiterateHaskell,
+        langModula, langRebol, langSas, langSpice, langStata,
+        langTroff, langVBScript
     ]
 
     static let langAsciiDoc = LanguageDefinition(
@@ -544,6 +549,287 @@ extension LexerRegistry {
             "class implement interface open domains facts clauses predicates " +
             "properties goal constants if then elseif else foreach try catch " +
             "finally fail succeed cut and or"
+        ),
+        isFoldable: true
+    )
+
+    static let langAbl = LanguageDefinition(
+        id: "abl",
+        displayName: "Progress / OpenEdge ABL",
+        lexerID: "abl",
+        fileExtensions: ["abl"],
+        keywords: (
+            "assign begin block-level define display do each else end error " +
+            "find first for format function if input message no-undo output " +
+            "procedure repeat return run table then throw undo variable while"
+        ),
+        isFoldable: true
+    )
+
+    static let langAsn1 = LanguageDefinition(
+        id: "asn1",
+        displayName: "ASN.1",
+        lexerID: "asn1",
+        fileExtensions: ["asn", "asn1"],
+        keywords: (
+            "absent all any application automatic begin bit bmpstring boolean " +
+            "by choice class components default defined definitions embedded " +
+            "end enumerated explicit exports extensible external false from " +
+            "ia5string identifier implicit imports integer max min null object " +
+            "octet optional present private real sequence set size string tags " +
+            "true universal utf8string with"
+        ),
+        isFoldable: true
+    )
+
+    static let langAsymptote = LanguageDefinition(
+        id: "asy",
+        displayName: "Asymptote",
+        lexerID: "asy",
+        fileExtensions: ["asy"],
+        keywords: (
+            "and break case continue default do else false for if import " +
+            "include new null operator private public return struct true var " +
+            "while void int real bool string pair triple path pen transform"
+        ),
+        isFoldable: true
+    )
+
+    static let langAutoIt = LanguageDefinition(
+        id: "au3",
+        displayName: "AutoIt v3",
+        lexerID: "au3",
+        fileExtensions: ["au3"],
+        keywords: (
+            "and byref case const continuecase continueloop default dim do " +
+            "else elseif endfunc endif endselect endswitch endwith enum exit " +
+            "exitloop false for func global if in local next not null or redim " +
+            "return select static step switch then to true until volatile wend while with"
+        ),
+        isFoldable: true
+    )
+
+    static let langAviSynth = LanguageDefinition(
+        id: "avs",
+        displayName: "AviSynth",
+        lexerID: "avs",
+        fileExtensions: ["avs", "avsi"],
+        keywords: "function global return try catch true false",
+        isFoldable: true
+    )
+
+    static let langBlitzBasic = LanguageDefinition(
+        id: "blitzbasic",
+        displayName: "BlitzBasic",
+        lexerID: "blitzbasic",
+        fileExtensions: ["bb"],
+        keywords: (
+            "and case const data default dim each else elseif end end function " +
+            "endif exit false for forever function global gosub goto if local " +
+            "new next not null or repeat return select step then to true type until wend while"
+        ),
+        isFoldable: true
+    )
+
+    static let langCil = LanguageDefinition(
+        id: "cil",
+        displayName: ".NET CIL / MSIL",
+        lexerID: "cil",
+        fileExtensions: ["il", "cil"],
+        keywords: (
+            ".assembly .class .method .field .property .entrypoint .locals " +
+            ".maxstack public private static instance cil managed void int32 " +
+            "string ldstr call callvirt ret nop ldarg stloc ldloc br brtrue brfalse"
+        ),
+        isFoldable: true
+    )
+
+    static let langClarion = LanguageDefinition(
+        id: "clarion",
+        displayName: "Clarion",
+        lexerID: "clarion",
+        fileExtensions: ["clw"],
+        keywords: (
+            "program map member module procedure function routine code data " +
+            "begin end if elsif else loop while until case of accept display " +
+            "open close get put add delete return"
+        ),
+        isFoldable: true
+    )
+
+    static let langDataFlex = LanguageDefinition(
+        id: "dataflex",
+        displayName: "DataFlex",
+        lexerID: "dataflex",
+        fileExtensions: ["vw", "dg", "pkg"],
+        keywords: (
+            "class object end_class end_object procedure function end_procedure " +
+            "end_function property begin end if else while loop repeat until for " +
+            "to from send get set move to integer string number boolean"
+        ),
+        isFoldable: true
+    )
+
+    static let langEcl = LanguageDefinition(
+        id: "ecl",
+        displayName: "ECL (HPCC Systems)",
+        lexerID: "ecl",
+        fileExtensions: ["ecl"],
+        keywords: (
+            "record dataset module interface export shared import function " +
+            "macro service project join iterate rollup sort dedup table " +
+            "output count sum ave min max if case choose in not and or true false"
+        ),
+        isFoldable: true
+    )
+
+    static let langFortran77 = LanguageDefinition(
+        id: "fortran77",
+        displayName: "Fortran 77 (Fixed Form)",
+        lexerID: "f77",
+        fileExtensions: ["f77", "ftn"],
+        keywords: (
+            "program subroutine function common data dimension equivalence " +
+            "implicit integer real double precision complex logical character " +
+            "parameter if then else elseif endif do continue goto call return stop end"
+        ),
+        isFoldable: true
+    )
+
+    static let langIecSt = LanguageDefinition(
+        id: "sttxt",
+        displayName: "IEC 61131 Structured Text",
+        lexerID: "fcST",
+        fileExtensions: ["sttxt", "scl", "pou"],
+        keywords: (
+            "program end_program function end_function function_block " +
+            "end_function_block var var_input var_output var_in_out end_var " +
+            "type end_type struct end_struct if then elsif else end_if case of " +
+            "end_case for to by do end_for while repeat until return exit and or xor not true false"
+        ),
+        isFoldable: true
+    )
+
+    static let langIntelHex = LanguageDefinition(
+        id: "ihex",
+        displayName: "Intel HEX",
+        lexerID: "ihex",
+        fileExtensions: ["hex", "ihex"],
+        keywords: "",
+        isFoldable: false
+    )
+
+    static let langKixtart = LanguageDefinition(
+        id: "kix",
+        displayName: "KiXtart",
+        lexerID: "kix",
+        fileExtensions: ["kix"],
+        keywords: (
+            "and beep break call cd cls color copy debug del dim do display " +
+            "each else endif exit flushtime for function global go gosub goto " +
+            "if in loop md next not or password play quit rd redim return run " +
+            "select set setl setm settime shell sleep small step to until use while"
+        ),
+        isFoldable: true
+    )
+
+    static let langLiterateHaskell = LanguageDefinition(
+        id: "literatehaskell",
+        displayName: "Literate Haskell",
+        lexerID: "literatehaskell",
+        fileExtensions: ["lhs"],
+        keywords: (
+            "case class data default deriving do else if import in infix " +
+            "infixl infixr instance let module newtype of then type where"
+        ),
+        isFoldable: true
+    )
+
+    static let langModula = LanguageDefinition(
+        id: "modula",
+        displayName: "Modula-2 / Modula-3",
+        lexerID: "modula",
+        fileExtensions: ["mod", "def"],
+        keywords: (
+            "and array begin by case const definition div do else elsif end " +
+            "exit export for from if implementation import in loop mod module " +
+            "not of or pointer procedure qualified record repeat return set then " +
+            "to type until var while with"
+        ),
+        isFoldable: true
+    )
+
+    static let langRebol = LanguageDefinition(
+        id: "rebol",
+        displayName: "REBOL",
+        lexerID: "rebol",
+        fileExtensions: ["reb", "rebol"],
+        keywords: (
+            "rebol func function has does if either unless case switch while " +
+            "until loop repeat foreach forall parse compose reduce rejoin " +
+            "print probe mold form make context object true false none"
+        ),
+        isFoldable: true
+    )
+
+    static let langSas = LanguageDefinition(
+        id: "sas",
+        displayName: "SAS",
+        lexerID: "sas",
+        fileExtensions: ["sas"],
+        keywords: (
+            "data proc run quit set merge by where keep drop rename retain " +
+            "if then else do end output libname filename title footnote " +
+            "%macro %mend %let %put %if %then %else %do %end"
+        ),
+        isFoldable: true
+    )
+
+    static let langSpice = LanguageDefinition(
+        id: "spice",
+        displayName: "SPICE Netlist",
+        lexerID: "spice",
+        fileExtensions: ["cir", "spice", "spc"],
+        keywords: (
+            ".ac .dc .end .ends .ic .include .lib .model .nodeset .op .options " +
+            ".param .plot .print .probe .step .subckt .temp .tran"
+        ),
+        isFoldable: false
+    )
+
+    static let langStata = LanguageDefinition(
+        id: "stata",
+        displayName: "Stata",
+        lexerID: "stata",
+        fileExtensions: ["ado", "do"],
+        keywords: (
+            "program end capture quietly noisily if else foreach forvalues " +
+            "while local global tempvar tempfile gen generate replace drop " +
+            "keep sort merge append regress summarize tabulate use save clear exit"
+        ),
+        isFoldable: true
+    )
+
+    static let langTroff = LanguageDefinition(
+        id: "troff",
+        displayName: "troff / Unix Man Page",
+        lexerID: "troff",
+        fileExtensions: ["man", "roff", "troff"],
+        keywords: "",
+        isFoldable: false
+    )
+
+    static let langVBScript = LanguageDefinition(
+        id: "vbscript",
+        displayName: "VBScript",
+        lexerID: "vbscript",
+        fileExtensions: ["vbs", "vbe", "wsf"],
+        keywords: (
+            "and as boolean byref byval call case class const dim do each " +
+            "else elseif empty end eqv erase error exit false for function " +
+            "get goto if imp in is let loop mod new next not nothing null " +
+            "on option or private property public randomize redim rem resume " +
+            "select set step sub then to true until wend while with xor"
         ),
         isFoldable: true
     )

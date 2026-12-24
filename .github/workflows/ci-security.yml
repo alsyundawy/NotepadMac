@@ -1,0 +1,95 @@
+name: CI Security & SAST
+
+on:
+  push:
+    branches: ["**"]
+    paths-ignore:
+      - "**/*.md"
+      - "LICENSE"
+  pull_request:
+    branches: ["**"]
+    paths-ignore:
+      - "**/*.md"
+      - "LICENSE"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  trivy-fs-gate:
+    name: Trivy Filesystem Scan (HIGH/CRITICAL)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run Trivy FS
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.77.0
+          scan-type: fs
+          scan-ref: .
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          format: table
+          exit-code: "1"
+
+  semgrep-sast-gate:
+    name: Semgrep SAST (OSS)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Python 3.13
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: Install Semgrep
+        run: python3 -m pip install --disable-pip-version-check semgrep==1.190.0
+
+      - name: Run Semgrep (OSS rules, telemetry off)
+        run: |
+          semgrep scan \
+            --config=p/default \
+            --error \
+            --severity=ERROR \
+            --metrics=off
+
+  secrets-gate:
+    name: Secret Scanning (Gitleaks OSS)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository (full history)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Run Gitleaks CLI (MIT, SHA-256 verified)
+        env:
+          GITLEAKS_VERSION: "8.30.1"
+          GITLEAKS_SHA256: "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
+        run: |
+          set -Eeuo pipefail
+          tmp_dl="$(mktemp -d)"
+          trap 'rm -rf -- "${tmp_dl}"' EXIT
+          url="https://github.com/gitleaks/gitleaks/releases/download"
+          url="${url}/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -fsSL "${url}" -o "${tmp_dl}/gitleaks.tar.gz"
+          echo "${GITLEAKS_SHA256}  ${tmp_dl}/gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf "${tmp_dl}/gitleaks.tar.gz" -C "${tmp_dl}" gitleaks
+          "${tmp_dl}/gitleaks" detect --source . --redact --config .gitleaks.toml

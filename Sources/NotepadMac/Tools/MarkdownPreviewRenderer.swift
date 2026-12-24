@@ -38,18 +38,23 @@ public enum MarkdownPreviewRenderer {
         <html>
         <head>
         <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:;">
         <style>
         :root { color-scheme: \(theme.isDark ? "dark" : "light"); }
+        *, *::before, *::after { box-sizing: border-box; }
         html, body {
             margin: 0;
             padding: 18px 22px;
+            max-width: 100%;
+            overflow-x: hidden;
             background-color: \(bg);
             color: \(fg);
             font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif;
             font-size: 14px;
             line-height: 1.62;
             word-wrap: break-word;
+            overflow-wrap: anywhere;
         }
         h1, h2, h3, h4, h5, h6 {
             margin-top: 1.25em;
@@ -72,6 +77,7 @@ public enum MarkdownPreviewRenderer {
         code { padding: 0.15em 0.35em; }
         pre {
             padding: 12px 14px;
+            max-width: 100%;
             overflow-x: auto;
             border: 1px solid \(border);
         }
@@ -85,7 +91,9 @@ public enum MarkdownPreviewRenderer {
         table {
             border-collapse: collapse;
             margin: 1em 0;
-            width: auto;
+            display: block;
+            overflow-x: auto;
+            width: max-content;
             max-width: 100%;
         }
         th, td {
@@ -101,6 +109,13 @@ public enum MarkdownPreviewRenderer {
         }
         img { max-width: 100%; height: auto; }
         ul, ol { padding-left: 1.6em; }
+        @media (max-width: 600px) {
+            html, body {
+                padding: 12px 14px;
+                font-size: 15px;
+            }
+            th, td { padding: 5px 8px; }
+        }
         </style>
         </head>
         <body>

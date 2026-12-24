@@ -111,7 +111,12 @@ struct NotepadMacApp: App {
     var body: some Scene {
         WindowGroup {
             MainEditorView()
+                .onOpenURL { url in
+                    appDelegate.handleExternalURLs([url])
+                }
+                .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
         }
+        .handlesExternalEvents(matching: ["*"])
         .windowStyle(DefaultWindowStyle())
         .commands {
             AppMenuCommands()
@@ -140,6 +145,7 @@ private enum CatalinaAppRunner {
     static func run() {
         let app = NSApplication.shared
         app.delegate = retainedDelegate
+        retainedDelegate.attach(documentManager: DocumentManager.appShared)
         app.setActivationPolicy(.regular)
         app.mainMenu = buildMainMenu()
 
@@ -254,9 +260,78 @@ private enum CatalinaAppRunner {
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     weak var documentManager: DocumentManager?
+    private var pendingExternalURLs: [URL] = []
 
     var activeManager: DocumentManager? {
-        documentManager ?? DocumentManager.mainInstance
+        documentManager ?? DocumentManager.mainInstance ?? DocumentManager.appShared
+    }
+
+    func attach(documentManager: DocumentManager) {
+        self.documentManager = documentManager
+        if !pendingExternalURLs.isEmpty {
+            drainPendingExternalURLs()
+        }
+    }
+
+    func handleExternalURLs(_ urls: [URL]) {
+        let fileURLs = urls.filter(\.isFileURL)
+        guard !fileURLs.isEmpty else { return }
+
+        let enqueueAndFlush = { [weak self] in
+            guard let self else { return }
+            for url in fileURLs where !self.pendingExternalURLs.contains(url) {
+                self.pendingExternalURLs.append(url)
+            }
+            if self.documentManager == nil, let manager = self.activeManager {
+                self.documentManager = manager
+            }
+            self.drainPendingExternalURLs()
+        }
+
+        if Thread.isMainThread {
+            enqueueAndFlush()
+        } else {
+            DispatchQueue.main.async(execute: enqueueAndFlush)
+        }
+    }
+
+    private func drainPendingExternalURLs() {
+        guard !pendingExternalURLs.isEmpty,
+              let manager = activeManager else {
+            return
+        }
+        let queued = pendingExternalURLs
+        pendingExternalURLs.removeAll()
+        if manager.openExternalDocuments(from: queued) > 0 {
+            activatePrimaryWindow()
+        }
+    }
+
+    private func activatePrimaryWindow() {
+        NSApp.activate(ignoringOtherApps: true)
+        if let win = NSApp.windows.first(where: { $0.isVisible || $0.isMiniaturized }) ?? NSApp.mainWindow {
+            if win.isMiniaturized {
+                win.deminiaturize(nil)
+            }
+            win.makeKeyAndOrderFront(nil)
+        }
+    }
+
+    private func openCommandLineArgumentsIfNeeded() {
+        guard !DocumentManager.isHeadlessTesting else { return }
+        let fileURLs: [URL] = CommandLine.arguments.dropFirst().compactMap { arg in
+            guard !arg.hasPrefix("-") else { return nil }
+            let url = URL(fileURLWithPath: arg).standardizedFileURL
+            var isDirectory: ObjCBool = false
+            guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory),
+                  !isDirectory.boolValue else {
+                return nil
+            }
+            return url
+        }
+        if !fileURLs.isEmpty {
+            handleExternalURLs(fileURLs)
+        }
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -269,6 +344,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             name: NSWindow.didBecomeKeyNotification,
             object: nil
         )
+
+        openCommandLineArgumentsIfNeeded()
+        drainPendingExternalURLs()
+    }
+
+    func application(_ application: NSApplication, open urls: [URL]) {
+        handleExternalURLs(urls)
+    }
+
+    func application(_ sender: NSApplication, openFile filename: String) -> Bool {
+        let url = URL(fileURLWithPath: filename)
+        handleExternalURLs([url])
+        return true
+    }
+
+    func application(_ sender: NSApplication, openFiles filenames: [String]) {
+        let urls = filenames.map { URL(fileURLWithPath: $0) }
+        handleExternalURLs(urls)
+        sender.reply(toOpenOrPrint: .success)
+    }
+
+    func application(_ sender: NSApplication, openTempFile filename: String) -> Bool {
+        let url = URL(fileURLWithPath: filename)
+        handleExternalURLs([url])
+        return true
     }
 
     @objc private func handleWindowDidBecomeKey(_ notif: Notification) {

@@ -24,8 +24,11 @@ static void np_write_error(NpPcre2Error *out_error, int code, size_t offset) {
     }
     out_error->code = code;
     out_error->offset = offset;
-    out_error->message[0] = '\0';
-    (void)pcre2_get_error_message(code, (PCRE2_UCHAR *)out_error->message, sizeof(out_error->message));
+    PCRE2_UCHAR buf[sizeof(out_error->message)];
+    buf[0] = 0;
+    (void)pcre2_get_error_message(code, buf, sizeof(buf));
+    memcpy(out_error->message, buf, sizeof(buf));
+    out_error->message[sizeof(out_error->message) - 1U] = '\0';
 }
 
 static pcre2_code *np_compile_pattern(
@@ -45,8 +48,10 @@ static pcre2_code *np_compile_pattern(
 
     int errcode = 0;
     PCRE2_SIZE erroffset = 0;
+    const unsigned char *pat_bytes = NULL;
+    memcpy(&pat_bytes, &pattern, sizeof(pat_bytes));
     pcre2_code *re = pcre2_compile(
-        (PCRE2_SPTR)pattern,
+        pat_bytes,
         (PCRE2_SIZE)pattern_len,
         options,
         &errcode,
@@ -81,7 +86,7 @@ static int np_copy_match_result(pcre2_match_data *match_data, NpPcre2Match *dst)
         return -1;
     }
 
-    NpPcre2Span *groups = (NpPcre2Span *)calloc((size_t)ovec_count, sizeof(NpPcre2Span));
+    NpPcre2Span *groups = calloc((size_t)ovec_count, sizeof(NpPcre2Span));
     if (groups == NULL) {
         return -1;
     }
@@ -179,9 +184,11 @@ int np_pcre2_find_first(
     }
 
     const char *safe_subject = subject != NULL ? subject : "";
+    const unsigned char *sub_bytes = NULL;
+    memcpy(&sub_bytes, &safe_subject, sizeof(sub_bytes));
     const int rc = pcre2_match(
         re,
-        (PCRE2_SPTR)safe_subject,
+        sub_bytes,
         (PCRE2_SIZE)subject_len,
         (PCRE2_SIZE)start_offset,
         0,
@@ -249,7 +256,7 @@ int np_pcre2_find_all(
     const size_t effective_limit = max_matches > 0 ? max_matches : 100000U;
     size_t capacity = 16U;
     size_t count = 0;
-    NpPcre2Match *items = (NpPcre2Match *)calloc(capacity, sizeof(NpPcre2Match));
+    NpPcre2Match *items = calloc(capacity, sizeof(NpPcre2Match));
     if (items == NULL) {
         pcre2_match_data_free(match_data);
         pcre2_match_context_free(mcontext);
@@ -259,6 +266,8 @@ int np_pcre2_find_all(
     }
 
     const char *safe_subject = subject != NULL ? subject : "";
+    const unsigned char *sub_bytes = NULL;
+    memcpy(&sub_bytes, &safe_subject, sizeof(sub_bytes));
     size_t offset = 0;
     uint32_t extra_options = 0;
     size_t iterations = 0;
@@ -268,7 +277,7 @@ int np_pcre2_find_all(
         iterations++;
         const int rc = pcre2_match(
             re,
-            (PCRE2_SPTR)safe_subject,
+            sub_bytes,
             (PCRE2_SIZE)subject_len,
             (PCRE2_SIZE)offset,
             extra_options,
@@ -312,7 +321,7 @@ int np_pcre2_find_all(
                 pcre2_code_free(re);
                 return -1;
             }
-            NpPcre2Match *grown = (NpPcre2Match *)realloc(items, new_capacity * sizeof(NpPcre2Match));
+            NpPcre2Match *grown = realloc(items, new_capacity * sizeof(NpPcre2Match));
             if (grown == NULL) {
                 np_write_error(out_error, PCRE2_ERROR_NOMEMORY, offset);
                 np_pcre2_matches_free(items, count);

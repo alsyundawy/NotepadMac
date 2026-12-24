@@ -1,5 +1,6 @@
 .DS_Store
 .build/
+.cache/
 Packages/
 *.xcodeproj
 *.xcworkspace
@@ -15,3 +16,16 @@ dist/
 .idea/
 __pycache__/
 *.pyc
+.env
+.env.*
+!.env.example
+!.env.vm.example
+.vm-deps.sha256
+_site/
+.sass-cache/
+.jekyll-cache/
+.jekyll-metadata
+playwright-report/
+test-results/
+megalinter-reports/
+mega-linter.log

@@ -19,6 +19,11 @@ lint:
   ignore:
     - linters: [ALL]
       paths:
+        - .build/**
+        - build/**
+        - dist/**
+        - _site/**
+        - .cache/**
         - Sources/ScintillaCocoa/**
         - Sources/CLua/**
         - Sources/CLuaExtensions/LICENSE_lpeg.html

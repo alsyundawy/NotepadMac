@@ -1,0 +1,13 @@
+# Pinned Upstream Engine & Dependency Lockfile for NotepadMac
+# Verified by scripts/check_upstream_versions.py and scripts/generate_sbom.sh
+SCINTILLA_VERSION=5.7.0
+LEXILLA_VERSION=5.6.0
+LUA_VERSION=5.5.1
+UCHARDET_VERSION=0.0.8
+PCRE2_VERSION=10.45
+CMARK_GFM_VERSION=0.29.0.gfm.12
+LPEG_VERSION=1.1.0
+LUAUTF8_VERSION=0.3.0
+TREE_SITTER_VERSION=0.27.2
+TREE_SITTER_SWIFT_VERSION=0.7.4
+DIFFER_VERSION=1.4.6

@@ -91,7 +91,7 @@ public struct MainEditorView: View {
         .applyToolAndDialogNotifications(manager: documentManager)
         .onAppear {
             if let appDelegate = NSApp.delegate as? AppDelegate {
-                appDelegate.documentManager = documentManager
+                appDelegate.attach(documentManager: documentManager)
             }
             documentManager.checkPendingRecoverySnapshots()
         }

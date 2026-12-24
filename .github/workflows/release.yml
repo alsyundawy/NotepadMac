@@ -1,0 +1,144 @@
+name: Release Packaging & Attestation
+
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build-universal-release:
+    name: Build macOS Universal App, ZIP & DMG
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify Single-Source Version Parity
+        run: |
+          set -Eeuo pipefail
+          bash scripts/check-version-sync.sh
+          VER="$(tr -d '[:space:]' < VERSION)"
+          if [[ "${GITHUB_REF_TYPE:-}" == "tag" && "${GITHUB_REF_NAME#v}" != "${VER}" ]]; then
+            echo "ERROR: Tag ${GITHUB_REF_NAME} does not match VERSION ${VER}" >&2
+            exit 1
+          fi
+
+      - name: Setup Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: Build Universal Bundle & Disk Image
+        run: |
+          set -Eeuo pipefail
+          python3 -m pip install --upgrade pip
+          pip install Pillow
+          python3 scripts/generate_app_icon.py
+          SWIFT_BUILD_JOBS=2 ./scripts/build-app.sh
+          ./scripts/build-dmg.sh
+          SWIFT_BUILD_JOBS=2 ./scripts/test-runner.sh
+          lipo -info build/NotepadMac.app/Contents/MacOS/NotepadMac
+          codesign --verify --deep --strict build/NotepadMac.app
+
+      - name: Stage macOS Release Binaries
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-macos-binaries
+          path: |
+            build/NotepadMac-*.zip
+            build/NotepadMac-*.dmg
+          retention-days: 7
+          if-no-files-found: error
+
+  publish-signed-release:
+    name: SBOM, Checksums, Cosign & Publish Release
+    needs: [build-universal-release]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      SYFT_VERSION: "1.58.0"
+      SYFT_SHA256: "8bf6b1b9f1cd0b9eaca595f8f4b45f5d2815850a5b0f78d31fac0023772d24e8"
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Download Built Universal Binaries
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: release-macos-binaries
+          path: dist/release
+
+      - name: Generate CycloneDX 1.5 & SPDX 2.3 SBOMs
+        run: |
+          set -Eeuo pipefail
+          mkdir -p "$HOME/.local/bin" dist/release
+          url="https://github.com/anchore/syft/releases/download"
+          url="${url}/v${SYFT_VERSION}/syft_${SYFT_VERSION}_linux_amd64.tar.gz"
+          curl -fsSL "${url}" -o /tmp/syft.tar.gz
+          echo "${SYFT_SHA256}  /tmp/syft.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/syft.tar.gz -C "$HOME/.local/bin" syft
+          rm -f /tmp/syft.tar.gz
+          bash scripts/generate_sbom.sh --output dist/release
+          "$HOME/.local/bin/syft" scan Package.resolved -o cyclonedx-json=dist/release/notepadmac-swiftpm.cdx.json
+          "$HOME/.local/bin/syft" scan Package.resolved -o spdx-json=dist/release/notepadmac-swiftpm.spdx.json
+
+      - name: Generate SHA256SUMS.txt
+        working-directory: dist/release
+        run: |
+          set -Eeuo pipefail
+          rm -f SHA256SUMS.txt SHA256SUMS.txt.tmp
+          sha256sum ./* > SHA256SUMS.txt.tmp
+          mv SHA256SUMS.txt.tmp SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Install Cosign (Tag Runs Only)
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+
+      - name: Sign & Verify SHA256SUMS.txt with Keyless Cosign
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+        working-directory: dist/release
+        env:
+          COSIGN_EXPERIMENTAL: "1"
+        run: |
+          set -Eeuo pipefail
+          cosign sign-blob --yes --bundle SHA256SUMS.txt.sigstore.json SHA256SUMS.txt
+          cosign verify-blob \
+            --bundle SHA256SUMS.txt.sigstore.json \
+            --certificate-identity-regexp "^https://github.com/${GITHUB_REPOSITORY}/.github/workflows/release.yml@refs/tags/v" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            SHA256SUMS.txt
+
+      - name: Upload Release Staging Artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: notepadmac-release-bundle
+          path: dist/release/
+          retention-days: 14
+
+      - name: Publish or Update GitHub Release (Tag Runs Only)
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
+        with:
+          files: dist/release/*
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

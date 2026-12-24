@@ -55,11 +55,9 @@ public struct ToolsDialogView: View {
 
     // Developer tools state
     @State private var jsonIndentSpaces: Int = 2
-    @State private var uuidCount: Int = 1
     @State private var uuidUppercase: Bool = false
     @State private var uuidBraces: Bool = false
     @State private var uuidHyphens: Bool = true
-    @State private var epochInput: String = "\(Int(Date().timeIntervalSince1970))"
 
     public init(documentManager: DocumentManager, initialTab: Int = 0) {
         self.documentManager = documentManager
@@ -320,11 +318,14 @@ public struct ToolsDialogView: View {
                         .action(title: loc("base64_encode")) {
                             outputText = MimeTools.base64Encode(inputText, withPadding: isBase64Padding)
                         },
-                        .action(title: "Base64 Encode (By Line)") {
+                        .action(title: loc("base64_encode_by_line")) {
                             outputText = MimeTools.base64EncodeByLine(inputText)
                         },
                         .action(title: loc("base64_decode")) {
                             outputText = MimeTools.base64Decode(inputText)
+                        },
+                        .action(title: loc("base64_decode_by_line")) {
+                            outputText = MimeTools.base64DecodeByLine(inputText)
                         }
                     ]
                 }

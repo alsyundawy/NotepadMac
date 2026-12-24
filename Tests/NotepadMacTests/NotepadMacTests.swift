@@ -774,7 +774,7 @@ final class NotepadMacTests: XCTestCase {
 
     func testAllLanguagesResolveInLexilla560AndHaveStyleMaps() {
         let registry = LexerRegistry.shared
-        XCTAssertGreaterThanOrEqual(registry.languages.count, 85)
+        XCTAssertGreaterThanOrEqual(registry.languages.count, 115)
 
         // Verify unique IDs and live Lexilla 5.6.0 C++ instantiation + style mapping
         var seenIDs = Set<String>()
@@ -822,6 +822,13 @@ final class NotepadMacTests: XCTestCase {
         XCTAssertEqual(registry.language(forExtension: "raku").id, "raku")
         XCTAssertEqual(registry.language(forExtension: "tf").id, "terraform")
         XCTAssertEqual(registry.language(forExtension: "proto").id, "protobuf")
+        XCTAssertEqual(registry.language(forExtension: "au3").id, "au3")
+        XCTAssertEqual(registry.language(forExtension: "vbs").id, "vbscript")
+        XCTAssertEqual(registry.language(forExtension: "lhs").id, "literatehaskell")
+        XCTAssertEqual(registry.language(forExtension: "hex").id, "ihex")
+        XCTAssertEqual(registry.language(forExtension: "man").id, "troff")
+        XCTAssertEqual(registry.language(forExtension: "sas").id, "sas")
+        XCTAssertEqual(registry.language(forExtension: "r").lexerProperties["lexer.r.escape.sequence"], "1")
         XCTAssertEqual(registry.detectLanguage(forFilename: "/tmp/Cargo.toml").id, "toml")
         XCTAssertEqual(registry.detectLanguage(forFilename: "/tmp/build.gradle").id, "groovy")
     }
@@ -1318,6 +1325,54 @@ final class NotepadMacTests: XCTestCase {
         let slicedBom = Data([0xAA, 0xEF, 0xBB, 0xBF, 0x61]).dropFirst()
         let bomDetected = EncodingDetector.detect(data: slicedBom)
         XCTAssertTrue(bomDetected.hasBOM && bomDetected.encoding == .utf8)
+    }
+
+    func testFinderExternalDocumentOpenReplacesUntouchedBlankAndDeduplicates() throws {
+        let tempDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("notepadmac_finder_open_\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: tempDir) }
+
+        let firstFile = tempDir.appendingPathComponent("hello.py")
+        try "print('hello finder')\n".write(to: firstFile, atomically: true, encoding: .utf8)
+
+        let secondFile = tempDir.appendingPathComponent("notes.md")
+        try "# Finder Notes\n".write(to: secondFile, atomically: true, encoding: .utf8)
+
+        let symlinkFile = tempDir.appendingPathComponent("hello_link.py")
+        try FileManager.default.createSymbolicLink(at: symlinkFile, withDestinationURL: firstFile)
+
+        // 1. Fresh DocumentManager with untouched initial blank "New 1" replaces blank cleanly
+        let freshMgr = DocumentManager()
+        XCTAssertEqual(freshMgr.documents.count, 1)
+        XCTAssertEqual(freshMgr.openExternalDocuments(from: [firstFile]), 1)
+        XCTAssertEqual(freshMgr.documents.count, 1)
+        XCTAssertEqual(freshMgr.activeDocument?.title, "hello.py")
+        XCTAssertEqual(freshMgr.activeDocument?.content, "print('hello finder')\n")
+        XCTAssertEqual(freshMgr.activeDocument?.language.id, "python")
+
+        // 2. Duplicate / symlink external opens do not spawn duplicate tabs
+        XCTAssertEqual(freshMgr.openExternalDocuments(from: [firstFile, symlinkFile]), 1)
+        XCTAssertEqual(freshMgr.documents.count, 1)
+
+        // 3. Opening another external file appends without losing active tabs
+        XCTAssertEqual(freshMgr.openExternalDocuments(from: [secondFile]), 1)
+        XCTAssertEqual(freshMgr.documents.count, 2)
+        XCTAssertEqual(freshMgr.activeDocument?.title, "notes.md")
+
+        // 4. Modified initial "New 1" must NOT be discarded when Finder opens a file
+        let editedMgr = DocumentManager()
+        editedMgr.activeDocument?.content = "Unsaved work"
+        editedMgr.activeDocument?.isModified = true
+        XCTAssertEqual(editedMgr.openExternalDocuments(from: [firstFile]), 1)
+        XCTAssertEqual(editedMgr.documents.count, 2)
+        XCTAssertEqual(editedMgr.activeDocument?.title, "hello.py")
+
+        // 5. Directories and missing files must fail safely without removing blank tab
+        let guardMgr = DocumentManager()
+        let missingFile = tempDir.appendingPathComponent("missing.txt")
+        XCTAssertEqual(guardMgr.openExternalDocuments(from: [tempDir, missingFile]), 0)
+        XCTAssertEqual(guardMgr.documents.count, 1)
     }
 }
 #endif

@@ -32,7 +32,6 @@ print("Current cursor line: " .. editor.getCurrentLine())
 """
     @State private var consoleOutput: String = ""
     @State private var isRunning: Bool = false
-    @State private var selectedSample: String = "Default"
 
     public init(documentManager: DocumentManager) {
         self.documentManager = documentManager

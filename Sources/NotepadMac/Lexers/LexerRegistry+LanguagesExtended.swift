@@ -201,6 +201,12 @@ extension LexerRegistry {
                 "PackedScene Resource Signal Callable Array Dictionary print"
             )
         ],
+        lexerProperties: [
+            "fold.gdscript.quotes": "1",
+            "lexer.gdscript.literals.binary": "1",
+            "lexer.gdscript.strings.over.newline": "1",
+            "lexer.gdscript.unicode.identifiers": "1"
+        ],
         isFoldable: true
     )
 
@@ -208,7 +214,7 @@ extension LexerRegistry {
         id: "haskell",
         displayName: "Haskell",
         lexerID: "haskell",
-        fileExtensions: ["hs", "lhs"],
+        fileExtensions: ["hs"],
         keywords: (
             "case class data default deriving do else if import in infix " +
             "infixl infixr instance let module newtype of then type where"
@@ -359,6 +365,12 @@ extension LexerRegistry {
             "if else repeat while function for in next break TRUE FALSE " +
             "NULL Inf NaN NA NA_integer_ NA_real_ NA_complex_ NA_character_"
         ),
+        lexerProperties: [
+            "fold": "1",
+            "fold.at.else": "1",
+            "lexer.r.escape.sequence": "1",
+            "lexer.r.unicode.identifiers": "1"
+        ],
         isFoldable: true
     )
 
@@ -444,9 +456,9 @@ extension LexerRegistry {
 
     static let langVb = LanguageDefinition(
         id: "vb",
-        displayName: "Visual Basic (.NET / VBScript)",
+        displayName: "Visual Basic (.NET)",
         lexerID: "vb",
-        fileExtensions: ["vb", "vbs", "bas"],
+        fileExtensions: ["vb", "bas"],
         keywords: (
             "AddHandler AddressOf Alias And AndAlso As Boolean ByRef Byte " +
             "ByVal Call Case Catch CBool CByte CChar CDate CDbl CDec Char " +

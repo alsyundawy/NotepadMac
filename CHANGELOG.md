@@ -7,11 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [1.2.0] - 2026-12-06
+## [1.2.0] - 2026-12-24
 
-### Highlights: Zero-Dylib Static Toolchain Expansion — Charset Detection, PCRE2 Regex, Diff Compare, GFM Markdown Preview, Tree-Sitter Symbol Outline, LPeg + luautf8, Native Spellcheck & Git Gutter
+### Highlights: Finder Document Opening Fix, 116 Lexilla 5.6.0 Profiles, Sibling CI/CD & SBOM Pipeline, Responsive Web/Preview Portal, Dead-Code & IDE Remediation
 
-NotepadMac v1.2.0 delivers eight statically linked developer capabilities with zero third-party `.dylib` dependencies while preserving full **macOS 10.15 Catalina (`x86_64`)** and **Apple Silicon (`arm64`)** Universal binary compatibility.
+NotepadMac v1.2.0 delivers eight statically linked developer capabilities with zero third-party `.dylib` dependencies while preserving full **macOS 10.15 Catalina (`x86_64`)** and **Apple Silicon (`arm64`)** Universal binary compatibility — updated with direct Finder launch support, expanded syntax highlighting across 116 languages (`94` unique Lexilla 5.6.0 lexers), and full supply-chain CI/CD security gates.
+
+### Added & Updated in v1.2.0 (Latest Audit & Release)
+
+- **Finder & External Document Open Pipeline (`NotepadMacApp.swift`, `DocumentManager.swift`, `MainEditorView.swift`, `Resources/Info.plist`)**:
+  - Fixed blank-document bug when opening files from Finder, Drag-and-Drop, or CLI: implemented `AppDelegate.application(_:open:)`, `application(_:openFile:)`, `application(_:openFiles:)`, `application(_:openTempFile:)`, cold-launch `pendingExternalURLs` buffering, SwiftUI `WindowGroup` `.onOpenURL` + `.handlesExternalEvents`, security-scoped resource cleanup, canonical symlink deduplication, directory/oversized-file guards, and `DocumentManager.openExternalDocuments(from:)` untouched-blank-tab replacement (`Tests/NotepadMacTests` + `scripts/test-runner.sh` verified).
+  - Expanded `Resources/Info.plist` `CFBundleDocumentTypes` with explicit source, script, config, data, Markdown, JSON, XML, and plain-text UTIs/extensions (`LSHandlerRank: Alternate`).
+- **Lexilla 5.6.0 Syntax & Lexer Expansion (`116` Languages / `94` Unique Lexers)**:
+  - Enabled Lexilla 5.6.0 properties on `R` (`lexer.r.escape.sequence`, `lexer.r.unicode.identifiers`, `fold.at.else`) and `GDScript` (`lexer.gdscript.*`, `fold.gdscript.quotes`).
+  - Added 22 explicit Lexilla 5.6.0 language profiles (`Progress ABL`, `ASN.1`, `Asymptote`, `AutoIt v3`, `AviSynth`, `BlitzBasic`, `.NET CIL`, `Clarion`, `DataFlex`, `ECL`, `Fortran 77`, `IEC 61131 Structured Text`, `Intel HEX`, `KiXtart`, `Literate Haskell`, `Modula-2/3`, `REBOL`, `SAS`, `SPICE`, `Stata`, `troff / Man Page`, `VBScript`) with complete `SciLexer.h` style rules in `LexerSyntaxStyleMap`.
+- **Dead-Code Elimination, UI Polish & Responsive Preview**:
+  - Wired `MimeTools.base64DecodeByLine(_:)` in `ToolsDialogView` alongside localized EN/ID keys (`261` synchronized keys via `LocalizationManager`).
+  - Pruned dead `@State` fields (`selectedSample` in `LuaConsoleSheet.swift`; `uuidCount`, `epochInput` in `ToolsDialogView.swift`).
+  - Added `<meta name="viewport">`, mobile padding breakpoints, and horizontally scrollable tables to `MarkdownPreviewRenderer.swift`.
+- **IDE, SonarQube & C/C++ Bridge Hygiene**:
+  - Cleaned CppCheck `cstyleCast` / `dangerousTypeCast` warnings in `Sources/CPCRE2/src/CPCRE2Bridge.c` (`0` cppcheck warnings across all C/C++ bridges) and enforced `const` discipline in `CMarkdownBridge.c`.
+  - Added `.clangd` (routing C17 vs C++20/ObjC++ and suppressing vendor third-party diagnostics), `.clang-tidy`, `.clang-format`, updated `.vscode/{settings,c_cpp_properties}.json`, `VERSION`, `.env.vm.example`, and fixed `.github/dependabot.yml`.
+- **Ported Enterprise CI/CD, SBOM, Security, SEO & E2E Workflows**:
+  - Ported and adapted workflows from sibling projects `SparkMailServer` and `SPARKDNS-FILTER`: `ci.yml`, `ci-security.yml`, `ci-sbom.yml`, `codeql.yml`, `docs-lint.yml`, `e2e.yml`, `release.yml`, `scheduled-security.yml`, `upstream-bump.yml`, plus updated `build-universal.yml`, `jekyll-gh-pages.yml`, and `mega-linter.yml` with SHA-pinned actions, keyless Cosign release digests, and `scripts/{check-version-sync.sh,check_i18n_parity.py,check_upstream_versions.py,generate_sbom.sh,check_web_responsive.mjs}`.
+  - Added SEO-ready GitHub Pages landing portal (`index.html`, `_config.yml`, `robots.txt`, `sitemap.xml`, `site.webmanifest`) and `DEPLOYMENT.md`, verified across Chromium/Firefox/WebKit (`320px`–`3840px` viewports including Apple iPhone/iPad, Samsung Galaxy, Xiaomi Redmi/Poco, and VGA) with zero horizontal overflow.
 
 ### Added in v1.2.0
 

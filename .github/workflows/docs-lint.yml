@@ -1,0 +1,64 @@
+name: Documentation & Workflow Hygiene
+
+on:
+  push:
+    branches: ["**"]
+    paths:
+      - "**/*.md"
+      - ".github/workflows/**"
+      - ".github/dependabot.yml"
+      - ".markdownlint.json"
+      - "_config.yml"
+  pull_request:
+    branches: ["**"]
+    paths:
+      - "**/*.md"
+      - ".github/workflows/**"
+      - ".github/dependabot.yml"
+      - ".markdownlint.json"
+      - "_config.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  lint-docs-and-workflows:
+    name: actionlint, markdownlint & Prettier (Docs)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Validate GitHub Actions workflows with actionlint
+        env:
+          ACTIONLINT_VERSION: "1.7.12"
+          ACTIONLINT_SHA256: "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8"
+        run: |
+          set -Eeuo pipefail
+          tmp_dir="$(mktemp -d)"
+          trap 'rm -rf -- "${tmp_dir}"' EXIT
+          url="https://github.com/rhysd/actionlint/releases/download"
+          url="${url}/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          curl -fsSL "${url}" -o "${tmp_dir}/actionlint.tar.gz"
+          echo "${ACTIONLINT_SHA256}  ${tmp_dir}/actionlint.tar.gz" | sha256sum -c -
+          tar -xzf "${tmp_dir}/actionlint.tar.gz" -C "${tmp_dir}" actionlint
+          "${tmp_dir}/actionlint" -no-color
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+
+      - name: Run markdownlint-cli2
+        run: npx --yes markdownlint-cli2@0.24.2 "*.md" ".github/**/*.md" "tasks/**/*.md"
+
+      - name: Check Markdown & HTML formatting with Prettier
+        run: npx --yes prettier@3.10.3 --check "*.md" "index.html"

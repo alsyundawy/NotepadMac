@@ -579,17 +579,8 @@ public enum LexerSyntaxStyleMap {
             LexerStyleRule([10], role: .op),
             LexerStyleRule([11], role: .identifier)
         ],
-        "fortran": [
-            LexerStyleRule([1], role: .comment, italic: true),
-            LexerStyleRule([2], role: .number),
-            LexerStyleRule([3, 4], role: .string),
-            LexerStyleRule([5], role: .error),
-            LexerStyleRule([6, 12], role: .op),
-            LexerStyleRule([7], role: .identifier),
-            LexerStyleRule([8], role: .keyword, bold: true),
-            LexerStyleRule([9, 10], role: .builtin),
-            LexerStyleRule([11, 13, 14], role: .preproc)
-        ],
+        "fortran": fortranRules,
+        "f77": fortranRules,
         "conf": [
             LexerStyleRule([1], role: .comment, italic: true),
             LexerStyleRule([2, 8], role: .number),
@@ -724,9 +715,202 @@ public enum LexerSyntaxStyleMap {
             LexerStyleRule([10], role: .changed),
             LexerStyleRule([11], role: .added),
             LexerStyleRule([12], role: .deleted)
+        ],
+        "abl": [
+            LexerStyleRule([1], role: .number),
+            LexerStyleRule([2, 8, 9], role: .keyword, bold: true),
+            LexerStyleRule([3, 4], role: .string),
+            LexerStyleRule([5, 13, 14], role: .preproc),
+            LexerStyleRule([6], role: .op),
+            LexerStyleRule([7], role: .identifier),
+            LexerStyleRule([10, 12], role: .comment, italic: true),
+            LexerStyleRule([11], role: .docComment, bold: true)
+        ],
+        "asn1": [
+            LexerStyleRule([1], role: .comment, italic: true),
+            LexerStyleRule([2, 4, 5], role: .identifier),
+            LexerStyleRule([3], role: .string),
+            LexerStyleRule([6, 7], role: .keyword, bold: true),
+            LexerStyleRule([8], role: .preproc),
+            LexerStyleRule([9], role: .typeKeyword),
+            LexerStyleRule([10], role: .op)
+        ],
+        "asy": [
+            LexerStyleRule([1, 2], role: .comment, italic: true),
+            LexerStyleRule([3], role: .number),
+            LexerStyleRule([4], role: .keyword, bold: true),
+            LexerStyleRule([5, 6], role: .string),
+            LexerStyleRule([7], role: .op),
+            LexerStyleRule([8], role: .identifier),
+            LexerStyleRule([9], role: .error),
+            LexerStyleRule([10], role: .docComment, italic: true),
+            LexerStyleRule([11], role: .typeKeyword)
+        ],
+        "au3": [
+            LexerStyleRule([1, 2], role: .comment, italic: true),
+            LexerStyleRule([3], role: .number),
+            LexerStyleRule([4, 15], role: .builtin),
+            LexerStyleRule([5, 12, 13], role: .keyword, bold: true),
+            LexerStyleRule([6, 11], role: .preproc),
+            LexerStyleRule([7, 10], role: .string),
+            LexerStyleRule([8], role: .op),
+            LexerStyleRule([9, 14], role: .identifier)
+        ],
+        "avs": [
+            LexerStyleRule([1, 2, 3], role: .comment, italic: true),
+            LexerStyleRule([4], role: .number),
+            LexerStyleRule([5], role: .op),
+            LexerStyleRule([6, 13], role: .identifier),
+            LexerStyleRule([7, 8], role: .string),
+            LexerStyleRule([9], role: .keyword, bold: true),
+            LexerStyleRule([10, 11, 12, 14], role: .builtin)
+        ],
+        "cil": [
+            LexerStyleRule([1, 2], role: .comment, italic: true),
+            LexerStyleRule([3, 4, 5], role: .keyword, bold: true),
+            LexerStyleRule([6], role: .string),
+            LexerStyleRule([7], role: .preproc),
+            LexerStyleRule([8], role: .op),
+            LexerStyleRule([9], role: .identifier),
+            LexerStyleRule([10], role: .error)
+        ],
+        "clarion": [
+            LexerStyleRule([1, 4], role: .identifier),
+            LexerStyleRule([2], role: .comment, italic: true),
+            LexerStyleRule([3, 7], role: .string),
+            LexerStyleRule([5, 6], role: .number),
+            LexerStyleRule([8, 10], role: .keyword, bold: true),
+            LexerStyleRule([9, 13, 14], role: .preproc),
+            LexerStyleRule([11], role: .builtin),
+            LexerStyleRule([12], role: .typeKeyword),
+            LexerStyleRule([15, 16], role: .error)
+        ],
+        "dataflex": [
+            LexerStyleRule([1], role: .identifier),
+            LexerStyleRule([2, 3, 5, 6], role: .preproc),
+            LexerStyleRule([4], role: .comment, italic: true),
+            LexerStyleRule([7, 8], role: .number),
+            LexerStyleRule([9, 12], role: .keyword, bold: true),
+            LexerStyleRule([10], role: .string),
+            LexerStyleRule([11], role: .error),
+            LexerStyleRule([13], role: .op),
+            LexerStyleRule([14], role: .builtin)
+        ],
+        "ecl": [
+            LexerStyleRule([1, 2], role: .comment, italic: true),
+            LexerStyleRule([3], role: .number),
+            LexerStyleRule([4, 7, 13, 14], role: .string),
+            LexerStyleRule([5, 16, 19, 20, 21, 22], role: .keyword, bold: true),
+            LexerStyleRule([6], role: .op),
+            LexerStyleRule([8, 9, 17], role: .preproc),
+            LexerStyleRule([10, 12, 18], role: .error),
+            LexerStyleRule([11], role: .identifier),
+            LexerStyleRule([15, 23], role: .docComment, italic: true),
+            LexerStyleRule([24], role: .added),
+            LexerStyleRule([25], role: .deleted),
+            LexerStyleRule([26, 27], role: .changed)
+        ],
+        "fcST": [
+            LexerStyleRule([1, 2], role: .comment, italic: true),
+            LexerStyleRule([3], role: .keyword, bold: true),
+            LexerStyleRule([4], role: .typeKeyword),
+            LexerStyleRule([5, 6], role: .builtin),
+            LexerStyleRule([7, 8], role: .number),
+            LexerStyleRule([9, 16, 18], role: .preproc),
+            LexerStyleRule([10], role: .op),
+            LexerStyleRule([11, 12, 13], role: .string),
+            LexerStyleRule([14], role: .error),
+            LexerStyleRule([15, 17], role: .identifier)
+        ],
+        "ihex": [
+            LexerStyleRule([1, 2, 8], role: .keyword, bold: true),
+            LexerStyleRule([3, 5, 10, 14, 17, 18], role: .error),
+            LexerStyleRule([4, 6, 7, 9, 11], role: .preproc),
+            LexerStyleRule([12], role: .number),
+            LexerStyleRule([13], role: .identifier),
+            LexerStyleRule([15], role: .comment, italic: true),
+            LexerStyleRule([16], role: .added)
+        ],
+        "kix": [
+            LexerStyleRule([1, 10], role: .comment, italic: true),
+            LexerStyleRule([2, 3], role: .string),
+            LexerStyleRule([4], role: .number),
+            LexerStyleRule([5, 31], role: .identifier),
+            LexerStyleRule([6], role: .preproc),
+            LexerStyleRule([7], role: .keyword, bold: true),
+            LexerStyleRule([8], role: .builtin),
+            LexerStyleRule([9], role: .op)
+        ],
+        "modula": [
+            LexerStyleRule([1], role: .comment, italic: true),
+            LexerStyleRule([2, 3], role: .docComment, italic: true),
+            LexerStyleRule([4, 5], role: .keyword, bold: true),
+            LexerStyleRule([6, 7, 8], role: .number),
+            LexerStyleRule([9, 10, 11, 12], role: .string),
+            LexerStyleRule([13], role: .builtin),
+            LexerStyleRule([14, 15], role: .preproc),
+            LexerStyleRule([16], role: .op),
+            LexerStyleRule([17], role: .error)
+        ],
+        "rebol": [
+            LexerStyleRule([1, 2], role: .comment, italic: true),
+            LexerStyleRule([3, 13, 14, 15, 16, 17, 18, 19], role: .preproc),
+            LexerStyleRule([4], role: .op),
+            LexerStyleRule([5, 6, 7], role: .string),
+            LexerStyleRule([8, 9, 10, 11, 12], role: .number),
+            LexerStyleRule([20], role: .identifier),
+            LexerStyleRule([21, 22, 23, 24, 25, 26, 27, 28], role: .keyword, bold: true)
+        ],
+        "sas": [
+            LexerStyleRule([1, 2, 3], role: .comment, italic: true),
+            LexerStyleRule([4], role: .number),
+            LexerStyleRule([5], role: .op),
+            LexerStyleRule([6], role: .identifier),
+            LexerStyleRule([7], role: .string),
+            LexerStyleRule([8], role: .typeKeyword),
+            LexerStyleRule([9, 13, 15], role: .keyword, bold: true),
+            LexerStyleRule([10, 11, 12, 14], role: .preproc)
+        ],
+        "spice": [
+            LexerStyleRule([1], role: .identifier),
+            LexerStyleRule([2, 3, 4], role: .keyword, bold: true),
+            LexerStyleRule([5], role: .number),
+            LexerStyleRule([6], role: .op),
+            LexerStyleRule([7], role: .string),
+            LexerStyleRule([8], role: .comment, italic: true)
+        ],
+        "stata": [
+            LexerStyleRule([1, 2, 3], role: .comment, italic: true),
+            LexerStyleRule([4], role: .number),
+            LexerStyleRule([5], role: .op),
+            LexerStyleRule([6], role: .identifier),
+            LexerStyleRule([7], role: .string),
+            LexerStyleRule([8], role: .typeKeyword),
+            LexerStyleRule([9], role: .keyword, bold: true),
+            LexerStyleRule([10, 11], role: .preproc)
+        ],
+        "troff": [
+            LexerStyleRule([1, 2, 9], role: .keyword, bold: true),
+            LexerStyleRule([3], role: .number),
+            LexerStyleRule([4], role: .op),
+            LexerStyleRule([5, 8], role: .string),
+            LexerStyleRule([6, 7], role: .comment, italic: true),
+            LexerStyleRule(Array(10...27), role: .preproc)
         ]
     ]
     // swiftlint:enable closure_body_length
+
+    private static let fortranRules: [LexerStyleRule] = [
+        LexerStyleRule([1], role: .comment, italic: true),
+        LexerStyleRule([2], role: .number),
+        LexerStyleRule([3, 4], role: .string),
+        LexerStyleRule([5], role: .error),
+        LexerStyleRule([6, 12], role: .op),
+        LexerStyleRule([7], role: .identifier),
+        LexerStyleRule([8], role: .keyword, bold: true),
+        LexerStyleRule([9, 10], role: .builtin),
+        LexerStyleRule([11, 13, 14], role: .preproc)
+    ]
 
     private static let hypertextFamilyRules: [LexerStyleRule] = [
         // HTML / XML core

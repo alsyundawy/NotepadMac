@@ -45,7 +45,7 @@ char *np_cmark_render_gfm_html(const char *markdown, size_t len) {
     np_attach_ext(parser, "tasklist");
 
     cmark_parser_feed(parser, markdown, len);
-    cmark_node *doc = cmark_parser_finish(parser);
+    cmark_node *const doc = cmark_parser_finish(parser);
     if (doc == NULL) {
         cmark_parser_free(parser);
         return NULL;

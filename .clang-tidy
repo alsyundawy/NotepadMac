@@ -1,0 +1,14 @@
+---
+Checks: >
+  -*,
+  bugprone-*,
+  performance-*,
+  readability-*,
+  misc-*,
+  -misc-include-cleaner,
+  -bugprone-easily-swappable-parameters,
+  -readability-magic-numbers,
+  -readability-identifier-length
+WarningsAsErrors: ''
+HeaderFilterRegex: ^Sources/(CLuaExtensions|CMarkdown|CPCRE2|CTreeSitter|CUchardet)/include/.*Bridge\.h$
+FormatStyle: none

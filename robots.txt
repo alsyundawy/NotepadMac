@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://alsyundawy.github.io/NotepadMac/sitemap.xml

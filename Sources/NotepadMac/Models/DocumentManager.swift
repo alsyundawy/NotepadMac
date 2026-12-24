@@ -150,14 +150,33 @@ public final class DocumentManager: ObservableObject, EditorActionDelegate {
         return doc
     }
 
-    public func openDocument(from url: URL) {
+    @discardableResult
+    public func openDocument(from url: URL) -> Bool {
+        guard url.isFileURL else { return false }
         let canonicalURL = url.resolvingSymlinksInPath().standardizedFileURL
         // Check if already open (canonicalizing symlinks)
         if let existing = documents.first(where: {
             $0.fileURL?.resolvingSymlinksInPath().standardizedFileURL == canonicalURL
         }) {
             activeDocumentID = existing.id
-            return
+            return true
+        }
+
+        let didStartDirectScope = url.startAccessingSecurityScopedResource()
+        let didStartCanonicalScope = (canonicalURL != url) && canonicalURL.startAccessingSecurityScopedResource()
+        defer {
+            if didStartCanonicalScope {
+                canonicalURL.stopAccessingSecurityScopedResource()
+            }
+            if didStartDirectScope {
+                url.stopAccessingSecurityScopedResource()
+            }
+        }
+
+        var isDirectory: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: canonicalURL.path, isDirectory: &isDirectory),
+              !isDirectory.boolValue else {
+            return false
         }
 
         do {
@@ -166,7 +185,7 @@ public final class DocumentManager: ObservableObject, EditorActionDelegate {
                let fileSize = attrs[.size] as? Int,
                fileSize > maxOpenBytes {
                 print("Refusing to load oversized file (\(fileSize) bytes): \(canonicalURL.path)")
-                return
+                return false
             }
             let data = try Data(contentsOf: canonicalURL)
             let decoded = Self.decodeFileData(data)
@@ -189,9 +208,46 @@ public final class DocumentManager: ObservableObject, EditorActionDelegate {
             )
             documents.append(doc)
             activeDocumentID = doc.id
+            return true
         } catch {
             print("Failed to open document at \(url): \(error.localizedDescription)")
+            return false
         }
+    }
+
+    @discardableResult
+    public func openExternalDocuments(from urls: [URL]) -> Int {
+        guard !urls.isEmpty else { return 0 }
+
+        let initialBlankID: UUID?
+        if documents.count == 1,
+           let initial = documents.first,
+           initial.fileURL == nil,
+           !initial.isModified,
+           initial.content.isEmpty {
+            initialBlankID = initial.id
+        } else {
+            initialBlankID = nil
+        }
+
+        var openedCount = 0
+        var seenCanonicalPaths = Set<String>()
+        for url in urls where url.isFileURL {
+            let canonicalPath = url.resolvingSymlinksInPath().standardizedFileURL.path
+            guard seenCanonicalPaths.insert(canonicalPath).inserted else { continue }
+            if openDocument(from: url) {
+                openedCount += 1
+            }
+        }
+
+        if openedCount > 0, let blankID = initialBlankID {
+            documents.removeAll(where: { $0.id == blankID })
+            if activeDocumentID == blankID {
+                activeDocumentID = documents.last?.id
+            }
+        }
+
+        return openedCount
     }
 
     private static func decodeFileData(_ data: Data) -> (text: String, encoding: String.Encoding) {

@@ -1,0 +1,53 @@
+name: Upstream Version Drift Check
+
+on:
+  push:
+    branches: ["**"]
+    paths:
+      - "thirdparty/versions.lock"
+      - "scripts/check_upstream_versions.py"
+      - "scripts/check_i18n_parity.py"
+      - "THIRD_PARTY_NOTICES.md"
+      - ".github/workflows/upstream-bump.yml"
+  pull_request:
+    branches: ["**"]
+    paths:
+      - "thirdparty/versions.lock"
+      - "scripts/check_upstream_versions.py"
+      - "scripts/check_i18n_parity.py"
+      - "THIRD_PARTY_NOTICES.md"
+      - ".github/workflows/upstream-bump.yml"
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify-lock:
+    name: Verify Pinned Upstream Versions & i18n Parity
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Python 3.13
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: Check upstream version lock parity
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/check_upstream_versions.py --pinned-check --check
+
+      - name: Check bilingual EN/ID parity
+        run: python3 scripts/check_i18n_parity.py

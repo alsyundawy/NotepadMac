@@ -1,0 +1,133 @@
+name: NotepadMac CI
+
+on:
+  push:
+    branches: ["**"]
+    paths-ignore:
+      - "**/*.md"
+      - "LICENSE"
+  pull_request:
+    branches: ["**"]
+    paths-ignore:
+      - "**/*.md"
+      - "LICENSE"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  lint-and-contracts:
+    name: Workflows, Shell, YAML, i18n & Version Parity
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Lint GitHub Actions workflows with actionlint
+        env:
+          ACTIONLINT_VERSION: "1.7.12"
+          ACTIONLINT_SHA256: "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8"
+        run: |
+          set -Eeuo pipefail
+          tmp_dir="$(mktemp -d)"
+          trap 'rm -rf -- "${tmp_dir}"' EXIT
+          url="https://github.com/rhysd/actionlint/releases/download"
+          url="${url}/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          curl -fsSL "${url}" -o "${tmp_dir}/actionlint.tar.gz"
+          echo "${ACTIONLINT_SHA256}  ${tmp_dir}/actionlint.tar.gz" | sha256sum -c -
+          tar -xzf "${tmp_dir}/actionlint.tar.gz" -C "${tmp_dir}" actionlint
+          "${tmp_dir}/actionlint" -no-color
+
+      - name: Validate Shell Scripts & YAML
+        run: |
+          set -Eeuo pipefail
+          sudo apt-get update -qq -o Acquire::Retries=5
+          sudo apt-get install -y --no-install-recommends -o Acquire::Retries=5 shellcheck shfmt yamllint jq libxml2-utils
+          shopt -s nullglob
+          scripts=(scripts/*.sh)
+          for f in "${scripts[@]}"; do
+            bash -n "${f}"
+          done
+          shellcheck -s bash -S warning "${scripts[@]}"
+          shfmt -d -i 2 -ci "${scripts[@]}"
+          yamllint -c .yamllint.yml .github/workflows/ .yamllint.yml .mega-linter.yml .clang-tidy
+          xmllint --noout Resources/Info.plist Resources/NotepadMac.entitlements
+          jq empty .vscode/settings.json .vscode/c_cpp_properties.json Package.resolved || true
+
+      - name: Setup Python 3.13
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: Verify Version Sync, Upstream Lock & EN/ID i18n Parity
+        run: |
+          set -Eeuo pipefail
+          bash scripts/check-version-sync.sh
+          python3 scripts/check_upstream_versions.py --pinned-check
+          python3 scripts/check_i18n_parity.py
+
+  cpp-bridge-checks:
+    name: Native C/C++ Bridge Static Analysis (cppcheck)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run cppcheck on Custom Native Bridges
+        run: |
+          set -Eeuo pipefail
+          sudo apt-get update -qq -o Acquire::Retries=5
+          sudo apt-get install -y --no-install-recommends -o Acquire::Retries=5 cppcheck
+          cppcheck --enable=warning,style,performance,portability --error-exitcode=1 \
+            --check-level=exhaustive --std=c17 \
+            --suppress=missingIncludeSystem --suppress=unusedFunction \
+            --suppress=normalCheckLevelMaxBranches --suppress=toomanyconfigs \
+            -I Sources/CPCRE2/include -I Sources/CPCRE2/src \
+            Sources/CPCRE2/src/CPCRE2Bridge.c
+          cppcheck --enable=warning,style,performance,portability --error-exitcode=1 \
+            --std=c17 --suppress=missingIncludeSystem --suppress=unusedFunction \
+            --suppress=normalCheckLevelMaxBranches --suppress=toomanyconfigs \
+            -I Sources/CMarkdown/include -I Sources/CMarkdown/src \
+            Sources/CMarkdown/src/CMarkdownBridge.c
+          cppcheck --enable=warning,style,performance,portability --error-exitcode=1 \
+            --std=c17 --suppress=missingIncludeSystem --suppress=unusedFunction \
+            --suppress=normalCheckLevelMaxBranches --suppress=toomanyconfigs \
+            -I Sources/CLuaExtensions/include -I Sources/CLua/include \
+            Sources/CLuaExtensions/src/CLuaExtensionsBridge.c
+          cppcheck --enable=warning,style,performance,portability --error-exitcode=1 \
+            --std=c17 --suppress=missingIncludeSystem --suppress=unusedFunction \
+            --suppress=normalCheckLevelMaxBranches --suppress=toomanyconfigs \
+            -I Sources/CTreeSitter/include \
+            Sources/CTreeSitter/src/CTreeSitterBridge.c
+          cppcheck --enable=warning,style,performance,portability --error-exitcode=1 \
+            --std=c++20 --suppress=missingIncludeSystem --suppress=unusedFunction \
+            --suppress=normalCheckLevelMaxBranches --suppress=toomanyconfigs \
+            -I Sources/CUchardet/include -I Sources/CUchardet/src \
+            Sources/CUchardet/src/CUchardetBridge.cpp
+
+  macos-swiftlint-and-tests:
+    name: macOS SwiftLint & Unit/Engine Tests
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Verify SwiftLint (strict)
+        run: swiftlint lint --strict
+
+      - name: Run Full Test Suite & Engine Verification
+        run: SWIFT_BUILD_JOBS=2 ./scripts/test-runner.sh

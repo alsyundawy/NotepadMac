@@ -427,6 +427,22 @@ require(EditorDocument(encoding: .shiftJIS).encodingName == "Shift_JIS", "Shift_
 let slicedBomData = Data([0xAA, 0xEF, 0xBB, 0xBF, 0x61]).dropFirst()
 require(EncodingDetector.detect(data: slicedBomData).hasBOM, "Data slice BOM detection failed")
 
+let finderTmpDir = FileManager.default.temporaryDirectory
+    .appendingPathComponent("notepadmac_finder_live_\(UUID().uuidString)")
+try FileManager.default.createDirectory(at: finderTmpDir, withIntermediateDirectories: true)
+defer { try? FileManager.default.removeItem(at: finderTmpDir) }
+let finderFile = finderTmpDir.appendingPathComponent("sample.lua")
+try "print('finder ok')\n".write(to: finderFile, atomically: true, encoding: .utf8)
+let finderMgr = DocumentManager()
+require(finderMgr.openExternalDocuments(from: [finderFile]) == 1, "External open failed")
+require(finderMgr.documents.count == 1 && finderMgr.activeDocument?.content == "print('finder ok')\n", "Finder replace-blank check failed")
+require(finderMgr.openExternalDocuments(from: [finderTmpDir]) == 0, "Directory open should be rejected")
+require(MimeTools.base64DecodeByLine("SGVsbG8=\nV29ybGQ=") == "Hello\nWorld", "base64DecodeByLine failed")
+require(registry.languages.count >= 115, "Expected >=115 languages, got \(registry.languages.count)")
+require(registry.language(forExtension: "au3").id == "au3", "AutoIt lookup failed")
+require(registry.language(forExtension: "vbs").id == "vbscript", "VBScript lookup failed")
+require(registry.language(forExtension: "man").id == "troff", "troff lookup failed")
+
 print("✅ All NotepadMac v\(AppMetadata.version) empirical checks PASSED!")
 print("   Languages verified in Lexilla \(AppMetadata.lexillaVersion): \(registry.languages.count)")
 print("   Scintilla Cocoa \(AppMetadata.scintillaVersion) + CLua \(AppMetadata.luaVersion) verified OK")

@@ -1,14 +1,17 @@
+<!-- markdownlint-disable-file MD013 MD022 MD026 MD032 MD033 MD041 MD060 -->
+
 # NotepadMac User & Developer Guide
 
 **Version**: `1.2.0` | **Platforms**: macOS `10.15` Catalina+ (`x86_64`) & Apple Silicon (`arm64`)
 
 ---
 
-## 1. Getting Started
+## 1. Getting Started & Finder Integration
 
 1. Download **`NotepadMac-1.2.0-macOS-Universal.dmg`** (or `.zip`) from [GitHub Releases](https://github.com/alsyundawy/NotepadMac/releases).
 2. Drag **`NotepadMac.app`** into **`/Applications`**.
-3. On first launch (ad-hoc signed open-source binary), Control-click `NotepadMac.app` -> **Open** if Gatekeeper prompts.
+3. On first launch (ad-hoc signed open-source binary), Control-click `NotepadMac.app` -> **Open** (or run `xattr -cr /Applications/NotepadMac.app`).
+4. Double-click any text, source, script, JSON, YAML, Markdown, SQL, or config file in Finder -> **Open With -> NotepadMac** (or drag onto the Dock icon). NotepadMac opens the file cleanly into focus without leaving a blank `"New 1"` tab behind when launched cleanly.
 
 > [!NOTE]
 > NotepadMac builds cleanly from source with zero third-party `.dylib` dependencies:
@@ -26,7 +29,7 @@
 - **Tab Reordering & Context Menu**: Right-click any tab to **Rename Tab**, assign a **Tab Color** (10 presets or custom macOS color picker), **Move Tab Left / Right**, **Reveal in Finder**, **Copy Full Path**, **Close Other Tabs**, or **Close Tabs to the Right**.
 - **Unsaved Protection & Crash Recovery**: Modified tabs display a red status badge, trigger save prompts on close/quit (`Save` / `Don't Save` / `Cancel`), and save atomic SHA-256-verified snapshots every 10 seconds under `~/Library/Application Support/NotepadMac/Recovery/` (`0700` dir / `0600` files).
 - **Automatic Charset Decoding (`uchardet`)**: Files opened from disk are decoded automatically via statistical `uchardet 0.0.8` detection (UTF-8, UTF-16/32 BOM, Shift_JIS, EUC-KR, Big5, GB18030, ISO-8859-1, Windows-1252, and more) without silent empty truncation.
-- **Compare Documents & Live Markdown Preview**: Right-click any tab (`Compare With Active Tab`) to open side-by-side line diffs, toggle Markdown Preview (`⌥⌘M`), or inspect hierarchical AST symbols (`⌥⌘O`).
+- **Compare Documents & Live Markdown Preview**: Right-click any tab (`Compare With Active Tab`) to open side-by-side line diffs, toggle responsive CSP-hardened Markdown Preview (`⌥⌘M`), or inspect hierarchical AST symbols (`⌥⌘O`).
 - **Line Endings & Encoding Conversion**: Switch cleanly via **Format -> Line Endings / File Encoding** or the Status Bar menus (`Unix (LF)`, `Windows (CRLF)`, `Classic Mac (CR)`, `UTF-8`, `UTF-16`, `ASCII`, `ISO-Latin-1`).
 
 ---
@@ -61,7 +64,7 @@
 
 ---
 
-## 4. Bilingual UI (`English` & `Bahasa Indonesia`)
+## 4. Bilingual UI (`English` & `Bahasa Indonesia` — 261 Synchronized Keys)
 
 1. Open **Preferences (`⌘,`) -> General**.
 2. Choose **English (`🇺🇸`)** or **Bahasa Indonesia (`🇮🇩`)** under **Application Language**.
@@ -73,7 +76,7 @@
 
 - **Fonts & Sizes**: Choose between `Menlo`, `SF Mono`, `Monaco`, or `Courier New` (`9–36 pt`).
 - **Indentation & Spacing**: Select `2`, `4`, or `8` space widths and toggle space-vs-tab indentation (`SCI_SETTABWIDTH`, `SCI_SETINDENT`, `SCI_SETUSETABS`).
-- **Themes (15 Built-in)**: Switch between `SparkNotePad Light`, `SparkNotePad Dark`, `One Dark Pro`, `Dracula`, `Monokai`, `GitHub Light`, `Solarized Light`, `Catppuccin Mocha`, `Catppuccin Latte`, `Tokyo Night`, `Nord Dark`, `Gruvbox Dark`, `GitHub Dark`, `Solarized Dark`, and `Ayu Dark`.
+- **Themes (15 Built-in) & Languages (116 Profiles)**: Switch between `SparkNotePad Light`, `SparkNotePad Dark`, `One Dark Pro`, `Dracula`, `Monokai`, `GitHub Light`, `Solarized Light`, `Catppuccin Mocha`, `Catppuccin Latte`, `Tokyo Night`, `Nord Dark`, `Gruvbox Dark`, `GitHub Dark`, `Solarized Dark`, and `Ayu Dark`, and highlight across 116 programming/data/config languages powered by Lexilla 5.6.0.
 
 ---
 
@@ -109,7 +112,7 @@ print("Codepoints:", u8.len(text), "Lines:", editor.getLineCount())
 ## 7. Developer & Security Tools Hub (`⌃⌘T`)
 
 - **Hash & Checksums**: `MD5`, `SHA-1`, `SHA-256`, `SHA-384`, `SHA-512`, `CRC32`, file checksum verification (`✓ MATCH`), and two-file byte comparison.
-- **MIME & Encoding**: RFC 4648 Base64 (full & per-line), RFC 3986 URL encode/decode, HTML Entities, Quoted-Printable.
+- **MIME & Encoding**: RFC 4648 Base64 (full & line-by-line encode/decode), RFC 3986 URL encode/decode, HTML Entities, Quoted-Printable.
 - **Converters**: ASCII <-> HEX, Binary/Octal/Decimal/Hexadecimal base converter, Sentence & Invert case.
 - **Encryption**: Password strength gauge + **AES-256-GCM** with **PBKDF2-HMAC-SHA256** (100,000 iterations, random 16-byte salt, `NPMENC01:` format).
 - **Developer Tools**: JSON Pretty/Minify, XXE-hardened XML Format/Minify, HTML/CSS/JS Format/Minify, Base64URL-aware **JWT Decoder**, **UUID v4**, Epoch <-> ISO 8601, and standalone encrypted HTML generators.

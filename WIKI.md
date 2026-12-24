@@ -24,7 +24,6 @@ Welcome to the central engineering & user reference wiki for **NotepadMac** (`v1
 ## 2. Quick Links
 
 - [README & Downloads](README.md) &nbsp;|&nbsp; [Dokumentasi Bahasa Indonesia](README-id.md)
-- [Deployment, Verification & SEO (`DEPLOYMENT.md`)](DEPLOYMENT.md) — Universal install, GitHub Pages SEO, VM deploy, Cosign & SBOMs.
 - [User & Developer Guide (`GUIDE.md`)](GUIDE.md) — Shortcuts table, themes, preferences, Lua API, Tools Hub.
 - [Engineering Release Notes (`DOCNOTE.md`)](DOCNOTE.md) — Static stack details, CWE hardening, Finder open architecture.
 - [Technical Specification (`SPEC.md`)](SPEC.md) — All 116 supported languages (`94` lexers), 15 themes, invariants.
@@ -49,9 +48,8 @@ python3 scripts/check_upstream_versions.py --pinned-check
 python3 scripts/check_i18n_parity.py
 ```
 
-Quality & security gates enforced continuously across GitHub Actions (`ci.yml`, `ci-security.yml`, `ci-sbom.yml`, `codeql.yml`, `docs-lint.yml`, `e2e.yml`, `release.yml`, `scheduled-security.yml`, `upstream-bump.yml`, `build-universal.yml`, `jekyll-gh-pages.yml`, `mega-linter.yml`) and VM-offloaded tooling:
+Quality & security gates enforced continuously across GitHub Actions (`ci.yml`, `ci-security.yml`, `ci-sbom.yml`, `codeql.yml`, `docs-lint.yml`, `release.yml`, `scheduled-security.yml`, `upstream-bump.yml`, `build-universal.yml`, `jekyll-gh-pages.yml`, `mega-linter.yml`) and off-laptop VM linting:
 
 - **Swift**: `swiftlint lint --strict` across all Swift sources & tests (`0` violations)
 - **C / C++**: Apple Clang (`/usr/bin/clang`, `clang++ -std=c++20`), `cppcheck` (`0` warnings on custom bridges), CodeQL C/C++ analysis
-- **Web & Docs**: Playwright multi-browser responsive/CWV/CSP suite across Chromium/Firefox/WebKit (`scripts/check_web_responsive.mjs`), `markdownlint-cli2`, `prettier`
-- **Scripts, Supply Chain & Configs**: `shellcheck -s bash`, `shfmt -i 2 -ci`, `actionlint`, `yamllint`, `trivy`, `semgrep`, `gitleaks`, `syft` + `scripts/generate_sbom.sh`, keyless `Cosign`, and `trunk check`
+- **Docs, Scripts & Supply Chain**: `markdownlint-cli2`, `prettier`, `shellcheck -s bash`, `shfmt -i 2 -ci`, `actionlint`, `yamllint`, `trivy`, `semgrep`, `gitleaks`, `syft` + `scripts/generate_sbom.sh`, keyless `Cosign`, and `trunk check`

@@ -28,9 +28,8 @@ NotepadMac v1.2.0 delivers eight statically linked developer capabilities with z
 - **IDE, SonarQube & C/C++ Bridge Hygiene**:
   - Cleaned CppCheck `cstyleCast` / `dangerousTypeCast` warnings in `Sources/CPCRE2/src/CPCRE2Bridge.c` (`0` cppcheck warnings across all C/C++ bridges) and enforced `const` discipline in `CMarkdownBridge.c`.
   - Added `.clangd` (routing C17 vs C++20/ObjC++ and suppressing vendor third-party diagnostics), `.clang-tidy`, `.clang-format`, updated `.vscode/{settings,c_cpp_properties}.json`, `VERSION`, `.env.vm.example`, and fixed `.github/dependabot.yml`.
-- **Ported Enterprise CI/CD, SBOM, Security, SEO & E2E Workflows**:
-  - Ported and adapted workflows from sibling projects `SparkMailServer` and `SPARKDNS-FILTER`: `ci.yml`, `ci-security.yml`, `ci-sbom.yml`, `codeql.yml`, `docs-lint.yml`, `e2e.yml`, `release.yml`, `scheduled-security.yml`, `upstream-bump.yml`, plus updated `build-universal.yml`, `jekyll-gh-pages.yml`, and `mega-linter.yml` with SHA-pinned actions, keyless Cosign release digests, and `scripts/{check-version-sync.sh,check_i18n_parity.py,check_upstream_versions.py,generate_sbom.sh,check_web_responsive.mjs}`.
-  - Added SEO-ready GitHub Pages landing portal (`index.html`, `_config.yml`, `robots.txt`, `sitemap.xml`, `site.webmanifest`) and `DEPLOYMENT.md`, verified across Chromium/Firefox/WebKit (`320px`–`3840px` viewports including Apple iPhone/iPad, Samsung Galaxy, Xiaomi Redmi/Poco, and VGA) with zero horizontal overflow.
+- **CI/CD, SBOM & Supply-Chain Security Workflows**:
+  - Adapted and hardened GitHub Actions workflows: `ci.yml`, `ci-security.yml`, `ci-sbom.yml`, `codeql.yml`, `docs-lint.yml`, `release.yml`, `scheduled-security.yml`, `upstream-bump.yml`, plus updated `build-universal.yml`, `jekyll-gh-pages.yml`, and `mega-linter.yml` with SHA-pinned actions, keyless Cosign release digests, and `scripts/{check-version-sync.sh,check_i18n_parity.py,check_upstream_versions.py,generate_sbom.sh}`.
 
 ### Added in v1.2.0
 

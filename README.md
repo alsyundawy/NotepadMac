@@ -59,10 +59,8 @@
 > **[`HARRY DERTIN SUTISNA ALSYUNDAWY (@alsyundawy)`](https://github.com/alsyundawy)** — [`ALSYUNDAWY IT SOLUTION`](https://alsyundawy.com)<br>
 >
 > 🍏 **[`Latest Releases (v1.2.0)`](https://github.com/alsyundawy/NotepadMac/releases/latest)** &nbsp;|&nbsp;
-> 🌐 **[`Live Web & SEO Portal`](https://alsyundawy.github.io/NotepadMac/)** &nbsp;|&nbsp;
 > 📚 **[`Project Wiki (WIKI.md)`](WIKI.md)** &nbsp;|&nbsp;
 > 📘 **[`User Guide (GUIDE.md)`](GUIDE.md)** &nbsp;|&nbsp;
-> 🚀 **[`Deployment & SEO Guide (DEPLOYMENT.md)`](DEPLOYMENT.md)** &nbsp;|&nbsp;
 > 📖 **[`Release DocNotes (DOCNOTE.md)`](DOCNOTE.md)** &nbsp;|&nbsp;
 > 🛠️ **[`Technical Spec (SPEC.md)`](SPEC.md)** &nbsp;|&nbsp;
 > 📜 **[`Changelog (CHANGELOG.md)`](CHANGELOG.md)** &nbsp;|&nbsp;
@@ -131,11 +129,10 @@ All engineering, deployment, user, specification, and release documents are kept
 | :-----: | :----------------------------------------------------------------------- | :------------------------------------------------------------------------- |
 | **01**  | [Project Wiki Hub (`WIKI.md`)](WIKI.md)                                  | Architecture layers, build matrix, CI quality gates, quick references      |
 | **02**  | [User & Developer Guide (`GUIDE.md`)](GUIDE.md)                          | Shortcuts table, 15 themes, Finder workflow, Lua 5.5.1 + LPeg API, Tools   |
-| **03**  | [Deployment & SEO Guide (`DEPLOYMENT.md`)](DEPLOYMENT.md)                | Universal DMG install, GitHub Pages SEO, VM deployment, Cosign & SBOMs     |
-| **04**  | [Engineering Release Notes (`DOCNOTE.md`)](DOCNOTE.md)                   | Static engine stack, Finder fix, 116 lexers, CWE hardening, IDE/VM hygiene |
-| **05**  | [Technical Spec (`SPEC.md`)](SPEC.md)                                    | All 116 Lexilla languages (`94` lexers), tab bar geometry, UI invariants   |
-| **06**  | [Changelog (`CHANGELOG.md`)](CHANGELOG.md)                               | Chronological history across `1.0.0`, `1.1.0`, and `1.2.0`                 |
-| **07**  | [Third-Party Notices (`THIRD_PARTY_NOTICES.md`)](THIRD_PARTY_NOTICES.md) | Static C/C++/Swift dependencies and GPL-compatible licenses                |
+| **03**  | [Engineering Release Notes (`DOCNOTE.md`)](DOCNOTE.md)                   | Static engine stack, Finder fix, 116 lexers, CWE hardening, IDE/VM hygiene |
+| **04**  | [Technical Spec (`SPEC.md`)](SPEC.md)                                    | All 116 Lexilla languages (`94` lexers), tab bar geometry, UI invariants   |
+| **05**  | [Changelog (`CHANGELOG.md`)](CHANGELOG.md)                               | Chronological history across `1.0.0`, `1.1.0`, and `1.2.0`                 |
+| **06**  | [Third-Party Notices (`THIRD_PARTY_NOTICES.md`)](THIRD_PARTY_NOTICES.md) | Static C/C++/Swift dependencies and GPL-compatible licenses                |
 
 ---
 
@@ -274,7 +271,7 @@ Full chronological release history is documented in [CHANGELOG.md](CHANGELOG.md)
 
 - Fixed Finder/Drag-and-Drop/CLI document opening via `AppDelegate` (`open:urls`, `openFile:`, `openFiles:`), cold-launch queue, SwiftUI `.onOpenURL` + `.handlesExternalEvents`, untouched blank-tab replacement, and expanded `Info.plist` UTIs/extensions.
 - Upgraded Lexilla 5.6.0 language support to **116 profiles across 94 unique native lexers**, enabled Lexilla 5.6.0 `R` & `GDScript` properties, exposed `MimeTools.base64DecodeByLine`, pruned dead `@State` fields, and added mobile viewport responsiveness to `MarkdownPreviewRenderer`.
-- Cleaned `CPCRE2Bridge.c` & `CMarkdownBridge.c` (`0` cppcheck warnings), added `.clangd`/`.clang-tidy`/`.clang-format`, hardened `.vscode/settings.json` against local IDE/SonarQube overload, ported full sibling CI/CD/Security/SBOM/E2E/Docs/Upstream-Bump workflows, published SEO portal (`index.html`, `_config.yml`, `sitemap.xml`, `robots.txt`), and added [DEPLOYMENT.md](DEPLOYMENT.md).
+- Cleaned `CPCRE2Bridge.c` & `CMarkdownBridge.c` (`0` cppcheck warnings), added `.clangd`/`.clang-tidy`/`.clang-format`, hardened `.vscode/settings.json` against local IDE/SonarQube overload, and integrated full macOS CI/CD, CodeQL, SBOM, MegaLinter, and release attestation workflows (`ci.yml`, `ci-security.yml`, `ci-sbom.yml`, `codeql.yml`, `docs-lint.yml`, `release.yml`, `scheduled-security.yml`, `upstream-bump.yml`, `build-universal.yml`).
 
 ### `[v1.1.0]` — Scintilla 5.7.0, Lexilla 5.6.0, Catalina 10.15 Support & 38-Pillar Audit (`2026-12-05`)
 

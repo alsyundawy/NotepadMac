@@ -47,7 +47,7 @@
   - **CWE-22**: Blocked path separators and relative traversal in `applyRenameDocument()`.
   - **CWE-798**: Removed fallback passphrases in encrypted HTML generation.
   - **CWE-190 / CodeQL `#1`–`#3`**: Hardened integer bounds in `Editor.cxx`, `XPM.cxx`, `language.h`, and `luautf8.c`.
-  - **CI/CD & Web Security**: Ported sibling workflows (`ci.yml`, `ci-security.yml`, `ci-sbom.yml`, `codeql.yml`, `docs-lint.yml`, `e2e.yml`, `release.yml`, `scheduled-security.yml`, `upstream-bump.yml`, `build-universal.yml`, `jekyll-gh-pages.yml`, `mega-linter.yml`) with SHA-pinned actions, `thirdparty/versions.lock`, CycloneDX/SPDX SBOMs, keyless Cosign digest signing, and cross-browser Playwright responsive/CWV/CSP tests (`scripts/check_web_responsive.mjs`).
+  - **CI/CD & Supply-Chain Security**: Configured native macOS CI & release workflows (`ci.yml`, `ci-security.yml`, `ci-sbom.yml`, `codeql.yml`, `docs-lint.yml`, `release.yml`, `scheduled-security.yml`, `upstream-bump.yml`, `build-universal.yml`, `jekyll-gh-pages.yml`, `mega-linter.yml`) with SHA-pinned actions, `thirdparty/versions.lock`, CycloneDX/SPDX SBOMs, and keyless Cosign digest signing.
 
 ---
 
@@ -61,7 +61,7 @@
 | `notepadmac-1.2.0.{cdx,spdx}.json`     | SBOMs              | All              | CycloneDX 1.5 & SPDX 2.3 static dependency BOMs     |
 
 - `otool -L` verified: zero Homebrew or third-party dynamic library dependencies (`/usr/lib/` and `/System/Library/Frameworks/` only).
-- `VERSION`, `AppMetadata.swift`, `Info.plist`, `sonar-project.properties`, `_config.yml`, `index.html`, and all Markdown docs enforced in sync by `scripts/check-version-sync.sh`.
+- `VERSION`, `AppMetadata.swift`, `Info.plist`, `sonar-project.properties`, and all Markdown documentation files enforced in sync by `scripts/check-version-sync.sh`.
 
 ---
 

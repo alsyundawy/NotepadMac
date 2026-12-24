@@ -59,10 +59,8 @@
 > **[`HARRY DERTIN SUTISNA ALSYUNDAWY (@alsyundawy)`](https://github.com/alsyundawy)** — [`ALSYUNDAWY IT SOLUTION`](https://alsyundawy.com)<br>
 >
 > 🍏 **[`Rilis Terbaru (v1.2.0)`](https://github.com/alsyundawy/NotepadMac/releases/latest)** &nbsp;|&nbsp;
-> 🌐 **[`Portal Web & SEO Resmi`](https://alsyundawy.github.io/NotepadMac/)** &nbsp;|&nbsp;
 > 📚 **[`Wiki Proyek (WIKI.md)`](WIKI.md)** &nbsp;|&nbsp;
 > 📘 **[`Panduan Pengguna (GUIDE.md)`](GUIDE.md)** &nbsp;|&nbsp;
-> 🚀 **[`Panduan Deployment & SEO (DEPLOYMENT.md)`](DEPLOYMENT.md)** &nbsp;|&nbsp;
 > 📖 **[`Catatan Rilis Teknis (DOCNOTE.md)`](DOCNOTE.md)** &nbsp;|&nbsp;
 > 🛠️ **[`Spesifikasi Teknis (SPEC.md)`](SPEC.md)** &nbsp;|&nbsp;
 > 📜 **[`Changelog (CHANGELOG.md)`](CHANGELOG.md)** &nbsp;|&nbsp;
@@ -131,11 +129,10 @@ Seluruh dokumen rekayasa, deployment, panduan, spesifikasi, dan catatan rilis di
 | :----: | :------------------------------------------------------------------------- | :------------------------------------------------------------------------ |
 | **01** | [Wiki Proyek (`WIKI.md`)](WIKI.md)                                         | Lapisan arsitektur, matriks build, kualitas CI, tautan ringkas            |
 | **02** | [Panduan Pengguna & Pengembang (`GUIDE.md`)](GUIDE.md)                     | Tabel pintasan, 15 tema, alur Finder, API Lua 5.5.1 + LPeg, Tools Hub     |
-| **03** | [Panduan Deployment & SEO (`DEPLOYMENT.md`)](DEPLOYMENT.md)                | Instalasi DMG Universal, GitHub Pages SEO, deploy VM, Cosign & SBOM       |
-| **04** | [Catatan Rilis Teknis (`DOCNOTE.md`)](DOCNOTE.md)                          | Modul statis, perbaikan Finder, 116 bahasa, penguatan CWE, kebersihan IDE |
-| **05** | [Spesifikasi Teknis (`SPEC.md`)](SPEC.md)                                  | 116 bahasa Lexilla (`94` lexer unik), geometri tab, batas & invarian      |
-| **06** | [Changelog (`CHANGELOG.md`)](CHANGELOG.md)                                 | Riwayat versi lengkap `1.0.0`, `1.1.0`, dan `1.2.0`                       |
-| **07** | [Atribusi Pihak Ketiga (`THIRD_PARTY_NOTICES.md`)](THIRD_PARTY_NOTICES.md) | Pustaka statis C/C++/Swift dan lisensi kompatibel GPL                     |
+| **03** | [Catatan Rilis Teknis (`DOCNOTE.md`)](DOCNOTE.md)                          | Modul statis, perbaikan Finder, 116 bahasa, penguatan CWE, kebersihan IDE |
+| **04** | [Spesifikasi Teknis (`SPEC.md`)](SPEC.md)                                  | 116 bahasa Lexilla (`94` lexer unik), geometri tab, batas & invarian      |
+| **05** | [Changelog (`CHANGELOG.md`)](CHANGELOG.md)                                 | Riwayat versi lengkap `1.0.0`, `1.1.0`, dan `1.2.0`                       |
+| **06** | [Atribusi Pihak Ketiga (`THIRD_PARTY_NOTICES.md`)](THIRD_PARTY_NOTICES.md) | Pustaka statis C/C++/Swift dan lisensi kompatibel GPL                     |
 
 ---
 
@@ -274,7 +271,7 @@ Riwayat rilis kronologis lengkap terdokumentasi di [CHANGELOG.md](CHANGELOG.md).
 
 - Memperbaiki bug pembukaan berkas kosong dari Finder / Seret-Lepas / CLI melalui `AppDelegate` (`open:urls`, `openFile:`, `openFiles:`), antrean cold-launch, `.onOpenURL` + `.handlesExternalEvents`, penggantian tab kosong awal bersih, dan perluasan `Info.plist`.
 - Memperluas dukungan Lexilla 5.6.0 menjadi **116 bahasa pada 94 lexer unik**, mengaktifkan properti 5.6.0 `R` & `GDScript`, menghubungkan `MimeTools.base64DecodeByLine`, membersihkan dead code, dan menambahkan tata letak viewport responsif pada `MarkdownPreviewRenderer`.
-- Membersihkan peringatan CppCheck di `CPCRE2Bridge.c` & `CMarkdownBridge.c`, menambahkan `.clangd`/`.clang-tidy`/`.clang-format`, memindahkan linter ke VM agar laptop tidak terdampak Java/C/C++, memporting seluruh workflow CI/Security/SBOM/E2E/Docs/Upstream-Bump, serta menyediakan portal web SEO & [DEPLOYMENT.md](DEPLOYMENT.md).
+- Membersihkan peringatan CppCheck di `CPCRE2Bridge.c` & `CMarkdownBridge.c`, menambahkan `.clangd`/`.clang-tidy`/`.clang-format`, menonaktifkan analyzer lokal yang membebani macOS, serta mengintegrasikan workflow CI macOS, CodeQL, SBOM, MegaLinter, dan Cosign (`ci.yml`, `ci-security.yml`, `ci-sbom.yml`, `codeql.yml`, `docs-lint.yml`, `release.yml`, `scheduled-security.yml`, `upstream-bump.yml`, `build-universal.yml`).
 
 ### `[v1.1.0]` — Scintilla 5.7.0, Lexilla 5.6.0, Dukungan Catalina 10.15 & Audit 38 Pilar (`2026-12-05`)
 

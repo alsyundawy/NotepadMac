@@ -8,7 +8,6 @@ on:
       - ".github/workflows/**"
       - ".github/dependabot.yml"
       - ".markdownlint.json"
-      - "_config.yml"
   pull_request:
     branches: ["**"]
     paths:
@@ -16,7 +15,6 @@ on:
       - ".github/workflows/**"
       - ".github/dependabot.yml"
       - ".markdownlint.json"
-      - "_config.yml"
   workflow_dispatch:
 
 concurrency:
@@ -60,5 +58,5 @@ jobs:
       - name: Run markdownlint-cli2
         run: npx --yes markdownlint-cli2@0.24.2 "*.md" ".github/**/*.md" "tasks/**/*.md"
 
-      - name: Check Markdown & HTML formatting with Prettier
-        run: npx --yes prettier@3.10.3 --check "*.md" "index.html"
+      - name: Check Markdown formatting with Prettier
+        run: npx --yes prettier@3.10.3 --check "*.md"

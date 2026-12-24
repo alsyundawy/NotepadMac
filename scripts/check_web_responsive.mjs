@@ -42,6 +42,41 @@ const VIEWPORTS = [
   { name: "uhd-4k", width: 3840, height: 2160 },
 ];
 
+const STATIC_ROUTES = new Map([
+  ["/", { file: path.join(rootDir, "index.html"), ext: ".html" }],
+  ["/index.html", { file: path.join(rootDir, "index.html"), ext: ".html" }],
+  [
+    "/site.webmanifest",
+    { file: path.join(rootDir, "site.webmanifest"), ext: ".webmanifest" },
+  ],
+  ["/robots.txt", { file: path.join(rootDir, "robots.txt"), ext: ".txt" }],
+  ["/sitemap.xml", { file: path.join(rootDir, "sitemap.xml"), ext: ".xml" }],
+  [
+    "/Resources/AppIcon.iconset/icon_128x128.png",
+    {
+      file: path.join(
+        rootDir,
+        "Resources",
+        "AppIcon.iconset",
+        "icon_128x128.png",
+      ),
+      ext: ".png",
+    },
+  ],
+  [
+    "/Resources/AppIcon.iconset/icon_256x256.png",
+    {
+      file: path.join(
+        rootDir,
+        "Resources",
+        "AppIcon.iconset",
+        "icon_256x256.png",
+      ),
+      ext: ".png",
+    },
+  ],
+]);
+
 const server = http.createServer((req, res) => {
   const urlPath = (req.url || "/").split("?")[0];
   if (urlPath === "/markdown-sample.html") {
@@ -71,29 +106,22 @@ th,td{border:1px solid #cbd5e1;padding:6px 12px}
     return;
   }
 
-  const safeRel = urlPath === "/" ? "index.html" : urlPath.replace(/^\/+/, "");
-  const resolved = path.resolve(rootDir, safeRel);
-  if (!resolved.startsWith(rootDir + path.sep) && resolved !== rootDir) {
-    res.writeHead(403);
-    res.end("Forbidden");
-    return;
-  }
-  if (!fs.existsSync(resolved) || fs.statSync(resolved).isDirectory()) {
+  const entry = STATIC_ROUTES.get(urlPath);
+  if (!entry || !fs.existsSync(entry.file)) {
     res.writeHead(404);
     res.end("Not found");
     return;
   }
 
-  const ext = path.extname(resolved).toLowerCase();
   res.writeHead(200, {
-    "Content-Type": MIME[ext] || "application/octet-stream",
+    "Content-Type": MIME[entry.ext] || "application/octet-stream",
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",
     "Referrer-Policy": "no-referrer",
     "Content-Security-Policy":
       "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' data:",
   });
-  fs.createReadStream(resolved).pipe(res);
+  fs.createReadStream(entry.file).pipe(res);
 });
 
 await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));

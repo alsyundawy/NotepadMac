@@ -29,7 +29,8 @@ NotepadMac v1.3.0 resolves direct Finder document launching, expands syntax high
 - **IDE, SonarQube & C/C++ Bridge Hygiene**:
   - Cleaned CppCheck `cstyleCast` / `dangerousTypeCast` warnings in `Sources/CPCRE2/src/CPCRE2Bridge.c` (`0` cppcheck warnings across all C/C++ bridges) and enforced `const` discipline in `CMarkdownBridge.c`.
   - Added `.clangd` (routing C17 vs C++20/ObjC++ and suppressing vendor diagnostics), `.clang-tidy`, `.clang-format`, `.env.vm.example`, `VERSION`, updated `.github/dependabot.yml`, and hardened `.vscode/settings.json` (`sourcekit-lsp.disable`, `swift.disableSwiftPackageManagerIntegration`, `swift.sourcekit-lsp.backgroundIndexing: "off"`, `clangd.enable: false`, `c-cpp-flylint.enable: false`, `sonarlint.automaticAnalysis: false`, `trunk.autoInit: false`) to eliminate background macOS CPU/thermal load.
-- **CI/CD, SBOM & Supply-Chain Security Workflows**:
+- **Application Icon Preservation & CI/CD, SBOM & Supply-Chain Security Workflows**:
+  - Removed the synthetic `create_master_icon` fallback from `scripts/generate_app_icon.py` and updated `scripts/build-app.sh`, `scripts/test-runner.sh`, `.github/workflows/build-universal.yml`, and `.github/workflows/release.yml` to verify and preserve the committed `Resources/AppIcon.icns` (`2,494,270` B) byte-for-byte on CI runners instead of overwriting it.
   - Adapted and hardened GitHub Actions workflows: `ci.yml`, `ci-security.yml`, `ci-sbom.yml`, `codeql.yml`, `docs-lint.yml`, `release.yml`, `scheduled-security.yml`, `upstream-bump.yml`, `build-universal.yml`, `jekyll-gh-pages.yml`, and `mega-linter.yml` with SHA-pinned actions, `thirdparty/versions.lock`, CycloneDX 1.5 / SPDX 2.3 SBOMs, keyless Cosign release digests, and `scripts/{check-version-sync.sh,check_i18n_parity.py,check_upstream_versions.py,generate_sbom.sh}`.
 
 ---

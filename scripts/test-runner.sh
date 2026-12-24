@@ -497,5 +497,10 @@ verify_static_linkage() {
 verify_static_linkage "${RUNNER_BIN}"
 verify_static_linkage "${BIN_PATH}/NotepadMac"
 
+python3 "${REPO_ROOT}/scripts/generate_app_icon.py" --verify
+if [[ -f "${REPO_ROOT}/build/NotepadMac.app/Contents/Resources/AppIcon.icns" ]]; then
+  cmp -s "${REPO_ROOT}/Resources/AppIcon.icns" "${REPO_ROOT}/build/NotepadMac.app/Contents/Resources/AppIcon.icns"
+fi
+
 "${RUNNER_BIN}"
 echo "=== All NotepadMac Unit & Engine Tests Passed Successfully ==="

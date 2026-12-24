@@ -47,7 +47,7 @@
   - **CWE-22**: Blocked path separators and relative traversal in `applyRenameDocument()`.
   - **CWE-798**: Removed fallback passphrases in encrypted HTML generation.
   - **CWE-190 / CodeQL `#1`–`#3`**: Hardened integer bounds in `Editor.cxx`, `XPM.cxx`, `language.h`, and `luautf8.c`.
-  - **CI/CD & Supply-Chain Security**: Configured native macOS CI & release workflows (`ci.yml`, `ci-security.yml`, `ci-sbom.yml`, `codeql.yml`, `docs-lint.yml`, `release.yml`, `scheduled-security.yml`, `upstream-bump.yml`, `build-universal.yml`, `jekyll-gh-pages.yml`, `mega-linter.yml`) with SHA-pinned actions, `thirdparty/versions.lock`, CycloneDX/SPDX SBOMs, and keyless Cosign digest signing.
+  - **CI/CD & Supply-Chain Security**: Configured native macOS CI & release workflows (`ci.yml`, `ci-security.yml`, `ci-sbom.yml`, `codeql.yml`, `docs-lint.yml`, `release.yml`, `scheduled-security.yml`, `upstream-bump.yml`, `build-universal.yml`, `jekyll-gh-pages.yml`, `mega-linter.yml`) with SHA-pinned actions, `thirdparty/versions.lock`, CycloneDX/SPDX SBOMs, keyless Cosign digest signing, and strict SHA-256/`cmp` preservation of the committed `Resources/AppIcon.icns` (`2,494,270` B) across CI builds.
 
 ---
 

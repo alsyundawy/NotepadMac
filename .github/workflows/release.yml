@@ -42,11 +42,10 @@ jobs:
       - name: Build Universal Bundle & Disk Image
         run: |
           set -Eeuo pipefail
-          python3 -m pip install --upgrade pip
-          pip install Pillow
-          python3 scripts/generate_app_icon.py
+          python3 scripts/generate_app_icon.py --verify
           SWIFT_BUILD_JOBS=2 ./scripts/build-app.sh
           ./scripts/build-dmg.sh
+          cmp -s Resources/AppIcon.icns build/NotepadMac.app/Contents/Resources/AppIcon.icns
           SWIFT_BUILD_JOBS=2 ./scripts/test-runner.sh
           lipo -info build/NotepadMac.app/Contents/MacOS/NotepadMac
           codesign --verify --deep --strict build/NotepadMac.app

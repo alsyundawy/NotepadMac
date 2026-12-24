@@ -230,7 +230,7 @@ xattr -cr /Applications/NotepadMac.app
 
 ### Build Prerequisites
 
-- **macOS Build Host / GitHub `macos-latest`**: Xcode or Apple Command Line Tools (`/usr/bin/clang`, `/usr/bin/clang++`, `swift`), Python 3 (`Pillow`), `swiftlint`
+- **macOS Build Host / GitHub `macos-latest`**: Xcode or Apple Command Line Tools (`/usr/bin/clang`, `/usr/bin/clang++`, `swift`), Python 3, `swiftlint`
 - **Linux / Static Verification Host**: `trunk`, `shellcheck`, `shfmt`, `yamllint`, `cppcheck`, `ruff`
 
 ### Building from Source & Running Verification
@@ -268,7 +268,7 @@ Full chronological release history is documented in [CHANGELOG.md](CHANGELOG.md)
 
 - Fixed Finder/Drag-and-Drop/CLI document opening via `AppDelegate` (`open:urls`, `openFile:`, `openFiles:`), cold-launch queue, SwiftUI `.onOpenURL` + `.handlesExternalEvents`, untouched blank-tab replacement, and expanded `Info.plist` UTIs/extensions.
 - Expanded Lexilla 5.6.0 coverage from `94` to **all `139 / 139` compiled native lexers** (**`161` language profiles**) with verified `SciLexer.h` style rules (`LexerSyntaxStyleMap+Specialized.swift`) and enabled Lexilla 5.6.0 folding/syntax properties across Rust, Python, Perl, Raku, F#, Julia, Haskell, Bash, SQL, R, GDScript, and ESCSEQ.
-- Removed dead code (`DocumentManager` unused wrappers, `CLuaBridge.h` unused shims, unused UI `@State` fields), wired `MimeTools.base64DecodeByLine(_:)`, parameterized update dialog version strings, hardened `.vscode/settings.json` (`sourcekit-lsp.disable`, `swift.disableSwiftPackageManagerIntegration`), added `.clangd`/`.clang-tidy`/`.clang-format`, and integrated full CI/Security/SBOM/Cosign workflows.
+- Removed dead code (`DocumentManager` unused wrappers, `CLuaBridge.h` unused shims, unused UI `@State` fields), wired `MimeTools.base64DecodeByLine(_:)`, parameterized update dialog version strings, removed the synthetic fallback icon generator from `scripts/generate_app_icon.py` so CI/release builds strictly preserve the committed `Resources/AppIcon.icns`, hardened `.vscode/settings.json` (`sourcekit-lsp.disable`, `swift.disableSwiftPackageManagerIntegration`), added `.clangd`/`.clang-tidy`/`.clang-format`, and integrated full CI/Security/SBOM/Cosign workflows.
 
 ### `[v1.2.0]` — Static Zero-Dylib Stack: `uchardet`, `PCRE2`, `Differ`, `cmark-gfm`, `tree-sitter`, `LPeg`/`luautf8`, Spelling & Git Gutter (`2026-12-06`)
 

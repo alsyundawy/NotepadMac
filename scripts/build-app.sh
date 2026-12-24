@@ -41,11 +41,8 @@ echo "=== Building ${APP_NAME} v${APP_VERSION} Universal Binary (arm64 + x86_64 
 
 cd "${REPO_ROOT}"
 
-# Ensure icons are generated
-if [[ ! -f "${REPO_ROOT}/Resources/AppIcon.icns" ]]; then
-  echo ">> Generating application icon..."
-  python3 "${REPO_ROOT}/scripts/generate_app_icon.py"
-fi
+# Verify committed application icon assets are intact (never generate synthetic logos)
+python3 "${REPO_ROOT}/scripts/generate_app_icon.py" --verify
 
 echo ">> Compiling for arm64 (macOS 11.0+, jobs=${SWIFT_BUILD_JOBS})..."
 swift build -c release -j "${SWIFT_BUILD_JOBS}" --triple arm64-apple-macosx11.0
@@ -76,6 +73,7 @@ chmod +x "${MACOS_DIR}/${APP_NAME}"
 echo ">> Copying bundle resources..."
 cp "${REPO_ROOT}/Resources/Info.plist" "${CONTENTS_DIR}/Info.plist"
 cp "${REPO_ROOT}/Resources/AppIcon.icns" "${RESOURCES_DIR}/AppIcon.icns"
+cmp -s "${REPO_ROOT}/Resources/AppIcon.icns" "${RESOURCES_DIR}/AppIcon.icns"
 printf 'APPL????' >"${CONTENTS_DIR}/PkgInfo"
 
 echo ">> Signing application bundle..."

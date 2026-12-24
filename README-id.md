@@ -230,7 +230,7 @@ xattr -cr /Applications/NotepadMac.app
 
 ### Prasyarat Build
 
-- **Host Build macOS / GitHub `macos-latest`**: Xcode atau Apple Command Line Tools (`/usr/bin/clang`, `/usr/bin/clang++`, `swift`), Python 3 (`Pillow`), `swiftlint`
+- **Host Build macOS / GitHub `macos-latest`**: Xcode atau Apple Command Line Tools (`/usr/bin/clang`, `/usr/bin/clang++`, `swift`), Python 3, `swiftlint`
 - **Host Verifikasi Statis / Linux**: `trunk`, `shellcheck`, `shfmt`, `yamllint`, `cppcheck`, `ruff`
 
 ### Kompilasi dari Sumber & Verifikasi
@@ -268,7 +268,7 @@ Riwayat rilis kronologis lengkap terdokumentasi di [CHANGELOG.md](CHANGELOG.md).
 
 - Memperbaiki bug pembukaan berkas kosong dari Finder / Seret-Lepas / CLI melalui `AppDelegate` (`open:urls`, `openFile:`, `openFiles:`), antrean cold-launch, `.onOpenURL` + `.handlesExternalEvents`, penggantian tab kosong awal bersih, dan perluasan `Info.plist`.
 - Memperluas cakupan Lexilla 5.6.0 menjadi **seluruh `139 / 139` lexer native terkompilasi** (**`161` profil bahasa**) lengkap dengan pemetaan `SciLexer.h` (`LexerSyntaxStyleMap+Specialized.swift`) dan properti Lexilla 5.6.0 pada Rust, Python, Perl, Raku, F#, Julia, Haskell, Bash, SQL, R, GDScript, serta ESCSEQ.
-- Menghapus dead code (`DocumentManager`, `CLuaBridge.h`, `@State` tak terpakai), menghubungkan `MimeTools.base64DecodeByLine`, membuat string versi dialog pembaruan dinamis, mengamankan `.vscode/settings.json` (`sourcekit-lsp.disable`, `swift.disableSwiftPackageManagerIntegration`), menambahkan `.clangd`/`.clang-tidy`/`.clang-format`, serta mengintegrasikan workflow CI, CodeQL, SBOM, dan Cosign.
+- Menghapus dead code (`DocumentManager`, `CLuaBridge.h`, `@State` tak terpakai), menghubungkan `MimeTools.base64DecodeByLine`, membuat string versi dialog pembaruan dinamis, menghapus generator ikon sintetis di `scripts/generate_app_icon.py` agar build CI/rilis selalu mempertahankan `Resources/AppIcon.icns` asli, mengamankan `.vscode/settings.json` (`sourcekit-lsp.disable`, `swift.disableSwiftPackageManagerIntegration`), menambahkan `.clangd`/`.clang-tidy`/`.clang-format`, serta mengintegrasikan workflow CI, CodeQL, SBOM, dan Cosign.
 
 ### `[v1.2.0]` — Tumpukan Engine Statis Tanpa `.dylib`: `uchardet`, `PCRE2`, `Differ`, `cmark-gfm`, `tree-sitter`, `LPeg`/`luautf8`, Ejaan & Git Gutter (`2026-12-06`)
 

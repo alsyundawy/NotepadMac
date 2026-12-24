@@ -26,18 +26,8 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Setup Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.13"
-
-      - name: Install Python Dependencies
-        run: |
-          python3 -m pip install --upgrade pip
-          pip install Pillow
-
-      - name: Generate Application Icon
-        run: python3 scripts/generate_app_icon.py
+      - name: Verify Application Icon Integrity
+        run: python3 scripts/generate_app_icon.py --verify
 
       - name: Build Universal App Bundle & ZIP
         run: SWIFT_BUILD_JOBS=3 ./scripts/build-app.sh
@@ -62,6 +52,9 @@ jobs:
           lipo -info "${BIN}"
           vtool -show-build "${BIN}" | grep -E "arch|minos" || true
           codesign --verify --deep --strict build/NotepadMac.app
+          test -f build/NotepadMac.app/Contents/Resources/AppIcon.icns
+          cmp -s Resources/AppIcon.icns build/NotepadMac.app/Contents/Resources/AppIcon.icns
+          shasum -a 256 build/NotepadMac.app/Contents/Resources/AppIcon.icns
           bad_dylibs="$(otool -L "${BIN}" | tail -n +2 | grep -E '^[[:space:]]*(/usr/local/|/opt/homebrew/|/Users/|/Library/)' || true)"
           if [[ -n "${bad_dylibs}" ]]; then
             echo "Unexpected non-system dynamic libraries:" >&2

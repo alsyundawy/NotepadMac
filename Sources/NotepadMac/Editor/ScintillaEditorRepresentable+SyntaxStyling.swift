@@ -68,7 +68,7 @@ public struct LexerStyleRule {
 public enum LexerSyntaxStyleMap {
     /// Returns Lexilla 5.6.0 style slot mappings aligned to `SciLexer.h` for a canonical lexer ID.
     public static func rules(forLexerID lexerID: String) -> [LexerStyleRule] {
-        if let exact = explicitRulesByLexer[lexerID] {
+        if let exact = explicitRulesByLexer[lexerID] ?? specializedRulesByLexer[lexerID] {
             return exact
         }
         return fallbackCRules
@@ -76,10 +76,12 @@ public enum LexerSyntaxStyleMap {
 
     /// True if `lexerID` has an explicit mapping (or intentionally needs none such as `"null"`).
     public static func hasExplicitMapping(forLexerID lexerID: String) -> Bool {
-        lexerID == "null" || explicitRulesByLexer[lexerID] != nil
+        lexerID == "null"
+            || explicitRulesByLexer[lexerID] != nil
+            || specializedRulesByLexer[lexerID] != nil
     }
 
-    private static let fallbackCRules: [LexerStyleRule] = [
+    static let fallbackCRules: [LexerStyleRule] = [
         LexerStyleRule([1, 2, 23], role: .comment, italic: true),
         LexerStyleRule([3, 15, 17, 24], role: .docComment, italic: true),
         LexerStyleRule([4], role: .number),
@@ -912,7 +914,7 @@ public enum LexerSyntaxStyleMap {
         LexerStyleRule([11, 13, 14], role: .preproc)
     ]
 
-    private static let hypertextFamilyRules: [LexerStyleRule] = [
+    static let hypertextFamilyRules: [LexerStyleRule] = [
         // HTML / XML core
         LexerStyleRule([1, 11, 12, 13, 22], role: .keyword, bold: true),
         LexerStyleRule([2, 26], role: .error),

@@ -195,6 +195,12 @@ extension LexerRegistry {
             "while __DATA__ __END__ __FILE__ __LINE__ __PACKAGE__ cmp eq ge " +
             "gt le lt ne not or and xor print say chomp defined undef"
         ),
+        lexerProperties: [
+            "fold": "1",
+            "fold.perl.pod": "1",
+            "fold.perl.package": "1",
+            "fold.perl.at.else": "1"
+        ],
         isFoldable: true
     )
 
@@ -213,7 +219,11 @@ extension LexerRegistry {
             "alias unalias true false echo printf read mapfile set shopt"
         ),
         lexerProperties: [
+            "lexer.bash.styling.inside.string": "1",
+            "lexer.bash.styling.inside.parameter": "1",
+            "lexer.bash.styling.inside.heredoc": "1",
             "lexer.bash.command.substitution": "1",
+            "lexer.bash.nested.backticks": "1",
             "lexer.bash.special.parameter": "1"
         ],
         isFoldable: true
@@ -330,8 +340,10 @@ extension LexerRegistry {
             )
         ],
         lexerProperties: [
+            "fold.sql.at.else": "1",
             "lexer.sql.backticks.identifier": "1",
-            "lexer.sql.numbersign.comment": "1"
+            "lexer.sql.numbersign.comment": "1",
+            "lexer.sql.allow.dotted.word": "1"
         ],
         isFoldable: true
     )

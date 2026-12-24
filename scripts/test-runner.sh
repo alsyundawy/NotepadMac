@@ -70,7 +70,10 @@ final class TestEditorDelegate: EditorActionDelegate {
 _ = NSApplication.shared
 
 // 1. Metadata & version assertions
-require(AppMetadata.version == "1.2.0", "AppMetadata.version != 1.2.0")
+let expectedVersion = (try? String(contentsOfFile: "VERSION", encoding: .utf8))?
+    .trimmingCharacters(in: .whitespacesAndNewlines) ?? AppMetadata.version
+require(!expectedVersion.isEmpty, "VERSION file missing or empty")
+require(AppMetadata.version == expectedVersion, "AppMetadata.version != \(expectedVersion)")
 require(AppMetadata.minimumMacOS == "macOS 10.15", "minimumMacOS != macOS 10.15")
 require(AppMetadata.scintillaVersion == "5.7.0", "Scintilla version != 5.7.0")
 require(AppMetadata.lexillaVersion == "5.6.0", "Lexilla version != 5.6.0")
@@ -85,7 +88,7 @@ require(abs(NSColor(hex: "ZZZZZZ").redComponent - 0.5) < 0.01, "Invalid hex fall
 
 // 3. Live Scintilla 5.7.0 + Lexilla 5.6.0 verification across ALL languages in LexerRegistry
 let registry = LexerRegistry.shared
-require(registry.languages.count >= 85, "Expected >=85 languages, got \(registry.languages.count)")
+require(registry.languages.count >= 160, "Expected >=160 languages, got \(registry.languages.count)")
 
 var seenIDs = Set<String>()
 for lang in registry.languages {

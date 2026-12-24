@@ -469,30 +469,6 @@ public final class DocumentManager: ObservableObject, EditorActionDelegate {
         return true
     }
 
-    public func duplicateLine() {
-        NotificationCenter.default.post(name: .notepadDuplicateLine, object: nil)
-    }
-
-    public func deleteLine() {
-        NotificationCenter.default.post(name: .notepadDeleteLine, object: nil)
-    }
-
-    public func makeUpperCase() {
-        NotificationCenter.default.post(name: .notepadMakeUpperCase, object: nil)
-    }
-
-    public func makeLowerCase() {
-        NotificationCenter.default.post(name: .notepadMakeLowerCase, object: nil)
-    }
-
-    public func capitalizeText() {
-        NotificationCenter.default.post(name: .notepadCapitalize, object: nil)
-    }
-
-    public func insertDateTime() {
-        NotificationCenter.default.post(name: .notepadInsertDateTime, object: nil)
-    }
-
     public func goToLine(_ line: Int) {
         NotificationCenter.default.post(name: .notepadGoToLine, object: nil, userInfo: ["line": line])
     }

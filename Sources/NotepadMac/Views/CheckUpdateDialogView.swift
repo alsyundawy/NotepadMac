@@ -169,7 +169,7 @@ public struct CheckUpdateDialogView: View {
                       let data = data,
                       let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
                     self.finishChecking(
-                        status: loc("update_check_failed"),
+                        status: String(format: loc("update_check_failed"), AppMetadata.version),
                         version: "v\(AppMetadata.version)"
                     )
                     return

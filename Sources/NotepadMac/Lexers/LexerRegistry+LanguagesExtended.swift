@@ -178,6 +178,11 @@ extension LexerRegistry {
             "struct then to true try type upcast use val void when while " +
             "with yield"
         ),
+        lexerProperties: [
+            "fold.fsharp.comment.multiline": "1",
+            "fold.fsharp.imports": "1",
+            "fold.fsharp.quotes": "1"
+        ],
         isFoldable: true
     )
 
@@ -219,6 +224,10 @@ extension LexerRegistry {
             "case class data default deriving do else if import in infix " +
             "infixl infixr instance let module newtype of then type where"
         ),
+        lexerProperties: [
+            "fold.haskell.imports": "1",
+            "lexer.haskell.import.safe": "1"
+        ],
         isFoldable: true
     )
 
@@ -232,6 +241,11 @@ extension LexerRegistry {
             "break continue catch try finally const global local struct " +
             "module using import export where mutable abstract primitive"
         ),
+        lexerProperties: [
+            "fold.julia.docstring": "1",
+            "fold.julia.syntax.based": "1",
+            "lexer.julia.highlight.typeannotation": "1"
+        ],
         isFoldable: true
     )
 

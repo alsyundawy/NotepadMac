@@ -2,15 +2,15 @@
 
 # NotepadMac Engineering & Architecture Release Notes (`DOCNOTE.md`)
 
-**Version**: `1.2.0` (Build `2026.12`)
+**Version**: `1.3.0` (Build `2026.12`)
 **Release Date**: `2026-12-24`
 **Architecture**: Universal Mach-O Binary — Apple Silicon (`arm64`, macOS 11.0+) & Intel (`x86_64`, **macOS 10.15 Catalina+**)
 
 ---
 
-## 1. Static Engine & Extension Stack (`v1.2.0`)
+## 1. Static Engine & Extension Stack (`v1.3.0`)
 
-- **Core Editing (`Scintilla 5.7.0` + `Lexilla 5.6.0`, `C++20`)**: Hardware-accelerated editing across **116 language profiles (`94` unique Lexilla 5.6.0 lexers)** with Scintilla Margin `3` Git gutter indicators, Indicator `8` search/mark highlights, and Indicator `9` native spellcheck squiggles. Includes Lexilla 5.6.0 enhancements (`lexer.r.escape.sequence`, `lexer.r.unicode.identifiers`, `lexer.python.strings.t`, `lexer.gdscript.*`, `f77`, `abl`, `asn1`, `asy`, `au3`, `avs`, `blitzbasic`, `cil`, `clarion`, `dataflex`, `ecl`, `fcST`, `ihex`, `kix`, `literatehaskell`, `modula`, `rebol`, `sas`, `spice`, `stata`, `troff`, `vbscript`).
+- **Core Editing (`Scintilla 5.7.0` + `Lexilla 5.6.0`, `C++20`)**: Hardware-accelerated editing across **161 language profiles (`139 / 139` compiled Lexilla 5.6.0 lexers — 100% coverage)** with Scintilla Margin `3` Git gutter indicators, Indicator `8` search/mark highlights, and Indicator `9` native spellcheck squiggles. Added `LexerRegistry+LanguagesSpecialized.swift`, `LexerSyntaxStyleMap+Specialized.swift`, and Lexilla 5.6.0 folding/syntax properties across Rust, Python, Perl, Raku, F#, Julia, Haskell, Bash, SQL, R, GDScript, and ESCSEQ.
 - **Finder & External Launch Fix (`NotepadMacApp`, `AppDelegate`, `DocumentManager`, `Info.plist`)**: Implemented `AppDelegate` (`application(_:open:)`, `application(_:openFile:)`, `application(_:openFiles:)`, `application(_:openTempFile:)`) with cold-launch pending queue (`pendingExternalURLs`), SwiftUI `WindowGroup` `.onOpenURL` + `.handlesExternalEvents`, CLI path handling, security-scoped URL access, canonical symlink deduplication, directory/oversized-file guards, untouched empty `"New 1"` tab replacement (`DocumentManager.openExternalDocuments(from:)`), and comprehensive `CFBundleDocumentTypes` extensions/UTIs.
 - **Encoding Detection (`Sources/CUchardet` — `uchardet 0.0.8`)**: Statistical charset classification integrated into `EncodingDetector.detectEncoding` and `DocumentManager.decodeFileData` with UTF BOM fast-paths and confidence gating.
 - **Perl-Compatible Regex (`Sources/CPCRE2` — `PCRE2 10.45`)**: 8-bit UTF-8 + Unicode character property (`SUPPORT_UNICODE`) engine backing Find Next/Prev, Replace Next/All, Count, Mark All, and Regex highlights with `match_limit = 50,000` and `depth_limit = 250` ReDoS caps; cleaned C11 bridge casts in `CPCRE2Bridge.c` (`0` cppcheck warnings).
@@ -39,9 +39,9 @@
 - **Full Bilingual Synchronization (261 EN / 261 ID Keys)**:
   - Synchronized across menus, editor context menu, status bar, preferences, tools hub (including newly wired localized `Base64 Encode (By Line)` / `Base64 Decode (By Line)`), and dialogs, verified via `scripts/check_i18n_parity.py`.
 - **Dead-Code Elimination & C11/C++20 Hygiene**:
-  - Removed unused `@State` properties (`selectedSample` in `LuaConsoleSheet.swift`; `uuidCount`, `epochInput` in `ToolsDialogView.swift`) and wired previously unused `MimeTools.base64DecodeByLine(_:)` in UI and tests.
+  - Removed dead Notification wrapper methods in `DocumentManager.swift` (`duplicateLine`, `deleteLine`, `makeUpperCase`, `makeLowerCase`, `capitalizeText`, `insertDateTime`), unused C bridge shims in `CLuaBridge.h` (`lua_registry_index`, `lua_pop_stack`, `lua_is_noneornil`), unused `@State` properties (`selectedSample` in `LuaConsoleSheet.swift`; `uuidCount`, `epochInput` in `ToolsDialogView.swift`), parameterized update dialog version strings (`CheckUpdateDialogView` / `LocalizationManager`), and wired `MimeTools.base64DecodeByLine(_:)` in UI and tests.
   - Eliminated CppCheck `cstyleCast` / `dangerousTypeCast` in `Sources/CPCRE2/src/CPCRE2Bridge.c` and enforced `const` discipline in `Sources/CMarkdown/src/CMarkdownBridge.c`.
-  - Configured `.clangd` (separating `-xc -std=c17` vs `-xc++ -std=c++20` / `-xobjective-c++`), `.clang-tidy`, `.clang-format`, and `.vscode/{settings,c_cpp_properties}.json` so local SonarQube/C++ background analyzers never overload macOS or report false-positive vendor errors; heavy linters offload cleanly to the project VM via `.env.vm.example` / `vm-exec.sh`.
+  - Configured `.clangd` (separating `-xc -std=c17` vs `-xc++ -std=c++20` / `-xobjective-c++`), `.clang-tidy`, `.clang-format`, and `.vscode/{settings,c_cpp_properties}.json` (`sourcekit-lsp.disable`, `swift.disableSwiftPackageManagerIntegration`, `clangd.enable: false`, `c-cpp-flylint.enable: false`, `sonarlint.automaticAnalysis: false`, `trunk.autoInit: false`) so local IDE/Java/C++ daemons never overload macOS; heavy checks offload cleanly to the project VM via `vm-exec.sh` and GitHub Actions.
 - **CWE Hardening & Static Supply Chain**:
   - **CWE-611**: `.nodeLoadExternalEntitiesNever` on `XMLDocument`.
   - **CWE-22**: Blocked path separators and relative traversal in `applyRenameDocument()`.
@@ -51,14 +51,14 @@
 
 ---
 
-## 4. Distribution Artifacts & Verification (`v1.2.0`)
+## 4. Distribution Artifacts & Verification (`v1.3.0`)
 
 | Artifact                               | Architecture       | Min OS Target    | Purpose                                             |
 | :------------------------------------- | :----------------- | :--------------- | :-------------------------------------------------- |
-| `NotepadMac-1.2.0-macOS-Universal.dmg` | `x86_64` + `arm64` | `10.15` / `11.0` | Drag-and-drop macOS Disk Image (`hdiutil verify`)   |
-| `NotepadMac-1.2.0-macOS-Universal.zip` | `x86_64` + `arm64` | `10.15` / `11.0` | Portable zipped `.app` bundle                       |
+| `NotepadMac-1.3.0-macOS-Universal.dmg` | `x86_64` + `arm64` | `10.15` / `11.0` | Drag-and-drop macOS Disk Image (`hdiutil verify`)   |
+| `NotepadMac-1.3.0-macOS-Universal.zip` | `x86_64` + `arm64` | `10.15` / `11.0` | Portable zipped `.app` bundle                       |
 | `SHA256SUMS.txt` & `.sigstore.json`    | Platform-agnostic  | All              | SHA-256 digests + keyless Sigstore Cosign signature |
-| `notepadmac-1.2.0.{cdx,spdx}.json`     | SBOMs              | All              | CycloneDX 1.5 & SPDX 2.3 static dependency BOMs     |
+| `notepadmac-1.3.0.{cdx,spdx}.json`     | SBOMs              | All              | CycloneDX 1.5 & SPDX 2.3 static dependency BOMs     |
 
 - `otool -L` verified: zero Homebrew or third-party dynamic library dependencies (`/usr/lib/` and `/System/Library/Frameworks/` only).
 - `VERSION`, `AppMetadata.swift`, `Info.plist`, `sonar-project.properties`, and all Markdown documentation files enforced in sync by `scripts/check-version-sync.sh`.

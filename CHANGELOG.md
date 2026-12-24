@@ -7,29 +7,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [1.2.0] - 2026-12-24
+## [1.3.0] - 2026-12-24
 
-### Highlights: Finder Document Opening Fix, 116 Lexilla 5.6.0 Profiles, Sibling CI/CD & SBOM Pipeline, Responsive Web/Preview Portal, Dead-Code & IDE Remediation
+### Highlights: Direct Finder Document Opening, 139/139 Lexilla 5.6.0 Lexers (`161` Languages), Dead-Code Cleanup, Supply-Chain CI & IDE Thermal Safeguards
 
-NotepadMac v1.2.0 delivers eight statically linked developer capabilities with zero third-party `.dylib` dependencies while preserving full **macOS 10.15 Catalina (`x86_64`)** and **Apple Silicon (`arm64`)** Universal binary compatibility — updated with direct Finder launch support, expanded syntax highlighting across 116 languages (`94` unique Lexilla 5.6.0 lexers), and full supply-chain CI/CD security gates.
+NotepadMac v1.3.0 resolves direct Finder document launching, expands syntax highlighting to **100% of all 139 compiled Lexilla 5.6.0 lexers** (`161` languages with verified `SciLexer.h` rules), removes dead C/Swift helpers, prevents macOS IDE/Java/C++ background build overload, and integrates automated CI/CD, SBOM, CodeQL, and keyless Cosign signing.
 
-### Added & Updated in v1.2.0 (Latest Audit & Release)
+### Added & Updated in v1.3.0
 
 - **Finder & External Document Open Pipeline (`NotepadMacApp.swift`, `DocumentManager.swift`, `MainEditorView.swift`, `Resources/Info.plist`)**:
   - Fixed blank-document bug when opening files from Finder, Drag-and-Drop, or CLI: implemented `AppDelegate.application(_:open:)`, `application(_:openFile:)`, `application(_:openFiles:)`, `application(_:openTempFile:)`, cold-launch `pendingExternalURLs` buffering, SwiftUI `WindowGroup` `.onOpenURL` + `.handlesExternalEvents`, security-scoped resource cleanup, canonical symlink deduplication, directory/oversized-file guards, and `DocumentManager.openExternalDocuments(from:)` untouched-blank-tab replacement (`Tests/NotepadMacTests` + `scripts/test-runner.sh` verified).
   - Expanded `Resources/Info.plist` `CFBundleDocumentTypes` with explicit source, script, config, data, Markdown, JSON, XML, and plain-text UTIs/extensions (`LSHandlerRank: Alternate`).
-- **Lexilla 5.6.0 Syntax & Lexer Expansion (`116` Languages / `94` Unique Lexers)**:
-  - Enabled Lexilla 5.6.0 properties on `R` (`lexer.r.escape.sequence`, `lexer.r.unicode.identifiers`, `fold.at.else`) and `GDScript` (`lexer.gdscript.*`, `fold.gdscript.quotes`).
-  - Added 22 explicit Lexilla 5.6.0 language profiles (`Progress ABL`, `ASN.1`, `Asymptote`, `AutoIt v3`, `AviSynth`, `BlitzBasic`, `.NET CIL`, `Clarion`, `DataFlex`, `ECL`, `Fortran 77`, `IEC 61131 Structured Text`, `Intel HEX`, `KiXtart`, `Literate Haskell`, `Modula-2/3`, `REBOL`, `SAS`, `SPICE`, `Stata`, `troff / Man Page`, `VBScript`) with complete `SciLexer.h` style rules in `LexerSyntaxStyleMap`.
-- **Dead-Code Elimination, UI Polish & Responsive Preview**:
+- **Full 139 / 139 Lexilla 5.6.0 Lexer & Property Coverage (`161` Languages / `139` Unique Lexers)**:
+  - Enabled latest Lexilla 5.6.0 `DefineProperty` flags across `Rust` (`fold.at.else`, `fold.rust.*`), `Python` (`fold.quotes.python`, `lexer.python.unicode.identifiers`, `lexer.python.strings.{u,b}`), `Perl`, `Raku`, `F#`, `Julia`, `Haskell`, `Bash`, `SQL`, `R`, `GDScript`, and `ESCSEQ`.
+  - Added 22 extended profiles (`ABL`, `ASN.1`, `Asymptote`, `AutoIt v3`, `AviSynth`, `BlitzBasic`, `.NET CIL`, `Clarion`, `DataFlex`, `ECL`, `Fortran 77`, `IEC 61131 Structured Text`, `Intel HEX`, `KiXtart`, `Literate Haskell`, `Modula-2/3`, `REBOL`, `SAS`, `SPICE`, `Stata`, `troff / Man Page`, `VBScript`) plus `LexerRegistry+LanguagesSpecialized.swift` covering all 45 remaining compiled Lexilla 5.6.0 lexers (`a68k`, `abaqus`, `apdl`, `as`/GAS, `ave`, `baan`, `bullant`, `clarionnocase`, `cppnocase`, `DMAP`, `DMIS`, `edifact`, `eiffelkw`, `escript`, `escseq`, `flagship`, `gap`, `gui4cli`, `hollywood`, `indent`, `kvirc`, `lot`, `lout`, `magiksf`, `maxima`, `metapost`, `mmixal`, `nimrod`, `opal`, `oscript`, `phpscript`, `PL/M`, `powerbasic`, `powerpro`, `scriptol`, `sinex`, `sorcins`, `specman`, `srec`, `TACL`, `tads3`, `TAL`, `tcmd`, `tehex`, `x12`) with verified `SciLexer.h` rules in `LexerSyntaxStyleMap+Specialized.swift`.
+- **Dead-Code Elimination, UI Polish & Dynamic Version Parity**:
   - Wired `MimeTools.base64DecodeByLine(_:)` in `ToolsDialogView` alongside localized EN/ID keys (`261` synchronized keys via `LocalizationManager`).
-  - Pruned dead `@State` fields (`selectedSample` in `LuaConsoleSheet.swift`; `uuidCount`, `epochInput` in `ToolsDialogView.swift`).
-  - Added `<meta name="viewport">`, mobile padding breakpoints, and horizontally scrollable tables to `MarkdownPreviewRenderer.swift`.
+  - Parameterized `"update_check_failed"` across EN/ID (`CheckUpdateDialogView` passes `AppMetadata.version`).
+  - Pruned dead wrappers in `DocumentManager.swift` (`duplicateLine`, `deleteLine`, `makeUpperCase`, `makeLowerCase`, `capitalizeText`, `insertDateTime`), unused C shims in `CLuaBridge.h` (`lua_registry_index`, `lua_pop_stack`, `lua_is_noneornil`), and unused `@State` fields (`selectedSample` in `LuaConsoleSheet.swift`; `uuidCount`, `epochInput` in `ToolsDialogView.swift`).
+  - Hardened `MarkdownPreviewRenderer.swift` CSS wrapping (`overflow-wrap: anywhere` and scrollable tables inside narrow `WKWebView` panes).
 - **IDE, SonarQube & C/C++ Bridge Hygiene**:
   - Cleaned CppCheck `cstyleCast` / `dangerousTypeCast` warnings in `Sources/CPCRE2/src/CPCRE2Bridge.c` (`0` cppcheck warnings across all C/C++ bridges) and enforced `const` discipline in `CMarkdownBridge.c`.
-  - Added `.clangd` (routing C17 vs C++20/ObjC++ and suppressing vendor third-party diagnostics), `.clang-tidy`, `.clang-format`, updated `.vscode/{settings,c_cpp_properties}.json`, `VERSION`, `.env.vm.example`, and fixed `.github/dependabot.yml`.
+  - Added `.clangd` (routing C17 vs C++20/ObjC++ and suppressing vendor diagnostics), `.clang-tidy`, `.clang-format`, `.env.vm.example`, `VERSION`, updated `.github/dependabot.yml`, and hardened `.vscode/settings.json` (`sourcekit-lsp.disable`, `swift.disableSwiftPackageManagerIntegration`, `swift.sourcekit-lsp.backgroundIndexing: "off"`, `clangd.enable: false`, `c-cpp-flylint.enable: false`, `sonarlint.automaticAnalysis: false`, `trunk.autoInit: false`) to eliminate background macOS CPU/thermal load.
 - **CI/CD, SBOM & Supply-Chain Security Workflows**:
-  - Adapted and hardened GitHub Actions workflows: `ci.yml`, `ci-security.yml`, `ci-sbom.yml`, `codeql.yml`, `docs-lint.yml`, `release.yml`, `scheduled-security.yml`, `upstream-bump.yml`, plus updated `build-universal.yml`, `jekyll-gh-pages.yml`, and `mega-linter.yml` with SHA-pinned actions, keyless Cosign release digests, and `scripts/{check-version-sync.sh,check_i18n_parity.py,check_upstream_versions.py,generate_sbom.sh}`.
+  - Adapted and hardened GitHub Actions workflows: `ci.yml`, `ci-security.yml`, `ci-sbom.yml`, `codeql.yml`, `docs-lint.yml`, `release.yml`, `scheduled-security.yml`, `upstream-bump.yml`, `build-universal.yml`, `jekyll-gh-pages.yml`, and `mega-linter.yml` with SHA-pinned actions, `thirdparty/versions.lock`, CycloneDX 1.5 / SPDX 2.3 SBOMs, keyless Cosign release digests, and `scripts/{check-version-sync.sh,check_i18n_parity.py,check_upstream_versions.py,generate_sbom.sh}`.
+
+---
+
+## [1.2.0] - 2026-12-06
+
+### Highlights: Static Zero-Dylib Stack (`uchardet`, `PCRE2`, `Differ`, `cmark-gfm`, `tree-sitter`, `LPeg`, `luautf8`), Native Spellcheck, Async Git CLI Gutter & Catalina 10.15 Support
+
+NotepadMac v1.2.0 delivers eight statically linked developer capabilities with zero third-party `.dylib` dependencies while preserving full **macOS 10.15 Catalina (`x86_64`)** and **Apple Silicon (`arm64`)** Universal binary compatibility, CodeQL zero-alert security hardening, and verified CI/IDE hygiene.
 
 ### Added in v1.2.0
 

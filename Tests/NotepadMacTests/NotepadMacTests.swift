@@ -763,8 +763,8 @@ final class NotepadMacTests: XCTestCase {
 
     // MARK: - v1.1.0 Scintilla 5.7.0, Lexilla 5.6.0 & Tab Reorder Tests
 
-    func testAppMetadataV120() {
-        XCTAssertEqual(AppMetadata.version, "1.2.0")
+    func testAppMetadataV130() {
+        XCTAssertEqual(AppMetadata.version, "1.3.0")
         XCTAssertEqual(AppMetadata.minimumMacOS, "macOS 10.15")
         XCTAssertEqual(AppMetadata.scintillaVersion, "5.7.0")
         XCTAssertEqual(AppMetadata.lexillaVersion, "5.6.0")
@@ -774,7 +774,9 @@ final class NotepadMacTests: XCTestCase {
 
     func testAllLanguagesResolveInLexilla560AndHaveStyleMaps() {
         let registry = LexerRegistry.shared
-        XCTAssertGreaterThanOrEqual(registry.languages.count, 115)
+        XCTAssertGreaterThanOrEqual(registry.languages.count, 160)
+        let uniqueLexers = Set(registry.languages.map(\.lexerID))
+        XCTAssertEqual(uniqueLexers.count, 139)
 
         // Verify unique IDs and live Lexilla 5.6.0 C++ instantiation + style mapping
         var seenIDs = Set<String>()
@@ -810,6 +812,9 @@ final class NotepadMacTests: XCTestCase {
         XCTAssertEqual(go.id, "go")
         XCTAssertEqual(go.lexerProperties["lexer.cpp.digit.separator"], "_")
 
+        let rust = registry.language(forExtension: "rs")
+        XCTAssertEqual(rust.lexerProperties["fold.rust.syntax.based"], "1")
+
         let gd = registry.language(forExtension: "gd")
         XCTAssertEqual(gd.id, "gdscript")
         XCTAssertEqual(gd.lexerID, "gdscript")
@@ -828,6 +833,11 @@ final class NotepadMacTests: XCTestCase {
         XCTAssertEqual(registry.language(forExtension: "hex").id, "ihex")
         XCTAssertEqual(registry.language(forExtension: "man").id, "troff")
         XCTAssertEqual(registry.language(forExtension: "sas").id, "sas")
+        XCTAssertEqual(registry.language(forExtension: "ansi").id, "escseq")
+        XCTAssertEqual(registry.language(forExtension: "68k").id, "a68k")
+        XCTAssertEqual(registry.language(forExtension: "plm").id, "plm")
+        XCTAssertEqual(registry.language(forExtension: "edi").id, "edifact")
+        XCTAssertEqual(registry.language(forExtension: "srec").id, "srec")
         XCTAssertEqual(registry.language(forExtension: "r").lexerProperties["lexer.r.escape.sequence"], "1")
         XCTAssertEqual(registry.detectLanguage(forFilename: "/tmp/Cargo.toml").id, "toml")
         XCTAssertEqual(registry.detectLanguage(forFilename: "/tmp/build.gradle").id, "groovy")

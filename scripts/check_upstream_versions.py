@@ -98,15 +98,39 @@ def verify_pinned_parity() -> list[str]:
 
 
 def probe_github_latest_tags() -> int:
+    def latest_lexilla_rel(tags: list[dict[str, str]]) -> str:
+        for item in tags:
+            name = item.get("name", "")
+            if name.startswith("rel-"):
+                return name.removeprefix("rel-").replace("-", ".")
+        return tags[0]["name"] if tags else ""
+
     repos = {
         "LEXILLA_VERSION": (
             "ScintillaOrg/lexilla",
-            lambda t: t.removeprefix("rel-").replace("-", "."),
+            "/repos/ScintillaOrg/lexilla/tags?per_page=25",
+            latest_lexilla_rel,
         ),
-        "LUA_VERSION": ("lua/lua", lambda t: t.lstrip("v")),
-        "PCRE2_VERSION": ("PCRE2Project/pcre2", lambda t: t.removeprefix("pcre2-")),
-        "TREE_SITTER_VERSION": ("tree-sitter/tree-sitter", lambda t: t.lstrip("v")),
-        "DIFFER_VERSION": ("tonyarnold/Differ", lambda t: t.lstrip("v")),
+        "LUA_VERSION": (
+            "lua/lua",
+            "/repos/lua/lua/tags?per_page=5",
+            lambda tags: tags[0]["name"].lstrip("v") if tags else "",
+        ),
+        "PCRE2_VERSION": (
+            "PCRE2Project/pcre2",
+            "/repos/PCRE2Project/pcre2/tags?per_page=5",
+            lambda tags: tags[0]["name"].removeprefix("pcre2-") if tags else "",
+        ),
+        "TREE_SITTER_VERSION": (
+            "tree-sitter/tree-sitter",
+            "/repos/tree-sitter/tree-sitter/tags?per_page=5",
+            lambda tags: tags[0]["name"].lstrip("v") if tags else "",
+        ),
+        "DIFFER_VERSION": (
+            "tonyarnold/Differ",
+            "/repos/tonyarnold/Differ/tags?per_page=5",
+            lambda tags: tags[0]["name"].lstrip("v") if tags else "",
+        ),
     }
     locked = read_kv(LOCK_FILE)
     headers = {
@@ -117,8 +141,7 @@ def probe_github_latest_tags() -> int:
     if token:
         headers["Authorization"] = f"Bearer {token}"
 
-    for key, (repo, normalize) in repos.items():
-        path = f"/repos/{repo}/tags?per_page=1"
+    for key, (repo, path, extract_latest) in repos.items():
         conn = http.client.HTTPSConnection("api.github.com", timeout=8)
         try:
             conn.request("GET", path, headers=headers)
@@ -131,7 +154,7 @@ def probe_github_latest_tags() -> int:
                 )
                 continue
             data = json.loads(raw)
-            latest = normalize(data[0]["name"]) if data else ""
+            latest = extract_latest(data) if data else ""
             print(
                 f"[upstream-probe] {key}: pinned={locked.get(key)} latest_tag={latest}"
             )

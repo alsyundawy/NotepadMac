@@ -426,6 +426,10 @@ extension LexerRegistry {
         keywordSets: [
             2: "Int Str Num Rat Bool Any Mu Array Hash List Seq Junction"
         ],
+        lexerProperties: [
+            "fold.raku.comment.multiline": "1",
+            "fold.raku.comment.pod": "1"
+        ],
         isFoldable: true
     )
 

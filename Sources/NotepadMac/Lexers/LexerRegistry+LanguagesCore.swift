@@ -33,7 +33,7 @@ extension LexerRegistry {
             langYaml, langToml, langMarkdown, langDiff, langMakefile,
             langCmake, langProps
         ]
-        return core + extendedLanguages + modernLanguages
+        return core + extendedLanguages + modernLanguages + specializedLanguages
     }
 
     static let langPlainText = LanguageDefinition(
@@ -94,9 +94,13 @@ extension LexerRegistry {
             "lexer.python.strings.f": "1",
             "lexer.python.strings.f.pep.701": "1",
             "lexer.python.strings.t": "1",
+            "lexer.python.strings.u": "1",
+            "lexer.python.strings.b": "1",
             "lexer.python.decorator.attributes": "1",
             "lexer.python.keywords2.no.sub.identifiers": "1",
-            "lexer.python.literals.binary": "1"
+            "lexer.python.literals.binary": "1",
+            "lexer.python.unicode.identifiers": "1",
+            "fold.quotes.python": "1"
         ],
         isFoldable: true
     )
@@ -223,6 +227,12 @@ extension LexerRegistry {
                 "abstract become box do final macro override priv typeof " +
                 "unsized virtual yield"
             )
+        ],
+        lexerProperties: [
+            "fold": "1",
+            "fold.at.else": "1",
+            "fold.rust.syntax.based": "1",
+            "fold.rust.comment.multiline": "1"
         ],
         isFoldable: true
     )

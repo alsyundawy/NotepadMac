@@ -2,13 +2,13 @@
 
 # NotepadMac User & Developer Guide
 
-**Version**: `1.2.0` | **Platforms**: macOS `10.15` Catalina+ (`x86_64`) & Apple Silicon (`arm64`)
+**Version**: `1.3.0` | **Platforms**: macOS `10.15` Catalina+ (`x86_64`) & Apple Silicon (`arm64`)
 
 ---
 
 ## 1. Getting Started & Finder Integration
 
-1. Download **`NotepadMac-1.2.0-macOS-Universal.dmg`** (or `.zip`) from [GitHub Releases](https://github.com/alsyundawy/NotepadMac/releases).
+1. Download **`NotepadMac-1.3.0-macOS-Universal.dmg`** (or `.zip`) from [GitHub Releases](https://github.com/alsyundawy/NotepadMac/releases).
 2. Drag **`NotepadMac.app`** into **`/Applications`**.
 3. On first launch (ad-hoc signed open-source binary), Control-click `NotepadMac.app` -> **Open** (or run `xattr -cr /Applications/NotepadMac.app`).
 4. Double-click any text, source, script, JSON, YAML, Markdown, SQL, or config file in Finder -> **Open With -> NotepadMac** (or drag onto the Dock icon). NotepadMac opens the file cleanly into focus without leaving a blank `"New 1"` tab behind when launched cleanly.
@@ -76,7 +76,7 @@
 
 - **Fonts & Sizes**: Choose between `Menlo`, `SF Mono`, `Monaco`, or `Courier New` (`9–36 pt`).
 - **Indentation & Spacing**: Select `2`, `4`, or `8` space widths and toggle space-vs-tab indentation (`SCI_SETTABWIDTH`, `SCI_SETINDENT`, `SCI_SETUSETABS`).
-- **Themes (15 Built-in) & Languages (116 Profiles)**: Switch between `SparkNotePad Light`, `SparkNotePad Dark`, `One Dark Pro`, `Dracula`, `Monokai`, `GitHub Light`, `Solarized Light`, `Catppuccin Mocha`, `Catppuccin Latte`, `Tokyo Night`, `Nord Dark`, `Gruvbox Dark`, `GitHub Dark`, `Solarized Dark`, and `Ayu Dark`, and highlight across 116 programming/data/config languages powered by Lexilla 5.6.0.
+- **Themes (15 Built-in) & Languages (161 Profiles / 139 Lexers)**: Switch between `SparkNotePad Light`, `SparkNotePad Dark`, `One Dark Pro`, `Dracula`, `Monokai`, `GitHub Light`, `Solarized Light`, `Catppuccin Mocha`, `Catppuccin Latte`, `Tokyo Night`, `Nord Dark`, `Gruvbox Dark`, `GitHub Dark`, `Solarized Dark`, and `Ayu Dark`, and highlight across all 139 compiled Lexilla 5.6.0 lexers (161 language definitions).
 
 ---
 

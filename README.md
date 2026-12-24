@@ -18,32 +18,29 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/alsyundawy/NotepadMac/releases/latest"><img src="https://img.shields.io/badge/Release-v1.2.0-2ea44f?style=for-the-badge&logo=github&logoColor=white" alt="Latest Release v1.2.0"></a>
+  <a href="https://github.com/alsyundawy/NotepadMac/releases/latest"><img src="https://img.shields.io/badge/Release-v1.3.0-2ea44f?style=for-the-badge&logo=github&logoColor=white" alt="Latest Release v1.3.0"></a>
   <a href="https://github.com/alsyundawy/NotepadMac"><img src="https://img.shields.io/badge/Platform-macOS%2010.15%E2%80%9326.x%20(Universal)-000000?style=for-the-badge&logo=apple&logoColor=white" alt="Supported macOS Platforms"></a>
   <a href="https://swift.org"><img src="https://img.shields.io/badge/Standard-Swift%205.9%2B%20%7C%20ISO%20C%2B%2B20-00599C?style=for-the-badge&logo=swift&logoColor=white" alt="Swift and C++20 Standard"></a>
   <a href="https://developer.apple.com/xcode/swiftui/"><img src="https://img.shields.io/badge/Framework-SwiftUI%20%2B%20AppKit-F05138?style=for-the-badge&logo=apple&logoColor=white" alt="SwiftUI and AppKit"></a>
-  <a href="https://www.scintilla.org"><img src="https://img.shields.io/badge/Engine-Scintilla%205.7.0%20%2B%20Lexilla%205.6.0-8957e5?style=for-the-badge" alt="Scintilla 5.7.0 + Lexilla 5.6.0 (116 Languages)"></a>
+  <a href="https://www.scintilla.org"><img src="https://img.shields.io/badge/Engine-Scintilla%205.7.0%20%2B%20Lexilla%205.6.0-8957e5?style=for-the-badge" alt="Scintilla 5.7.0 + Lexilla 5.6.0 (161 Languages / 139 Lexers)"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-blue?style=for-the-badge" alt="GPL-3.0 License"></a>
   <a href="https://github.com/alsyundawy/NotepadMac/actions"><img src="https://img.shields.io/badge/CI%2FCD-Build%20%7C%20Security%20%7C%20SBOM%20%7C%20CodeQL-success?style=for-the-badge&logo=githubactions&logoColor=white" alt="CI/CD Status"></a>
 </p>
 
 <p align="center">
-  <b>NotepadMac</b> is a fast, lightweight, security-hardened native text and source code editor for macOS built with SwiftUI, AppKit, and the hardware-accelerated <b>Scintilla Cocoa 5.7.0 / Lexilla 5.6.0</b> engines (<b>116 languages</b> across <b>94 native lexers</b>, <b>15 built-in developer themes</b>) with clean attached <code>NotepadNext</code>-inspired top-rounded tabs and zero Electron or browser-editor overhead.
+  <b>NotepadMac</b> is a fast, lightweight, security-hardened native text and source code editor for macOS built with SwiftUI, AppKit, and the hardware-accelerated <b>Scintilla Cocoa 5.7.0 / Lexilla 5.6.0</b> engines (<b>161 languages</b> covering all <b>139 / 139 compiled Lexilla lexers</b>, <b>15 built-in developer themes</b>) with clean attached <code>NotepadNext</code>-inspired top-rounded tabs and zero Electron or browser-editor overhead.
 </p>
 
 <p align="center">
-  Engineered as an offline-first macOS native suite, it includes direct Finder file opening &amp; Drag-and-Drop integration, statistical <code>uchardet 0.0.8</code> charset detection, ReDoS-bounded <code>PCRE2 10.45</code> regex, <code>Differ 1.4.6</code> visual diff compare, responsive CSP-hardened <code>cmark-gfm</code> Markdown preview, <code>tree-sitter 0.27.2</code> AST symbol outline (7 MIT grammars), sandboxed <b>Lua 5.5.1</b> scripting with <code>LPeg 1.1.0</code> + <code>luautf8 0.3.0</code>, native <code>NSSpellChecker</code>, async <code>/usr/bin/git</code> gutter indicators, AES-256-GCM cryptography &amp; developer utilities, and synchronized bilingual EN/ID UI (261 keys).
+  Engineered as an offline-first macOS native suite, it includes direct Finder file opening &amp; Drag-and-Drop integration, statistical <code>uchardet 0.0.8</code> charset detection, ReDoS-bounded <code>PCRE2 10.45</code> regex, <code>Differ 1.4.6</code> visual diff compare, CSP-hardened <code>cmark-gfm</code> Markdown preview, <code>tree-sitter 0.27.2</code> AST symbol outline (7 MIT grammars), sandboxed <b>Lua 5.5.1</b> scripting with <code>LPeg 1.1.0</code> + <code>luautf8 0.3.0</code>, native <code>NSSpellChecker</code>, async <code>/usr/bin/git</code> gutter indicators, AES-256-GCM cryptography &amp; developer utilities, and synchronized bilingual EN/ID UI (261 keys).
 </p>
 
 <p align="center">
   <a href="#downloads--artifact-catalogs">
-    <img src="https://img.shields.io/badge/Download_Artifacts-v1.2.0-238636?style=for-the-badge&logo=cloudsmith&logoColor=white" alt="Download Artifacts">
+    <img src="https://img.shields.io/badge/Download_Artifacts-v1.3.0-238636?style=for-the-badge&logo=cloudsmith&logoColor=white" alt="Download Artifacts">
   </a>
   <a href="https://github.com/alsyundawy/NotepadMac/releases/latest">
     <img src="https://img.shields.io/badge/Releases_%26_Changelog-GitHub-0284c7?style=for-the-badge&logo=github&logoColor=white" alt="Releases and Changelog">
-  </a>
-  <a href="https://alsyundawy.github.io/NotepadMac/">
-    <img src="https://img.shields.io/badge/Web_Portal-GitHub_Pages-0ea5e9?style=for-the-badge&logo=googlechrome&logoColor=white" alt="GitHub Pages Portal">
   </a>
   <a href="WIKI.md">
     <img src="https://img.shields.io/badge/Documentation-Project_Wiki-6f42c1?style=for-the-badge&logo=gitbook&logoColor=white" alt="Project Wiki">
@@ -58,7 +55,7 @@
 > Lead Developer &amp; Maintainer:<br>
 > **[`HARRY DERTIN SUTISNA ALSYUNDAWY (@alsyundawy)`](https://github.com/alsyundawy)** — [`ALSYUNDAWY IT SOLUTION`](https://alsyundawy.com)<br>
 >
-> 🍏 **[`Latest Releases (v1.2.0)`](https://github.com/alsyundawy/NotepadMac/releases/latest)** &nbsp;|&nbsp;
+> 🍏 **[`Latest Releases (v1.3.0)`](https://github.com/alsyundawy/NotepadMac/releases/latest)** &nbsp;|&nbsp;
 > 📚 **[`Project Wiki (WIKI.md)`](WIKI.md)** &nbsp;|&nbsp;
 > 📘 **[`User Guide (GUIDE.md)`](GUIDE.md)** &nbsp;|&nbsp;
 > 📖 **[`Release DocNotes (DOCNOTE.md)`](DOCNOTE.md)** &nbsp;|&nbsp;
@@ -87,7 +84,7 @@
 
 ## 📜 Project Provenance, Architectural Heritage & Evolution
 
-### Native SwiftUI + Scintilla Evolution (`v1.0.0` -> `v1.2.0`)
+### Native SwiftUI + Scintilla Evolution (`v1.0.0` -> `v1.3.0`)
 
 NotepadMac combines native macOS AppKit / SwiftUI UI ergonomics with statically linked C/C++ engines compiled under Apple Clang (`/usr/bin/clang` / `/usr/bin/clang++` with `-std=c++20` and C17), maintaining dual-slice Universal binary support (`arm64` minOS `11.0` and `x86_64` minOS `10.15 Catalina`).
 
@@ -123,16 +120,16 @@ NotepadMac combines native macOS AppKit / SwiftUI UI ergonomics with statically 
 
 ## 📚 Documentation & Wiki Hub
 
-All engineering, deployment, user, specification, and release documents are kept synchronized at `VERSION = 1.2.0` (`scripts/check-version-sync.sh`):
+All engineering, user, specification, and release documents are kept synchronized at `VERSION = 1.3.0` (`scripts/check-version-sync.sh`):
 
-| Chapter | Document                                                                 | Focus & Scope                                                              |
-| :-----: | :----------------------------------------------------------------------- | :------------------------------------------------------------------------- |
-| **01**  | [Project Wiki Hub (`WIKI.md`)](WIKI.md)                                  | Architecture layers, build matrix, CI quality gates, quick references      |
-| **02**  | [User & Developer Guide (`GUIDE.md`)](GUIDE.md)                          | Shortcuts table, 15 themes, Finder workflow, Lua 5.5.1 + LPeg API, Tools   |
-| **03**  | [Engineering Release Notes (`DOCNOTE.md`)](DOCNOTE.md)                   | Static engine stack, Finder fix, 116 lexers, CWE hardening, IDE/VM hygiene |
-| **04**  | [Technical Spec (`SPEC.md`)](SPEC.md)                                    | All 116 Lexilla languages (`94` lexers), tab bar geometry, UI invariants   |
-| **05**  | [Changelog (`CHANGELOG.md`)](CHANGELOG.md)                               | Chronological history across `1.0.0`, `1.1.0`, and `1.2.0`                 |
-| **06**  | [Third-Party Notices (`THIRD_PARTY_NOTICES.md`)](THIRD_PARTY_NOTICES.md) | Static C/C++/Swift dependencies and GPL-compatible licenses                |
+| Chapter | Document                                                                 | Focus & Scope                                                                      |
+| :-----: | :----------------------------------------------------------------------- | :--------------------------------------------------------------------------------- |
+| **01**  | [Project Wiki Hub (`WIKI.md`)](WIKI.md)                                  | Architecture layers, build matrix, CI quality gates, quick references              |
+| **02**  | [User & Developer Guide (`GUIDE.md`)](GUIDE.md)                          | Shortcuts table, 15 themes, Finder workflow, Lua 5.5.1 + LPeg API, Tools           |
+| **03**  | [Engineering Release Notes (`DOCNOTE.md`)](DOCNOTE.md)                   | Static engine stack, Finder fix, 139 lexers / 161 langs, CWE hardening, IDE safety |
+| **04**  | [Technical Spec (`SPEC.md`)](SPEC.md)                                    | All 161 Lexilla languages (`139` lexers), tab bar geometry, UI invariants          |
+| **05**  | [Changelog (`CHANGELOG.md`)](CHANGELOG.md)                               | Chronological history across `1.0.0`, `1.1.0`, `1.2.0`, and `1.3.0`                |
+| **06**  | [Third-Party Notices (`THIRD_PARTY_NOTICES.md`)](THIRD_PARTY_NOTICES.md) | Static C/C++/Swift dependencies and GPL-compatible licenses                        |
 
 ---
 
@@ -149,7 +146,7 @@ All engineering, deployment, user, specification, and release documents are kept
 
 | Feature                                  | Capability Description                                                                                                              |              Shortcut               |
 | :--------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------: |
-| **Scintilla 5.7.0 & Lexilla 5.6.0**      | Hardware-accelerated editing, multi-selection, folding, smart highlight across **116 languages (`94` unique Lexilla 5.6.0 lexers)** |          Status Bar Switch          |
+| **Scintilla 5.7.0 & Lexilla 5.6.0**      | Hardware-accelerated editing, multi-selection, folding, smart highlight across **161 languages (`139 / 139` Lexilla 5.6.0 lexers)** |          Status Bar Switch          |
 | **Finder Direct Open & Associations**    | Opens files cleanly from Finder, Drag-and-Drop, and CLI replacing untouched blank tabs without spawning blank duplicate windows     |    Finder / Dock / `open -a` CLI    |
 | **Attached `NotepadNext` Tab Strip**     | `TopRoundedRectangle` (`6 pt` top corners only), inset `2 pt` top accent stripe, `30 pt` uniform height, custom tab colors          |         `⌘N` / `⌘W` / `⇧⌘R`         |
 | **Automatic Charset Detection**          | Statistical encoding detection via `uchardet 0.0.8` + UTF BOM fast-paths (Shift_JIS, EUC-KR, Big5, GB18030, ISO-8859-1, UTF-8)      |         File Open / Status          |
@@ -176,7 +173,7 @@ GitHub Light         Solarized Light      Catppuccin Mocha    Catppuccin Latte  
 Nord Dark            Gruvbox Dark         GitHub Dark         Solarized Dark     Ayu Dark
 ```
 
-All RGB colors are converted safely to Scintilla BGR integer values via `scintillaColorRef` (`BBGGRR`) across Margins, Caret, Selection, Indent Guides, and all 94 unique Lexilla syntax style profiles in [ScintillaEditorRepresentable+SyntaxStyling.swift](Sources/NotepadMac/Editor/ScintillaEditorRepresentable+SyntaxStyling.swift).
+All RGB colors are converted safely to Scintilla BGR integer values via `scintillaColorRef` (`BBGGRR`) across Margins, Caret, Selection, Indent Guides, and all 139 unique Lexilla syntax style profiles in [ScintillaEditorRepresentable+SyntaxStyling.swift](Sources/NotepadMac/Editor/ScintillaEditorRepresentable+SyntaxStyling.swift) and [LexerSyntaxStyleMap+Specialized.swift](Sources/NotepadMac/Editor/LexerSyntaxStyleMap+Specialized.swift).
 
 ---
 
@@ -189,8 +186,8 @@ All RGB colors are converted safely to Scintilla BGR integer values via `scintil
 │  ┌────────────────────────────────┐  ┌──────────────────────────────────┐  │
 │  │ SwiftUI Chrome & CatalinaCompat│  │   ScintillaCocoa (Core View)     │  │
 │  │ - TabBar, Toolbar, StatusBar   │  │   - Scintilla 5.7.0 (Cocoa C++20)│  │
-│  │ - Finder AppDelegate Queue     │  │   - Lexilla 5.6.0 (116 Langs /   │  │
-│  │ - CatalinaAppRunner (10.15+)   │  │     94 Unique Lexers)            │  │
+│  │ - Finder AppDelegate Queue     │  │   - Lexilla 5.6.0 (161 Langs /   │  │
+│  │ - CatalinaAppRunner (10.15+)   │  │     139 Unique Lexers — 100%)    │  │
 │  └───────────────┬────────────────┘  └────────────────┬─────────────────┘  │
 │                  ▼                                    ▼                    │
 │  ┌──────────────────────────────────────────────────────────────────────┐  │
@@ -208,14 +205,14 @@ All RGB colors are converted safely to Scintilla BGR integer values via `scintil
 
 ## Downloads & Artifact Catalogs
 
-Official production Universal macOS packages for **v1.2.0** are published via [GitHub Releases](https://github.com/alsyundawy/NotepadMac/releases/tag/v1.2.0):
+Official production Universal macOS packages for **v1.3.0** are published via [GitHub Releases](https://github.com/alsyundawy/NotepadMac/releases/tag/v1.3.0):
 
 | Platform              | Target Architecture                 | Format  | Artifact File                                                                                                                                  | Verification                               |
 | :-------------------- | :---------------------------------- | :-----: | :--------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------- |
-| **macOS Universal**   | `arm64` (11.0+) + `x86_64` (10.15+) | `.dmg`  | [NotepadMac-1.2.0-macOS-Universal.dmg](https://github.com/alsyundawy/NotepadMac/releases/download/v1.2.0/NotepadMac-1.2.0-macOS-Universal.dmg) | Drag-and-drop Installer (`hdiutil verify`) |
-| **macOS Universal**   | `arm64` (11.0+) + `x86_64` (10.15+) | `.zip`  | [NotepadMac-1.2.0-macOS-Universal.zip](https://github.com/alsyundawy/NotepadMac/releases/download/v1.2.0/NotepadMac-1.2.0-macOS-Universal.zip) | Portable Universal `.app` Archive          |
-| **Release Checksums** | SHA-256 + Keyless Sigstore Bundle   | `.txt`  | [`SHA256SUMS.txt`](https://github.com/alsyundawy/NotepadMac/releases/download/v1.2.0/SHA256SUMS.txt) + `SHA256SUMS.txt.sigstore.json`          | `shasum -a 256 -c` & `cosign verify-blob`  |
-| **Supply Chain SBOM** | CycloneDX 1.5 & SPDX 2.3 Manifests  | `.json` | `notepadmac-1.2.0.cdx.json` / `notepadmac-1.2.0.spdx.json`                                                                                     | All 11 Native C/C++/Swift Engines          |
+| **macOS Universal**   | `arm64` (11.0+) + `x86_64` (10.15+) | `.dmg`  | [NotepadMac-1.3.0-macOS-Universal.dmg](https://github.com/alsyundawy/NotepadMac/releases/download/v1.3.0/NotepadMac-1.3.0-macOS-Universal.dmg) | Drag-and-drop Installer (`hdiutil verify`) |
+| **macOS Universal**   | `arm64` (11.0+) + `x86_64` (10.15+) | `.zip`  | [NotepadMac-1.3.0-macOS-Universal.zip](https://github.com/alsyundawy/NotepadMac/releases/download/v1.3.0/NotepadMac-1.3.0-macOS-Universal.zip) | Portable Universal `.app` Archive          |
+| **Release Checksums** | SHA-256 + Keyless Sigstore Bundle   | `.txt`  | [`SHA256SUMS.txt`](https://github.com/alsyundawy/NotepadMac/releases/download/v1.3.0/SHA256SUMS.txt) + `SHA256SUMS.txt.sigstore.json`          | `shasum -a 256 -c` & `cosign verify-blob`  |
+| **Supply Chain SBOM** | CycloneDX 1.5 & SPDX 2.3 Manifests  | `.json` | `notepadmac-1.3.0.cdx.json` / `notepadmac-1.3.0.spdx.json`                                                                                     | All 11 Native C/C++/Swift Engines          |
 
 ---
 
@@ -248,7 +245,7 @@ bash scripts/check-version-sync.sh
 python3 scripts/check_upstream_versions.py --pinned-check
 python3 scripts/check_i18n_parity.py
 
-# 3. Run empirical engine & unit verification on macOS (116 language profiles + Finder open + bridges)
+# 3. Run empirical engine & unit verification on macOS (161 language profiles + Finder open + bridges)
 CC=/usr/bin/clang CXX=/usr/bin/clang++ SWIFT_BUILD_JOBS=2 ./scripts/test-runner.sh
 
 # 4. Build Universal .app (arm64 11.0+ & x86_64 10.15+) and .zip on macOS
@@ -257,7 +254,7 @@ CC=/usr/bin/clang CXX=/usr/bin/clang++ SWIFT_BUILD_JOBS=2 ./scripts/build-app.sh
 # 5. Package compressed Universal .dmg (verified via hdiutil verify)
 ./scripts/build-dmg.sh
 
-# 6. Run VM-offloaded linters (zero heavy local builds on macOS)
+# 6. Run VM-offloaded static linters (keeps macOS free of background lint daemons)
 bash ~/.gemini/config/scripts/vm-exec.sh lint --all
 ```
 
@@ -267,11 +264,15 @@ bash ~/.gemini/config/scripts/vm-exec.sh lint --all
 
 Full chronological release history is documented in [CHANGELOG.md](CHANGELOG.md).
 
-### `[v1.2.0]` — Zero-Dylib Static Toolchain, Finder Open Fix, 116 Lexilla Profiles & Supply-Chain CI (`2026-12-24`)
+### `[v1.3.0]` — Direct Finder Open Fix, Full 139/139 Lexilla Lexer Matrix (`161` Languages), Dead-Code & IDE Hardening (`2026-12-24`)
 
 - Fixed Finder/Drag-and-Drop/CLI document opening via `AppDelegate` (`open:urls`, `openFile:`, `openFiles:`), cold-launch queue, SwiftUI `.onOpenURL` + `.handlesExternalEvents`, untouched blank-tab replacement, and expanded `Info.plist` UTIs/extensions.
-- Upgraded Lexilla 5.6.0 language support to **116 profiles across 94 unique native lexers**, enabled Lexilla 5.6.0 `R` & `GDScript` properties, exposed `MimeTools.base64DecodeByLine`, pruned dead `@State` fields, and added mobile viewport responsiveness to `MarkdownPreviewRenderer`.
-- Cleaned `CPCRE2Bridge.c` & `CMarkdownBridge.c` (`0` cppcheck warnings), added `.clangd`/`.clang-tidy`/`.clang-format`, hardened `.vscode/settings.json` against local IDE/SonarQube overload, and integrated full macOS CI/CD, CodeQL, SBOM, MegaLinter, and release attestation workflows (`ci.yml`, `ci-security.yml`, `ci-sbom.yml`, `codeql.yml`, `docs-lint.yml`, `release.yml`, `scheduled-security.yml`, `upstream-bump.yml`, `build-universal.yml`).
+- Expanded Lexilla 5.6.0 coverage from `94` to **all `139 / 139` compiled native lexers** (**`161` language profiles**) with verified `SciLexer.h` style rules (`LexerSyntaxStyleMap+Specialized.swift`) and enabled Lexilla 5.6.0 folding/syntax properties across Rust, Python, Perl, Raku, F#, Julia, Haskell, Bash, SQL, R, GDScript, and ESCSEQ.
+- Removed dead code (`DocumentManager` unused wrappers, `CLuaBridge.h` unused shims, unused UI `@State` fields), wired `MimeTools.base64DecodeByLine(_:)`, parameterized update dialog version strings, hardened `.vscode/settings.json` (`sourcekit-lsp.disable`, `swift.disableSwiftPackageManagerIntegration`), added `.clangd`/`.clang-tidy`/`.clang-format`, and integrated full CI/Security/SBOM/Cosign workflows.
+
+### `[v1.2.0]` — Static Zero-Dylib Stack: `uchardet`, `PCRE2`, `Differ`, `cmark-gfm`, `tree-sitter`, `LPeg`/`luautf8`, Spelling & Git Gutter (`2026-12-06`)
+
+- Added static `uchardet 0.0.8`, `PCRE2 10.45`, `Differ 1.4.6`, sandboxed `cmark-gfm`, `tree-sitter 0.27.2` AST outline, `LPeg 1.1.0` + `luautf8 0.3.0`, native `NSSpellChecker`, and async `/usr/bin/git` gutter markers.
 
 ### `[v1.1.0]` — Scintilla 5.7.0, Lexilla 5.6.0, Catalina 10.15 Support & 38-Pillar Audit (`2026-12-05`)
 

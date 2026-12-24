@@ -234,7 +234,7 @@ xattr -cr /Applications/NotepadMac.app
 ### Build Prerequisites
 
 - **macOS Build Host / GitHub `macos-latest`**: Xcode or Apple Command Line Tools (`/usr/bin/clang`, `/usr/bin/clang++`, `swift`), Python 3 (`Pillow`), `swiftlint`
-- **VM / Linux Verification Host (`vm-exec.sh`)**: `trunk`, `shellcheck`, `shfmt`, `yamllint`, `cppcheck`, `ruff`, `playwright` (`chromium` / `firefox` / `webkit`)
+- **Linux / Static Verification Host**: `trunk`, `shellcheck`, `shfmt`, `yamllint`, `cppcheck`, `ruff`
 
 ### Building from Source & Running Verification
 

@@ -1,5 +1,8 @@
 title: "NotepadMac"
-description: "Fast, lightweight native macOS source & text editor built with SwiftUI, AppKit, Scintilla Cocoa 5.7.0, Lexilla 5.6.0 (116 languages), and sandboxed Lua 5.5.1."
+description: >-
+  Fast, lightweight native macOS source & text editor built with SwiftUI,
+  AppKit, Scintilla Cocoa 5.7.0, Lexilla 5.6.0 (116 languages), and sandboxed
+  Lua 5.5.1.
 version: "1.2.0"
 url: "https://alsyundawy.github.io"
 baseurl: "/NotepadMac"

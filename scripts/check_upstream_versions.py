@@ -56,9 +56,10 @@ def verify_pinned_parity() -> list[str]:
 
     m_diff = re.search(r'Differ\.git",\s*exact:\s*"([^"]+)"', pkg_swift)
     found_diff = m_diff.group(1) if m_diff else ""
-    if locked.get("DIFFER_VERSION") != found_diff:
+    expected_diff = locked.get("DIFFER_VERSION")
+    if expected_diff != found_diff:
         errors.append(
-            f"DIFFER_VERSION: lock={locked.get('DIFFER_VERSION')!r} vs Package.swift={found_diff!r}"
+            f"DIFFER_VERSION: lock={expected_diff!r} vs Package.swift={found_diff!r}"
         )
 
     m_maj = re.search(r"#define\s+LUA_VERSION_MAJOR_N\s+(\d+)", lua_h)

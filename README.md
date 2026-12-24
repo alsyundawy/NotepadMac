@@ -97,7 +97,7 @@ NotepadMac combines native macOS AppKit / SwiftUI UI ergonomics with statically 
 2. **ReDoS-Bounded PCRE2 Regex ([PCRE2RegexEngine.swift](Sources/NotepadMac/Editor/PCRE2RegexEngine.swift))**: Enforces `match_limit = 50,000` and `depth_limit = 250` on all 8-bit UTF-8/UCP regex searches and replacements.
 3. **Sandboxed Responsive Markdown Preview ([MarkdownPreviewRenderer.swift](Sources/NotepadMac/Tools/MarkdownPreviewRenderer.swift))**: Enforces strict CSP headers (`default-src 'none'; style-src 'unsafe-inline'; img-src data:;`), omits `CMARK_OPT_UNSAFE`, disables JavaScript inside `WKWebView`, intercepts external links cleanly, and adapts cleanly across viewport widths (`<meta name="viewport">`).
 4. **XXE, Path Traversal, Finder Launch & Crypto Guards**: Enables `.nodeLoadExternalEntitiesNever` on `XMLDocument` (CWE-611), rejects path separators and relative traversal on disk tab rename (CWE-22), sanitizes Finder/CLI external URLs against directories and oversized files, validates `https` links in updates (`CheckUpdateDialogView`), encrypts via **AES-256-GCM + PBKDF2-HMAC-SHA256** (`100,000` iterations, `NPMENC01:` format), and stores atomic recovery snapshots with SHA-256 integrity (`0700` dir / `0600` files).
-5. **Supply-Chain & Static Analysis Gates**: Automated CodeQL (`actions`, `c-cpp`, `javascript-typescript`, `python`, `swift`), Trivy (`HIGH,CRITICAL`), Semgrep, Gitleaks, CycloneDX 1.5 / SPDX 2.3 SBOMs (`scripts/generate_sbom.sh`), and keyless Cosign verification.
+5. **Supply-Chain & Static Analysis Gates**: Automated CodeQL (`actions`, `c-cpp`, `python`, `swift`), Trivy (`HIGH,CRITICAL`), Semgrep, Gitleaks, CycloneDX 1.5 / SPDX 2.3 SBOMs (`scripts/generate_sbom.sh`), and keyless Cosign verification.
 
 ---
 

@@ -40,7 +40,7 @@ jobs:
         run: python3 scripts/generate_app_icon.py
 
       - name: Build Universal App Bundle & ZIP
-        run: SWIFT_BUILD_JOBS=2 ./scripts/build-app.sh
+        run: SWIFT_BUILD_JOBS=3 ./scripts/build-app.sh
 
       - name: Package Universal DMG Disk Image
         run: ./scripts/build-dmg.sh
@@ -48,8 +48,12 @@ jobs:
       - name: Run SwiftLint Strict & Full Test Suite
         run: |
           set -Eeuo pipefail
+          if ! command -v swiftlint >/dev/null 2>&1; then
+            HOMEBREW_NO_AUTO_UPDATE=1 brew install swiftlint
+          fi
+          swiftlint version
           swiftlint lint --strict
-          SWIFT_BUILD_JOBS=2 ./scripts/test-runner.sh
+          SWIFT_BUILD_JOBS=3 ./scripts/test-runner.sh
 
       - name: Verify Universal Mach-O, MinOS & Static Linkage
         run: |

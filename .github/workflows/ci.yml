@@ -126,8 +126,15 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Ensure SwiftLint is Installed
+        run: |
+          if ! command -v swiftlint >/dev/null 2>&1; then
+            HOMEBREW_NO_AUTO_UPDATE=1 brew install swiftlint
+          fi
+          swiftlint version
+
       - name: Verify SwiftLint (strict)
         run: swiftlint lint --strict
 
       - name: Run Full Test Suite & Engine Verification
-        run: SWIFT_BUILD_JOBS=2 ./scripts/test-runner.sh
+        run: SWIFT_BUILD_JOBS=3 ./scripts/test-runner.sh

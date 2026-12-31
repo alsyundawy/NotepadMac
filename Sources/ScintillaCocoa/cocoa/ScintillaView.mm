@@ -2252,7 +2252,7 @@ static NSCursor *cursorFromEnum(Window::Cursor cursor) {
 			[self getGeneralProperty: SCI_SETSELECTIONSTART parameter: [self getGeneralProperty: SCI_GETTEXTLENGTH parameter: 0]];
 			[self setGeneralProperty: SCI_SEARCHANCHOR value: 0];
 			result = [ScintillaView directCall: self
-						   message: SCI_SEARCHNEXT
+						   message: SCI_SEARCHPREV
 						    wParam: (uptr_t) searchFlags
 						    lParam: (sptr_t) textToSearch];
 		}

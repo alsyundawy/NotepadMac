@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/alsyundawy/NotepadMac/releases/latest"><img src="https://img.shields.io/badge/Rilis-v1.3.0-2ea44f?style=for-the-badge&logo=github&logoColor=white" alt="Rilis Terbaru v1.3.0"></a>
+  <a href="https://github.com/alsyundawy/NotepadMac/releases/latest"><img src="https://img.shields.io/badge/Rilis-v1.4.0-2ea44f?style=for-the-badge&logo=github&logoColor=white" alt="Rilis Terbaru v1.4.0"></a>
   <a href="https://github.com/alsyundawy/NotepadMac"><img src="https://img.shields.io/badge/Platform-macOS%2010.15%E2%80%9326.x%20(Universal)-000000?style=for-the-badge&logo=apple&logoColor=white" alt="Platform macOS Didukung"></a>
   <a href="https://swift.org"><img src="https://img.shields.io/badge/Standar-Swift%205.9%2B%20%7C%20ISO%20C%2B%2B20-00599C?style=for-the-badge&logo=swift&logoColor=white" alt="Standar Swift dan C++20"></a>
   <a href="https://developer.apple.com/xcode/swiftui/"><img src="https://img.shields.io/badge/Framework-SwiftUI%20%2B%20AppKit-F05138?style=for-the-badge&logo=apple&logoColor=white" alt="SwiftUI dan AppKit"></a>
@@ -37,7 +37,7 @@
 
 <p align="center">
   <a href="#unduhan--katalog-artefak">
-    <img src="https://img.shields.io/badge/Unduh_Artefak-v1.3.0-238636?style=for-the-badge&logo=cloudsmith&logoColor=white" alt="Unduh Artefak">
+    <img src="https://img.shields.io/badge/Unduh_Artefak-v1.4.0-238636?style=for-the-badge&logo=cloudsmith&logoColor=white" alt="Unduh Artefak">
   </a>
   <a href="https://github.com/alsyundawy/NotepadMac/releases/latest">
     <img src="https://img.shields.io/badge/Rilis_%26_Changelog-GitHub-0284c7?style=for-the-badge&logo=github&logoColor=white" alt="Rilis dan Changelog">
@@ -55,7 +55,7 @@
 > Pengembang Utama &amp; Pemelihara:<br>
 > **[`HARRY DERTIN SUTISNA ALSYUNDAWY (@alsyundawy)`](https://github.com/alsyundawy)** — [`ALSYUNDAWY IT SOLUTION`](https://alsyundawy.com)<br>
 >
-> 🍏 **[`Rilis Terbaru (v1.3.0)`](https://github.com/alsyundawy/NotepadMac/releases/latest)** &nbsp;|&nbsp;
+> 🍏 **[`Rilis Terbaru (v1.4.0)`](https://github.com/alsyundawy/NotepadMac/releases/latest)** &nbsp;|&nbsp;
 > 📚 **[`Wiki Proyek (WIKI.md)`](WIKI.md)** &nbsp;|&nbsp;
 > 📘 **[`Panduan Pengguna (GUIDE.md)`](GUIDE.md)** &nbsp;|&nbsp;
 > 📖 **[`Catatan Rilis Teknis (DOCNOTE.md)`](DOCNOTE.md)** &nbsp;|&nbsp;
@@ -84,13 +84,13 @@
 
 ## 📜 Asal-Usul Proyek, Warisan Arsitektur & Evolusi
 
-### Evolusi Native SwiftUI + Scintilla (`v1.0.0` -> `v1.3.0`)
+### Evolusi Native SwiftUI + Scintilla (`v1.0.0` -> `v1.4.0`)
 
 NotepadMac menggabungkan ergonomi UI AppKit / SwiftUI dengan engine C/C++ terkompilasi statis memakai Apple Clang (`/usr/bin/clang` / `/usr/bin/clang++` standar `-std=c++20` dan C17), menghasilkan biner Universal dual-arsitektur (`arm64` minOS `11.0` dan `x86_64` minOS `10.15 Catalina`).
 
 ### Penguatan Keamanan Proaktif (0 Alert CodeQL Terbuka)
 
-1. **Isolasi Sandbox Lua 5.5.1 ([LuaEngine.swift](Sources/NotepadMac/Lua/LuaEngine.swift))**: Menghapus `os.execute`, `io`, `debug`, `dofile`, `loadfile`, serta meniadakan `LuaFileSystem (lfs)` sambil memuat `lpeg` dan `luautf8` aman dengan batas eksekusi instruksi.
+1. **Isolasi Sandbox Lua 5.5.1 ([LuaEngine.swift](Sources/NotepadMac/Lua/LuaEngine.swift))**: Menghapus `os.execute`, `io`, `debug`, `dofile`, `loadfile`, serta meniadakan `LuaFileSystem (lfs)` sambil memuat `lpeg` dan `luautf8` aman dengan batas eksekusi instruksi (`2 juta` op) dan **batas alokator memori 64 MB** (`lua_new_sandbox_state`).
 2. **Mitigasi ReDoS PCRE2 ([PCRE2RegexEngine.swift](Sources/NotepadMac/Editor/PCRE2RegexEngine.swift))**: Menetapkan `match_limit = 50,000` dan `depth_limit = 250` pada pencarian dan penggantian regex UTF-8/UCP.
 3. **Pratinjau Markdown Responsif Terisolasi ([MarkdownPreviewRenderer.swift](Sources/NotepadMac/Tools/MarkdownPreviewRenderer.swift))**: Menerapkan header CSP ketat (`default-src 'none'; style-src 'unsafe-inline'; img-src data:;`), meniadakan `CMARK_OPT_UNSAFE`, menonaktifkan JavaScript di `WKWebView`, memvalidasi tautan eksternal, dan menyertakan `<meta name="viewport">` beserta tabel gulir horizontal yang adaptif di layar sempit.
 4. **Perlindungan XXE, Path Traversal, Finder Launch & Kriptografi**: Mengaktifkan `.nodeLoadExternalEntitiesNever` pada `XMLDocument` (CWE-611), menolak pemisah direktori saat mengganti nama file tab (CWE-22), menjaga pembukaan URL Finder/CLI dari direktori/berkas raksasa, memvalidasi tautan `https` pada pembaruan, menyediakan enkripsi **AES-256-GCM + PBKDF2-HMAC-SHA256** (`100.000` iterasi, format `NPMENC01:`), dan menyimpan snapshot pemulihan atomik SHA-256 (`0700` dir / `0600` file).
@@ -120,15 +120,15 @@ NotepadMac menggabungkan ergonomi UI AppKit / SwiftUI dengan engine C/C++ terkom
 
 ## 📚 Pusat Dokumentasi & Wiki
 
-Seluruh dokumen rekayasa, panduan, spesifikasi, dan catatan rilis dijaga sinkron pada `VERSION = 1.3.0` (`scripts/check-version-sync.sh`):
+Seluruh dokumen rekayasa, panduan, spesifikasi, dan catatan rilis dijaga sinkron pada `VERSION = 1.4.0` (`scripts/check-version-sync.sh`):
 
 | Bagian | Dokumen                                                                    | Cakupan & Fokus                                                               |
 | :----: | :------------------------------------------------------------------------- | :---------------------------------------------------------------------------- |
 | **01** | [Wiki Proyek (`WIKI.md`)](WIKI.md)                                         | Lapisan arsitektur, matriks build, kualitas CI, tautan ringkas                |
 | **02** | [Panduan Pengguna & Pengembang (`GUIDE.md`)](GUIDE.md)                     | Tabel pintasan, 15 tema, alur Finder, API Lua 5.5.1 + LPeg, Tools Hub         |
-| **03** | [Catatan Rilis Teknis (`DOCNOTE.md`)](DOCNOTE.md)                          | Modul statis, perbaikan Finder, 161 bahasa / 139 lexer, penguatan CWE & IDE   |
+| **03** | [Catatan Rilis Teknis (`DOCNOTE.md`)](DOCNOTE.md)                          | Modul statis, bridge Lua langsung, 161 bahasa / 139 lexer, audit & CWE        |
 | **04** | [Spesifikasi Teknis (`SPEC.md`)](SPEC.md)                                  | Seluruh 161 bahasa Lexilla (`139` lexer unik), geometri tab, batas & invarian |
-| **05** | [Changelog (`CHANGELOG.md`)](CHANGELOG.md)                                 | Riwayat versi lengkap `1.0.0`, `1.1.0`, `1.2.0`, dan `1.3.0`                  |
+| **05** | [Changelog (`CHANGELOG.md`)](CHANGELOG.md)                                 | Riwayat versi lengkap `1.0.0`, `1.1.0`, `1.2.0`, `1.3.0`, dan `1.4.0`         |
 | **06** | [Atribusi Pihak Ketiga (`THIRD_PARTY_NOTICES.md`)](THIRD_PARTY_NOTICES.md) | Pustaka statis C/C++/Swift dan lisensi kompatibel GPL                         |
 
 ---
@@ -205,14 +205,14 @@ Seluruh warna RGB diterjemahkan ke nilai BGR Scintilla (`scintillaColorRef` / `B
 
 ## Unduhan & Katalog Artefak
 
-Paket biner Universal macOS resmi untuk **v1.3.0** tersedia di [GitHub Releases](https://github.com/alsyundawy/NotepadMac/releases/tag/v1.3.0):
+Paket biner Universal macOS resmi untuk **v1.4.0** tersedia di [GitHub Releases](https://github.com/alsyundawy/NotepadMac/releases/tag/v1.4.0):
 
 | Platform              | Target Arsitektur                   | Format  | Berkas Artefak                                                                                                                                 | Verifikasi                                |
 | :-------------------- | :---------------------------------- | :-----: | :--------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------- |
-| **macOS Universal**   | `arm64` (11.0+) + `x86_64` (10.15+) | `.dmg`  | [NotepadMac-1.3.0-macOS-Universal.dmg](https://github.com/alsyundawy/NotepadMac/releases/download/v1.3.0/NotepadMac-1.3.0-macOS-Universal.dmg) | Pemasang Seret-Lepas (`hdiutil verify`)   |
-| **macOS Universal**   | `arm64` (11.0+) + `x86_64` (10.15+) | `.zip`  | [NotepadMac-1.3.0-macOS-Universal.zip](https://github.com/alsyundawy/NotepadMac/releases/download/v1.3.0/NotepadMac-1.3.0-macOS-Universal.zip) | Arsip `.app` Universal Portabel           |
-| **Checksum Rilis**    | Bundel SHA-256 + Sigstore Cosign    | `.txt`  | [`SHA256SUMS.txt`](https://github.com/alsyundawy/NotepadMac/releases/download/v1.3.0/SHA256SUMS.txt) + `SHA256SUMS.txt.sigstore.json`          | `shasum -a 256 -c` & `cosign verify-blob` |
-| **Rantai Pasok SBOM** | Manifes CycloneDX 1.5 & SPDX 2.3    | `.json` | `notepadmac-1.3.0.cdx.json` / `notepadmac-1.3.0.spdx.json`                                                                                     | Seluruh 11 Modul Statis C/C++/Swift       |
+| **macOS Universal**   | `arm64` (11.0+) + `x86_64` (10.15+) | `.dmg`  | [NotepadMac-1.4.0-macOS-Universal.dmg](https://github.com/alsyundawy/NotepadMac/releases/download/v1.4.0/NotepadMac-1.4.0-macOS-Universal.dmg) | Pemasang Seret-Lepas (`hdiutil verify`)   |
+| **macOS Universal**   | `arm64` (11.0+) + `x86_64` (10.15+) | `.zip`  | [NotepadMac-1.4.0-macOS-Universal.zip](https://github.com/alsyundawy/NotepadMac/releases/download/v1.4.0/NotepadMac-1.4.0-macOS-Universal.zip) | Arsip `.app` Universal Portabel           |
+| **Checksum Rilis**    | Bundel SHA-256 + Sigstore Cosign    | `.txt`  | [`SHA256SUMS.txt`](https://github.com/alsyundawy/NotepadMac/releases/download/v1.4.0/SHA256SUMS.txt) + `SHA256SUMS.txt.sigstore.json`          | `shasum -a 256 -c` & `cosign verify-blob` |
+| **Rantai Pasok SBOM** | Manifes CycloneDX 1.5 & SPDX 2.3    | `.json` | `notepadmac-1.4.0.cdx.json` / `notepadmac-1.4.0.spdx.json`                                                                                     | Seluruh 11 Modul Statis C/C++/Swift       |
 
 ---
 
@@ -263,6 +263,12 @@ bash ~/.gemini/config/scripts/vm-exec.sh lint --all
 ## Changelog
 
 Riwayat rilis kronologis lengkap terdokumentasi di [CHANGELOG.md](CHANGELOG.md).
+
+### `[v1.4.0]` — Audit 38 Pilar Penuh, Bridge Seleksi Lua Langsung, Alokator Sandbox 64 MB, Perbaikan UTF-8/Search/Recovery & Paritas Menu Catalina (`2027-01-01`)
+
+- Mengganti stub `editorGetSelection()` dan bug append-only `editorReplaceSelection(_:)` dengan bridge seleksi Scintilla langsung (`ScintillaEditorCoordinator`) serta mutasi Lua sinkron di main thread (`editor.setText` / `editor.insertText` / `editor.clear`).
+- Menambahkan **batas alokator memori 64 MB** (`lua_new_sandbox_state` / `lua_close_sandbox_state` pada `CLuaBridge.h`) untuk mencegah serangan OOM `string.rep`, serta zeroization buffer kunci PBKDF2 di `CryptoTools.swift`.
+- Memperbaiki wrap-around Find Previous (`ScintillaView.mm` `SCI_SEARCHPREV`), batas UTF-8 multi-byte pada navigasi regex PCRE2 (`BADUTFOFFSET`), deteksi interpreter shebang (`wish`/`ssh`), penutupan `NSSpellChecker` di main thread, penghapusan snapshot korup SHA-256 + pemulihan encoding, proteksi simpan berkas read-only, prefix heksadesimal `0X`, galat Base64URL JWT, penghapusan `\r` pada salin baris ditandai, kontrol placeholder/padding `ToolsDialogView`, guard eksekusi `LuaConsoleSheet`, paritas menu `CatalinaAppRunner`, opsi encoding `Shift_JIS`/`Windows-1252`, serta pembaruan timeout CI dan `action-gh-release v3.1.1`.
 
 ### `[v1.3.0]` — Perbaikan Buka Berkas Finder, Cakupan Penuh 139/139 Lexer Lexilla (`161` Bahasa), Pembersihan Dead-Code & Pengamanan IDE (`2026-12-24`)
 

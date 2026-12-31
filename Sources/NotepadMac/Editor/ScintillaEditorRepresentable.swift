@@ -141,6 +141,9 @@ public struct ScintillaEditorRepresentable: NSViewRepresentable {
     }
 
     public static func dismantleNSView(_ view: ScintillaView, coordinator: ScintillaEditorCoordinator) {
+        if coordinator.parent.documentManager?.activeEditorCoordinator === coordinator {
+            coordinator.parent.documentManager?.activeEditorCoordinator = nil
+        }
         view.delegate = nil
         view.menu = nil
         coordinator.scintillaView = nil
@@ -150,6 +153,7 @@ public struct ScintillaEditorRepresentable: NSViewRepresentable {
         let view = ScintillaView(frame: .zero)
         view.delegate = context.coordinator
         context.coordinator.scintillaView = view
+        documentManager?.activeEditorCoordinator = context.coordinator
         view.menu = context.coordinator.buildEditorContextMenu()
 
         view.appearance = NSAppearance(named: theme.isDark ? .darkAqua : .aqua)
@@ -183,6 +187,7 @@ public struct ScintillaEditorRepresentable: NSViewRepresentable {
 
     public func updateNSView(_ view: ScintillaView, context: Context) {
         context.coordinator.parent = self
+        documentManager?.activeEditorCoordinator = context.coordinator
 
         if !context.coordinator.isUpdatingFromScintilla {
             let currentText = view.string() ?? ""

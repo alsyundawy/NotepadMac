@@ -16,7 +16,78 @@
 extern "C" {
 #endif
 
+#include <stdlib.h>
 #include <string.h>
+
+typedef struct {
+    size_t used;
+    size_t limit;
+} NpLuaAllocState;
+
+static void * _Nullable np_lua_alloc(
+    void * _Nullable ud,
+    void * _Nullable ptr,
+    size_t osize,
+    size_t nsize
+) {
+    NpLuaAllocState *state = (NpLuaAllocState *)ud;
+    const size_t old_size = (ptr == NULL) ? 0U : osize;
+
+    if (nsize == 0U) {
+        free(ptr);
+        if (state != NULL) {
+            state->used = (state->used >= old_size) ? (state->used - old_size) : 0U;
+        }
+        return NULL;
+    }
+
+    if (state != NULL && nsize > old_size) {
+        const size_t delta = nsize - old_size;
+        if (delta > state->limit || state->used > state->limit - delta) {
+            return NULL;
+        }
+    }
+
+    void *next = realloc(ptr, nsize);
+    if (next == NULL) {
+        return NULL;
+    }
+
+    if (state != NULL) {
+        if (nsize >= old_size) {
+            state->used += (nsize - old_size);
+        } else {
+            const size_t freed = old_size - nsize;
+            state->used = (state->used >= freed) ? (state->used - freed) : 0U;
+        }
+    }
+    return next;
+}
+
+static inline lua_State * _Nullable lua_new_sandbox_state(size_t max_bytes) {
+    NpLuaAllocState *state = (NpLuaAllocState *)malloc(sizeof(NpLuaAllocState));
+    if (state == NULL) {
+        return NULL;
+    }
+    state->used = 0U;
+    state->limit = max_bytes;
+    lua_State *L = lua_newstate(np_lua_alloc, state, luaL_makeseed(NULL));
+    if (L == NULL) {
+        free(state);
+        return NULL;
+    }
+    return L;
+}
+
+static inline void lua_close_sandbox_state(lua_State * _Nullable L) {
+    if (L == NULL) {
+        return;
+    }
+    void *ud = NULL;
+    (void)lua_getallocf(L, &ud);
+    lua_close(L);
+    free(ud);
+}
 
 static inline void lua_open_sandbox_libs(lua_State * _Nonnull L) {
     /* Allowlist safe standard libraries: omit debug and io completely. */

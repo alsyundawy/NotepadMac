@@ -6,7 +6,6 @@ set -Eeuo pipefail
 ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 OUT_DIR="dist/sbom"
 VERSION="$(tr -d '[:space:]' <"${ROOT_DIR}/VERSION")"
-ENGINES_ONLY="0"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -19,7 +18,7 @@ while [[ $# -gt 0 ]]; do
       shift 2
       ;;
     --engines-only)
-      ENGINES_ONLY="1"
+      # Retained for CLI compatibility; this script always emits thirdparty/versions.lock engines.
       shift
       ;;
     *)
@@ -30,7 +29,7 @@ while [[ $# -gt 0 ]]; do
 done
 
 mkdir -p "${OUT_DIR}"
-export ROOT_DIR OUT_DIR VERSION ENGINES_ONLY
+export ROOT_DIR OUT_DIR VERSION
 
 python3 - <<'PY'
 import datetime

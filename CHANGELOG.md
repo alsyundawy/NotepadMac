@@ -7,6 +7,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.4.0] - 2027-01-01
+
+### Highlights: Full 38-Pillar Audit, Live Lua Selection Bridge, 64 MB Lua Sandbox Allocator, Scintilla/PCRE2/Shebang/Recovery Fixes & Catalina Menu Parity
+
+NotepadMac v1.4.0 completes a repository-wide recursive audit across all Swift sources, custom C/C++/ObjC++ bridges, build scripts, and GitHub Actions workflows — resolving remaining stubs, dead parameters/state, subtle UTF-8 and search wrap bugs, security hardening gaps, and macOS 10.15 Catalina menu parity.
+
+### Fixed & Hardened in v1.4.0
+
+- **Live Lua Editor Bridge (`DocumentManager.swift`, `ScintillaEditorCoordinator.swift`, `ScintillaEditorRepresentable.swift`)**:
+  - Replaced the stub `editorGetSelection()` (`return ""`) and append-only `editorReplaceSelection(_:)` with real `ScintillaView` UTF-8 selection reading and `SCI_REPLACESEL` replacement via a weak `activeEditorCoordinator` reference (cleared safely in `dismantleNSView`).
+  - Made `editorSetText`, `editorReplaceSelection`, `editorInsertText`, and `editorClear` execute synchronously on the main thread while keeping `doc.content` immediately consistent, so sequential calls such as `editor.setText("x"); print(editor.getText())` observe updated content immediately.
+- **Lua 5.5.1 Bounded Memory Sandbox & Crypto Zeroization (`CLuaBridge.h`, `LuaEngine.swift`, `CryptoTools.swift`)**:
+  - Added an overflow-safe custom memory allocator (`lua_new_sandbox_state` / `lua_close_sandbox_state`) capping the Lua 5.5.1 sandbox VM at **64 MB** to block memory-exhaustion payloads such as `string.rep("a", 80 * 1024 * 1024)` cleanly inside `lua_pcall`.
+  - Zeroized the temporary PBKDF2 `derivedKey` buffer with `resetBytes(in:)` after constructing `SymmetricKey` (retaining `NPMENC01:` backward compatibility).
+- **Scintilla Search, PCRE2 UTF-8 Boundaries & Clipboard Hygiene (`ScintillaView.mm`, `ScintillaEditorCoordinator+Search.swift`)**:
+  - Fixed upstream backwards wrap-around bug in `ScintillaView.mm` (`SCI_SEARCHNEXT` -> `SCI_SEARCHPREV`) so Find Previous wraps cleanly from top to end of document.
+  - Added `advanceUTF8ByteOffset` / `retreatUTF8ByteOffset` so forward/backward PCRE2 regex stepping never lands mid-codepoint (`PCRE2_ERROR_BADUTFOFFSET`) on emoji or multi-byte UTF-8 text.
+  - Removed the unreachable `isRegex` branch in `countLiteralMatches` and stripped trailing `\r` on CRLF lines in `handleCopyMarkedText`.
+- **Recovery, Security, Thread Safety & Tooling Fixes (`AutosaveRecoveryManager.swift`, `DocumentManager.swift`, `SpellCheckService.swift`, `LexerRegistry.swift`, `ConverterTools.swift`, `DeveloperTools.swift`)**:
+  - Actually pruned tampered `.snapshot.json` files on SHA-256 mismatch, re-enforced POSIX `0700` on existing recovery directories, preserved exact encoding names across snapshots, and restored them on recovery.
+  - Blocked `saveDocument(_:to:)` from overwriting `isReadOnly` documents at their original path and triggered `refreshGitGutter(immediate: true)` after save.
+  - Marshaled `NSSpellChecker.shared.closeSpellDocument(withTag:)` onto the main thread when invoked off-main.
+  - Replaced substring shebang matching (`lower.contains("sh")`) with exact interpreter basename parsing so `#!/usr/bin/wish` maps to Tcl and `#!/usr/bin/env ssh` no longer false-matches Bash.
+  - Fixed uppercase `0X` prefix handling in `ConverterTools.hexToAscii`, explicit invalid Base64URL errors and `NSNumber` timestamp parsing in `DeveloperTools.decodeJwt`.
+- **Dead-Parameter / UI State Cleanup, Encoding & Catalina Parity (`ToolsDialogView.swift`, `LuaConsoleSheet.swift`, `NotepadMacApp.swift`, `NotepadMenuCommands.swift`, `NotepadStatusBar.swift`, `SymbolOutlineService.swift`)**:
+  - Rendered the `placeholder` hint inside `ToolsDialogView.inputEditorBox`, exposed a compact `Padding (=)` toggle wired to `isBase64Padding`, and wired `.disabled(isRunning)` on `LuaConsoleSheet`'s Run Script button.
+  - Brought `CatalinaAppRunner.buildMainMenu()` into full parity across File, Edit/Search, Format, View, Tools, and Help menus on macOS 10.15 Catalina.
+  - Added `Windows-1252` and `Shift_JIS` options to both `Format -> File Encoding` and the Status Bar encoding selector.
+  - Documented clearly in `SymbolOutlineService.swift` that C/C++/Obj-C outline extraction uses the bundled MIT `tree-sitter-c` grammar.
+- **Scripts, Tests & CI Reliability (`scripts/generate_sbom.sh`, `scripts/test-runner.sh`, `Tests/NotepadMacTests/NotepadMacTests.swift`, `.github/workflows/*.yml`)**:
+  - Cleaned dead `ENGINES_ONLY` variable in `scripts/generate_sbom.sh` (retaining `--engines-only` CLI compatibility) and removed duplicate language-count check in `scripts/test-runner.sh`.
+  - Added unit and live integration tests covering Lua OOM capping, live `ScintillaView` selection/replacement, synchronous `setText`/`getText`, backwards wrap-around search, UTF-8 boundary stepping, shebang accuracy, snapshot pruning/encoding restore, read-only save protection, uppercase `0X` hex, and JWT error reporting.
+  - Raised `macos-latest` job timeouts to `45` minutes across `ci.yml`, `build-universal.yml`, and `release.yml`, updated `build-universal.yml` branch trigger to `"1.4.0"`, and bumped `softprops/action-gh-release` to `v3.1.1`.
+
+---
+
 ## [1.3.0] - 2026-12-24
 
 ### Highlights: Direct Finder Document Opening, 139/139 Lexilla 5.6.0 Lexers (`161` Languages), Dead-Code Cleanup, Supply-Chain CI & IDE Thermal Safeguards

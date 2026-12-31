@@ -73,7 +73,14 @@ public final class SpellCheckService {
     public func closeDocument() {
         guard ownsTag, !isClosed else { return }
         isClosed = true
-        NSSpellChecker.shared.closeSpellDocument(withTag: documentTag)
+        let tag = documentTag
+        if Thread.isMainThread {
+            NSSpellChecker.shared.closeSpellDocument(withTag: tag)
+        } else {
+            DispatchQueue.main.async {
+                NSSpellChecker.shared.closeSpellDocument(withTag: tag)
+            }
+        }
     }
 
     public func misspelledRanges(in text: String, maxMatches: Int = 500) -> [MisspelledRange] {

@@ -356,6 +356,20 @@ struct FormatMenuCommands: Commands {
                     userInfo: ["encoding": String.Encoding.isoLatin1]
                 )
             }
+            Button("Windows-1252") {
+                NotificationCenter.default.post(
+                    name: .notepadSetEncoding,
+                    object: nil,
+                    userInfo: ["encoding": String.Encoding.windowsCP1252]
+                )
+            }
+            Button("Shift_JIS") {
+                NotificationCenter.default.post(
+                    name: .notepadSetEncoding,
+                    object: nil,
+                    userInfo: ["encoding": String.Encoding.shiftJIS]
+                )
+            }
         }
     }
 }

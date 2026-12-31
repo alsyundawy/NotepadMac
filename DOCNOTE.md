@@ -2,13 +2,13 @@
 
 # NotepadMac Engineering & Architecture Release Notes (`DOCNOTE.md`)
 
-**Version**: `1.3.0` (Build `2026.12`)
-**Release Date**: `2026-12-24`
+**Version**: `1.4.0` (Build `2027.01`)
+**Release Date**: `2027-01-01`
 **Architecture**: Universal Mach-O Binary — Apple Silicon (`arm64`, macOS 11.0+) & Intel (`x86_64`, **macOS 10.15 Catalina+**)
 
 ---
 
-## 1. Static Engine & Extension Stack (`v1.3.0`)
+## 1. Static Engine & Extension Stack (`v1.4.0`)
 
 - **Core Editing (`Scintilla 5.7.0` + `Lexilla 5.6.0`, `C++20`)**: Hardware-accelerated editing across **161 language profiles (`139 / 139` compiled Lexilla 5.6.0 lexers — 100% coverage)** with Scintilla Margin `3` Git gutter indicators, Indicator `8` search/mark highlights, and Indicator `9` native spellcheck squiggles. Added `LexerRegistry+LanguagesSpecialized.swift`, `LexerSyntaxStyleMap+Specialized.swift`, and Lexilla 5.6.0 folding/syntax properties across Rust, Python, Perl, Raku, F#, Julia, Haskell, Bash, SQL, R, GDScript, and ESCSEQ.
 - **Finder & External Launch Fix (`NotepadMacApp`, `AppDelegate`, `DocumentManager`, `Info.plist`)**: Implemented `AppDelegate` (`application(_:open:)`, `application(_:openFile:)`, `application(_:openFiles:)`, `application(_:openTempFile:)`) with cold-launch pending queue (`pendingExternalURLs`), SwiftUI `WindowGroup` `.onOpenURL` + `.handlesExternalEvents`, CLI path handling, security-scoped URL access, canonical symlink deduplication, directory/oversized-file guards, untouched empty `"New 1"` tab replacement (`DocumentManager.openExternalDocuments(from:)`), and comprehensive `CFBundleDocumentTypes` extensions/UTIs.
@@ -51,21 +51,29 @@
 
 ---
 
-## 4. Distribution Artifacts & Verification (`v1.3.0`)
+## 4. Distribution Artifacts & Verification (`v1.4.0`)
 
 | Artifact                               | Architecture       | Min OS Target    | Purpose                                             |
 | :------------------------------------- | :----------------- | :--------------- | :-------------------------------------------------- |
-| `NotepadMac-1.3.0-macOS-Universal.dmg` | `x86_64` + `arm64` | `10.15` / `11.0` | Drag-and-drop macOS Disk Image (`hdiutil verify`)   |
-| `NotepadMac-1.3.0-macOS-Universal.zip` | `x86_64` + `arm64` | `10.15` / `11.0` | Portable zipped `.app` bundle                       |
+| `NotepadMac-1.4.0-macOS-Universal.dmg` | `x86_64` + `arm64` | `10.15` / `11.0` | Drag-and-drop macOS Disk Image (`hdiutil verify`)   |
+| `NotepadMac-1.4.0-macOS-Universal.zip` | `x86_64` + `arm64` | `10.15` / `11.0` | Portable zipped `.app` bundle                       |
 | `SHA256SUMS.txt` & `.sigstore.json`    | Platform-agnostic  | All              | SHA-256 digests + keyless Sigstore Cosign signature |
-| `notepadmac-1.3.0.{cdx,spdx}.json`     | SBOMs              | All              | CycloneDX 1.5 & SPDX 2.3 static dependency BOMs     |
+| `notepadmac-1.4.0.{cdx,spdx}.json`     | SBOMs              | All              | CycloneDX 1.5 & SPDX 2.3 static dependency BOMs     |
 
-- `otool -L` verified: zero Homebrew or third-party dynamic library dependencies (`/usr/lib/` and `/System/Library/Frameworks/` only).
-- `VERSION`, `AppMetadata.swift`, `Info.plist`, `sonar-project.properties`, and all Markdown documentation files enforced in sync by `scripts/check-version-sync.sh`.
+- `otool -L` verified in macOS CI: zero Homebrew or third-party dynamic library dependencies (`/usr/lib/` and `/System/Library/Frameworks/` only).
+- `VERSION`, `AppMetadata.swift`, `Info.plist`, `sonar-project.properties`, and all Markdown documentation files enforced in sync at `1.4.0` by `scripts/check-version-sync.sh`.
 
 ---
 
-## 5. Third-Party Credits & Acknowledgments
+## 5. `v1.4.0` Audit, Bug-Fix & Hardening Summary
+
+- **Live Lua Editor Bridge & 64 MB Memory Cap**: Replaced `DocumentManager.editorGetSelection()` stub and append-only `editorReplaceSelection(_:)` with real `ScintillaEditorCoordinator` selection access, made main-thread Lua editor mutations synchronous, and added a custom overflow-safe **64 MB allocator cap** (`lua_new_sandbox_state` / `lua_close_sandbox_state` in `CLuaBridge.h`) against OOM exhaustion.
+- **Scintilla, Regex & Lexer Fixes**: Fixed backwards wrap-around search in `ScintillaView.mm` (`SCI_SEARCHPREV`), aligned forward/backward PCRE2 regex stepping to UTF-8 codepoint boundaries (`BADUTFOFFSET`), removed unreachable `countMatches` regex branch, stripped trailing `\r` on CRLF copy-marked-lines, and replaced substring shebang checks with exact interpreter parsing (`wish`/`ssh`).
+- **Recovery, Security & Tooling Fixes**: Pruned tampered SHA-256 snapshots on disk (`AutosaveRecoveryManager`), enforced `0700` on existing recovery folders, preserved IANA encoding names across recovery, blocked overwriting `isReadOnly` source files, refreshed Git gutter on save, zeroized PBKDF2 derived key memory in `CryptoTools.swift`, marshaled `NSSpellChecker.closeSpellDocument` to main thread, fixed uppercase `0X` hex parsing and JWT invalid Base64 errors, wired `ToolsDialogView` placeholder/Base64 padding and `LuaConsoleSheet` running guard, clarified `tree-sitter-c` grammar scope for C-family outlines, expanded `CatalinaAppRunner` menus and `Shift_JIS`/`Windows-1252` encoding menus, raised CI macOS job timeouts to `45m`, and bumped `softprops/action-gh-release` to `v3.1.1`.
+
+---
+
+## 6. Third-Party Credits & Acknowledgments
 
 - **Harry Dertin Sutisna Alsyundawy (@alsyundawy)** — Lead Developer, Architect & Maintainer, ALSYUNDAWY IT SOLUTION.
 - **Scintilla (v5.7.0) & Lexilla (v5.6.0)** — Neil Hodgson & Contributors (HPND License).

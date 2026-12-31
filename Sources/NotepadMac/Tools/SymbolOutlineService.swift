@@ -95,6 +95,7 @@ private enum OutlineGrammar {
         case "swift":
             self = .swift
         case "c", "cpp", "objc":
+            // Uses the bundled MIT tree-sitter-c grammar for C-family structural outline extraction.
             self = .cFamily
         case "python":
             self = .python

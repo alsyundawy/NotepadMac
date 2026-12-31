@@ -2,13 +2,13 @@
 
 # NotepadMac User & Developer Guide
 
-**Version**: `1.3.0` | **Platforms**: macOS `10.15` Catalina+ (`x86_64`) & Apple Silicon (`arm64`)
+**Version**: `1.4.0` | **Platforms**: macOS `10.15` Catalina+ (`x86_64`) & Apple Silicon (`arm64`)
 
 ---
 
 ## 1. Getting Started & Finder Integration
 
-1. Download **`NotepadMac-1.3.0-macOS-Universal.dmg`** (or `.zip`) from [GitHub Releases](https://github.com/alsyundawy/NotepadMac/releases).
+1. Download **`NotepadMac-1.4.0-macOS-Universal.dmg`** (or `.zip`) from [GitHub Releases](https://github.com/alsyundawy/NotepadMac/releases).
 2. Drag **`NotepadMac.app`** into **`/Applications`**.
 3. On first launch (ad-hoc signed open-source binary), Control-click `NotepadMac.app` -> **Open** (or run `xattr -cr /Applications/NotepadMac.app`).
 4. Double-click any text, source, script, JSON, YAML, Markdown, SQL, or config file in Finder -> **Open With -> NotepadMac** (or drag onto the Dock icon). NotepadMac opens the file cleanly into focus without leaving a blank `"New 1"` tab behind when launched cleanly.
@@ -30,7 +30,7 @@
 - **Unsaved Protection & Crash Recovery**: Modified tabs display a red status badge, trigger save prompts on close/quit (`Save` / `Don't Save` / `Cancel`), and save atomic SHA-256-verified snapshots every 10 seconds under `~/Library/Application Support/NotepadMac/Recovery/` (`0700` dir / `0600` files).
 - **Automatic Charset Decoding (`uchardet`)**: Files opened from disk are decoded automatically via statistical `uchardet 0.0.8` detection (UTF-8, UTF-16/32 BOM, Shift_JIS, EUC-KR, Big5, GB18030, ISO-8859-1, Windows-1252, and more) without silent empty truncation.
 - **Compare Documents & Live Markdown Preview**: Right-click any tab (`Compare With Active Tab`) to open side-by-side line diffs, toggle responsive CSP-hardened Markdown Preview (`⌥⌘M`), or inspect hierarchical AST symbols (`⌥⌘O`).
-- **Line Endings & Encoding Conversion**: Switch cleanly via **Format -> Line Endings / File Encoding** or the Status Bar menus (`Unix (LF)`, `Windows (CRLF)`, `Classic Mac (CR)`, `UTF-8`, `UTF-16`, `ASCII`, `ISO-Latin-1`).
+- **Line Endings & Encoding Conversion**: Switch cleanly via **Format -> Line Endings / File Encoding** or the Status Bar menus (`Unix (LF)`, `Windows (CRLF)`, `Classic Mac (CR)`, `UTF-8`, `UTF-16`, `ASCII`, `ISO-Latin-1`, `Windows-1252`, `Shift_JIS`).
 
 ---
 
@@ -82,7 +82,7 @@
 
 ## 6. Lua 5.5.1 Scripting Console (`⌥⌘L`)
 
-NotepadMac embeds an isolated **Lua 5.5.1** scripting runtime (`CLua` + `CLuaExtensions` with **LPeg 1.1.0** and **luautf8 0.3.0**) with direct buffer automation APIs (`lfs` stays disabled for sandbox isolation):
+NotepadMac embeds an isolated **Lua 5.5.1** scripting runtime (`CLua` + `CLuaExtensions` with **LPeg 1.1.0** and **luautf8 0.3.0**) bounded by a `2M` instruction limit and a **64 MB memory allocator cap** (`lfs` stays disabled for sandbox isolation):
 
 ```lua
 -- Parse words with LPeg and inspect Unicode length via luautf8
@@ -96,8 +96,8 @@ print("Codepoints:", u8.len(text), "Lines:", editor.getLineCount())
 | :------------------------------------- | :----------------------------------------------- |
 | `editor.getText()`                     | Returns full active document text                |
 | `editor.setText(text)`                 | Replaces full document text                      |
-| `editor.getSelection()`                | Returns active selection string                  |
-| `editor.replaceSelection(text)`        | Replaces current selection / appends             |
+| `editor.getSelection()`                | Returns active `ScintillaView` selection string  |
+| `editor.replaceSelection(text)`        | Replaces active selection via `SCI_REPLACESEL`   |
 | `editor.getLineCount()`                | Returns 1-based line count                       |
 | `editor.getCurrentLine()`              | Returns current 1-based cursor line              |
 | `editor.insertText(pos, text)`         | Inserts text at clamped character offset         |

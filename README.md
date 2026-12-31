@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/alsyundawy/NotepadMac/releases/latest"><img src="https://img.shields.io/badge/Release-v1.3.0-2ea44f?style=for-the-badge&logo=github&logoColor=white" alt="Latest Release v1.3.0"></a>
+  <a href="https://github.com/alsyundawy/NotepadMac/releases/latest"><img src="https://img.shields.io/badge/Release-v1.4.0-2ea44f?style=for-the-badge&logo=github&logoColor=white" alt="Latest Release v1.4.0"></a>
   <a href="https://github.com/alsyundawy/NotepadMac"><img src="https://img.shields.io/badge/Platform-macOS%2010.15%E2%80%9326.x%20(Universal)-000000?style=for-the-badge&logo=apple&logoColor=white" alt="Supported macOS Platforms"></a>
   <a href="https://swift.org"><img src="https://img.shields.io/badge/Standard-Swift%205.9%2B%20%7C%20ISO%20C%2B%2B20-00599C?style=for-the-badge&logo=swift&logoColor=white" alt="Swift and C++20 Standard"></a>
   <a href="https://developer.apple.com/xcode/swiftui/"><img src="https://img.shields.io/badge/Framework-SwiftUI%20%2B%20AppKit-F05138?style=for-the-badge&logo=apple&logoColor=white" alt="SwiftUI and AppKit"></a>
@@ -37,7 +37,7 @@
 
 <p align="center">
   <a href="#downloads--artifact-catalogs">
-    <img src="https://img.shields.io/badge/Download_Artifacts-v1.3.0-238636?style=for-the-badge&logo=cloudsmith&logoColor=white" alt="Download Artifacts">
+    <img src="https://img.shields.io/badge/Download_Artifacts-v1.4.0-238636?style=for-the-badge&logo=cloudsmith&logoColor=white" alt="Download Artifacts">
   </a>
   <a href="https://github.com/alsyundawy/NotepadMac/releases/latest">
     <img src="https://img.shields.io/badge/Releases_%26_Changelog-GitHub-0284c7?style=for-the-badge&logo=github&logoColor=white" alt="Releases and Changelog">
@@ -55,7 +55,7 @@
 > Lead Developer &amp; Maintainer:<br>
 > **[`HARRY DERTIN SUTISNA ALSYUNDAWY (@alsyundawy)`](https://github.com/alsyundawy)** — [`ALSYUNDAWY IT SOLUTION`](https://alsyundawy.com)<br>
 >
-> 🍏 **[`Latest Releases (v1.3.0)`](https://github.com/alsyundawy/NotepadMac/releases/latest)** &nbsp;|&nbsp;
+> 🍏 **[`Latest Releases (v1.4.0)`](https://github.com/alsyundawy/NotepadMac/releases/latest)** &nbsp;|&nbsp;
 > 📚 **[`Project Wiki (WIKI.md)`](WIKI.md)** &nbsp;|&nbsp;
 > 📘 **[`User Guide (GUIDE.md)`](GUIDE.md)** &nbsp;|&nbsp;
 > 📖 **[`Release DocNotes (DOCNOTE.md)`](DOCNOTE.md)** &nbsp;|&nbsp;
@@ -84,13 +84,13 @@
 
 ## 📜 Project Provenance, Architectural Heritage & Evolution
 
-### Native SwiftUI + Scintilla Evolution (`v1.0.0` -> `v1.3.0`)
+### Native SwiftUI + Scintilla Evolution (`v1.0.0` -> `v1.4.0`)
 
 NotepadMac combines native macOS AppKit / SwiftUI UI ergonomics with statically linked C/C++ engines compiled under Apple Clang (`/usr/bin/clang` / `/usr/bin/clang++` with `-std=c++20` and C17), maintaining dual-slice Universal binary support (`arm64` minOS `11.0` and `x86_64` minOS `10.15 Catalina`).
 
 ### Proactive Security Hardening & Zero-Alert Posture
 
-1. **Lua 5.5.1 Sandbox Isolation ([LuaEngine.swift](Sources/NotepadMac/Lua/LuaEngine.swift))**: Strips `os.execute`, `io`, `debug`, `dofile`, `loadfile`, and omits `LuaFileSystem (lfs)` while exposing `lpeg` + `luautf8` safely under instruction execution caps.
+1. **Lua 5.5.1 Sandbox Isolation ([LuaEngine.swift](Sources/NotepadMac/Lua/LuaEngine.swift))**: Strips `os.execute`, `io`, `debug`, `dofile`, `loadfile`, and omits `LuaFileSystem (lfs)` while exposing `lpeg` + `luautf8` safely under instruction execution caps (`2M` ops) and a custom **64 MB memory allocator cap** (`lua_new_sandbox_state`).
 2. **ReDoS-Bounded PCRE2 Regex ([PCRE2RegexEngine.swift](Sources/NotepadMac/Editor/PCRE2RegexEngine.swift))**: Enforces `match_limit = 50,000` and `depth_limit = 250` on all 8-bit UTF-8/UCP regex searches and replacements.
 3. **Sandboxed Responsive Markdown Preview ([MarkdownPreviewRenderer.swift](Sources/NotepadMac/Tools/MarkdownPreviewRenderer.swift))**: Enforces strict CSP headers (`default-src 'none'; style-src 'unsafe-inline'; img-src data:;`), omits `CMARK_OPT_UNSAFE`, disables JavaScript inside `WKWebView`, intercepts external links cleanly, and adapts cleanly across viewport widths (`<meta name="viewport">`).
 4. **XXE, Path Traversal, Finder Launch & Crypto Guards**: Enables `.nodeLoadExternalEntitiesNever` on `XMLDocument` (CWE-611), rejects path separators and relative traversal on disk tab rename (CWE-22), sanitizes Finder/CLI external URLs against directories and oversized files, validates `https` links in updates (`CheckUpdateDialogView`), encrypts via **AES-256-GCM + PBKDF2-HMAC-SHA256** (`100,000` iterations, `NPMENC01:` format), and stores atomic recovery snapshots with SHA-256 integrity (`0700` dir / `0600` files).
@@ -120,16 +120,16 @@ NotepadMac combines native macOS AppKit / SwiftUI UI ergonomics with statically 
 
 ## 📚 Documentation & Wiki Hub
 
-All engineering, user, specification, and release documents are kept synchronized at `VERSION = 1.3.0` (`scripts/check-version-sync.sh`):
+All engineering, user, specification, and release documents are kept synchronized at `VERSION = 1.4.0` (`scripts/check-version-sync.sh`):
 
-| Chapter | Document                                                                 | Focus & Scope                                                                      |
-| :-----: | :----------------------------------------------------------------------- | :--------------------------------------------------------------------------------- |
-| **01**  | [Project Wiki Hub (`WIKI.md`)](WIKI.md)                                  | Architecture layers, build matrix, CI quality gates, quick references              |
-| **02**  | [User & Developer Guide (`GUIDE.md`)](GUIDE.md)                          | Shortcuts table, 15 themes, Finder workflow, Lua 5.5.1 + LPeg API, Tools           |
-| **03**  | [Engineering Release Notes (`DOCNOTE.md`)](DOCNOTE.md)                   | Static engine stack, Finder fix, 139 lexers / 161 langs, CWE hardening, IDE safety |
-| **04**  | [Technical Spec (`SPEC.md`)](SPEC.md)                                    | All 161 Lexilla languages (`139` lexers), tab bar geometry, UI invariants          |
-| **05**  | [Changelog (`CHANGELOG.md`)](CHANGELOG.md)                               | Chronological history across `1.0.0`, `1.1.0`, `1.2.0`, and `1.3.0`                |
-| **06**  | [Third-Party Notices (`THIRD_PARTY_NOTICES.md`)](THIRD_PARTY_NOTICES.md) | Static C/C++/Swift dependencies and GPL-compatible licenses                        |
+| Chapter | Document                                                                 | Focus & Scope                                                                   |
+| :-----: | :----------------------------------------------------------------------- | :------------------------------------------------------------------------------ |
+| **01**  | [Project Wiki Hub (`WIKI.md`)](WIKI.md)                                  | Architecture layers, build matrix, CI quality gates, quick references           |
+| **02**  | [User & Developer Guide (`GUIDE.md`)](GUIDE.md)                          | Shortcuts table, 15 themes, Finder workflow, Lua 5.5.1 + LPeg API, Tools        |
+| **03**  | [Engineering Release Notes (`DOCNOTE.md`)](DOCNOTE.md)                   | Static engine stack, live Lua bridge, 139 lexers / 161 langs, CWE & audit fixes |
+| **04**  | [Technical Spec (`SPEC.md`)](SPEC.md)                                    | All 161 Lexilla languages (`139` lexers), tab bar geometry, UI invariants       |
+| **05**  | [Changelog (`CHANGELOG.md`)](CHANGELOG.md)                               | Chronological history across `1.0.0`, `1.1.0`, `1.2.0`, `1.3.0`, and `1.4.0`    |
+| **06**  | [Third-Party Notices (`THIRD_PARTY_NOTICES.md`)](THIRD_PARTY_NOTICES.md) | Static C/C++/Swift dependencies and GPL-compatible licenses                     |
 
 ---
 
@@ -205,14 +205,14 @@ All RGB colors are converted safely to Scintilla BGR integer values via `scintil
 
 ## Downloads & Artifact Catalogs
 
-Official production Universal macOS packages for **v1.3.0** are published via [GitHub Releases](https://github.com/alsyundawy/NotepadMac/releases/tag/v1.3.0):
+Official production Universal macOS packages for **v1.4.0** are published via [GitHub Releases](https://github.com/alsyundawy/NotepadMac/releases/tag/v1.4.0):
 
 | Platform              | Target Architecture                 | Format  | Artifact File                                                                                                                                  | Verification                               |
 | :-------------------- | :---------------------------------- | :-----: | :--------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------- |
-| **macOS Universal**   | `arm64` (11.0+) + `x86_64` (10.15+) | `.dmg`  | [NotepadMac-1.3.0-macOS-Universal.dmg](https://github.com/alsyundawy/NotepadMac/releases/download/v1.3.0/NotepadMac-1.3.0-macOS-Universal.dmg) | Drag-and-drop Installer (`hdiutil verify`) |
-| **macOS Universal**   | `arm64` (11.0+) + `x86_64` (10.15+) | `.zip`  | [NotepadMac-1.3.0-macOS-Universal.zip](https://github.com/alsyundawy/NotepadMac/releases/download/v1.3.0/NotepadMac-1.3.0-macOS-Universal.zip) | Portable Universal `.app` Archive          |
-| **Release Checksums** | SHA-256 + Keyless Sigstore Bundle   | `.txt`  | [`SHA256SUMS.txt`](https://github.com/alsyundawy/NotepadMac/releases/download/v1.3.0/SHA256SUMS.txt) + `SHA256SUMS.txt.sigstore.json`          | `shasum -a 256 -c` & `cosign verify-blob`  |
-| **Supply Chain SBOM** | CycloneDX 1.5 & SPDX 2.3 Manifests  | `.json` | `notepadmac-1.3.0.cdx.json` / `notepadmac-1.3.0.spdx.json`                                                                                     | All 11 Native C/C++/Swift Engines          |
+| **macOS Universal**   | `arm64` (11.0+) + `x86_64` (10.15+) | `.dmg`  | [NotepadMac-1.4.0-macOS-Universal.dmg](https://github.com/alsyundawy/NotepadMac/releases/download/v1.4.0/NotepadMac-1.4.0-macOS-Universal.dmg) | Drag-and-drop Installer (`hdiutil verify`) |
+| **macOS Universal**   | `arm64` (11.0+) + `x86_64` (10.15+) | `.zip`  | [NotepadMac-1.4.0-macOS-Universal.zip](https://github.com/alsyundawy/NotepadMac/releases/download/v1.4.0/NotepadMac-1.4.0-macOS-Universal.zip) | Portable Universal `.app` Archive          |
+| **Release Checksums** | SHA-256 + Keyless Sigstore Bundle   | `.txt`  | [`SHA256SUMS.txt`](https://github.com/alsyundawy/NotepadMac/releases/download/v1.4.0/SHA256SUMS.txt) + `SHA256SUMS.txt.sigstore.json`          | `shasum -a 256 -c` & `cosign verify-blob`  |
+| **Supply Chain SBOM** | CycloneDX 1.5 & SPDX 2.3 Manifests  | `.json` | `notepadmac-1.4.0.cdx.json` / `notepadmac-1.4.0.spdx.json`                                                                                     | All 11 Native C/C++/Swift Engines          |
 
 ---
 
@@ -263,6 +263,12 @@ bash ~/.gemini/config/scripts/vm-exec.sh lint --all
 ## Changelog
 
 Full chronological release history is documented in [CHANGELOG.md](CHANGELOG.md).
+
+### `[v1.4.0]` — Full 38-Pillar Audit, Live Lua Selection Bridge, 64 MB Sandbox Allocator, UTF-8/Search/Recovery Fixes & Catalina Menu Parity (`2027-01-01`)
+
+- Replaced `editorGetSelection()` stub and broken append-only `editorReplaceSelection(_:)` with live `ScintillaEditorCoordinator` selection bridge and synchronous main-thread Lua mutations (`editor.setText` / `editor.insertText` / `editor.clear`).
+- Added a custom **64 MB memory allocator cap** (`lua_new_sandbox_state` / `lua_close_sandbox_state` in `CLuaBridge.h`) defending against Lua `string.rep` / OOM exhaustion, plus zeroization of derived PBKDF2 key buffers in `CryptoTools.swift`.
+- Fixed Scintilla backwards wrap-around search (`ScintillaView.mm` `SCI_SEARCHPREV`), multi-byte UTF-8 boundary stepping in PCRE2 regex navigation (`BADUTFOFFSET`), exact shebang interpreter parsing (`wish`/`ssh`), main-thread `NSSpellChecker` teardown, corrupted recovery snapshot pruning + encoding restoration, read-only save protection, uppercase `0X` hex stripping, JWT Base64URL error handling, CRLF copy cleanup, `ToolsDialogView` placeholder/padding controls, `LuaConsoleSheet` run-state guard, `CatalinaAppRunner` menu parity, `Shift_JIS`/`Windows-1252` encoding menu entries, and CI timeout/`action-gh-release v3.1.1` updates.
 
 ### `[v1.3.0]` — Direct Finder Open Fix, Full 139/139 Lexilla Lexer Matrix (`161` Languages), Dead-Code & IDE Hardening (`2026-12-24`)
 

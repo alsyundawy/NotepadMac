@@ -10,13 +10,13 @@ Target audience: Developers, sysadmins, writers, and power users who want a ligh
 
 ## 2. Tech Stack & Requirements
 
-- **Version**: `1.3.0` (`Build 2026.12`, canonical `VERSION` file enforced by `scripts/check-version-sync.sh`)
+- **Version**: `1.4.0` (`Build 2027.01`, canonical `VERSION` file enforced by `scripts/check-version-sync.sh`)
 - **Platform**: macOS 10.15 (Catalina) and later (`x86_64` 10.15+ / `arm64` 11.0+)
 - **Architecture**: Universal binary (`arm64` Apple Silicon + `x86_64` Intel)
 - **Language**: Swift 5.9+ / 6.x, Objective-C++ (C++20), Static C17 (`CLua`, `CLuaExtensions`, `CPCRE2`, `CMarkdown`, `CTreeSitter`) & C++ (`CUchardet`)
 - **Editor Core**: Scintilla 5.7.0 (Cocoa port) + Lexilla 5.6.0
 - **Enhancement Engines**: `uchardet 0.0.8`, `PCRE2 10.45` (ReDoS-bounded), `Differ 1.4.6`, `cmark-gfm 0.29.0.gfm.12`, `LPeg 1.1.0` + `luautf8 0.3.0`, `tree-sitter 0.27.2` (Swift, C/C++, Python, JS, Lua, JSON, Rust), Apple `NSSpellChecker`, and async `/usr/bin/git` CLI
-- **Scripting Engine**: Embedded Lua 5.5.1 via native `CLua` + `CLuaExtensions`
+- **Scripting Engine**: Embedded Lua 5.5.1 via native `CLua` (custom 64 MB memory-capped sandbox allocator + `2M` instruction hook) + `CLuaExtensions`
 - **UI Framework**: SwiftUI (Chrome, Toolbar, NotepadNext-style Tab Bar, Status Bar, Preferences, Lua Console, Compare View, Symbol Outline, Markdown Preview) + AppKit (`NSViewRepresentable` / `WKWebView` bridge / `NSApplicationDelegate` Finder open queue)
 - **Build System**: Swift Package Manager + Shell packaging scripts for universal `.app` bundle, `.zip`, and `.dmg`, verified via CycloneDX 1.5 / SPDX 2.3 SBOMs and keyless Cosign digests
 
@@ -53,6 +53,6 @@ Target audience: Developers, sysadmins, writers, and power users who want a ligh
 
 ## 7. Boundaries & Invariants
 
-- **Always**: Verify C++20 compilation with zero warnings, verify every `LexerRegistry` language against live `ScintillaCreateLexer` and `LexerSyntaxStyleMap`, validate inputs and snapshots with SHA-256, run linters/tests on VM or CI before committing, and maintain single-source `VERSION = 1.3.0` parity.
+- **Always**: Verify C++20 compilation with zero warnings, verify every `LexerRegistry` language against live `ScintillaCreateLexer` and `LexerSyntaxStyleMap`, validate inputs and snapshots with SHA-256 (pruning tampered files), run linters/tests on VM or CI before committing, and maintain single-source `VERSION = 1.4.0` parity.
 - **Never**: Embed Electron/WebViews for editing, spawn heavy local Java/C/C++ linters on macOS, or block the main thread during file I/O or network update queries.
 - **Success Criteria**: Clean universal binary (`arm64` for macOS 11.0+ + `x86_64` for macOS 10.15+), zero SwiftLint/ShellCheck/cppcheck/compiler errors, zero dead code, Finder open fixed end-to-end, and all 161 language profiles (`139 / 139` unique Lexilla 5.6.0 lexers) verified live.

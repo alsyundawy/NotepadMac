@@ -364,6 +364,10 @@ public struct ToolsDialogView: View {
                 }
 
                 Spacer()
+
+                Toggle("Padding (=)", isOn: $isBase64Padding)
+                    .toggleStyle(CheckboxToggleStyle())
+                    .font(.caption)
             }
 
             outputDisplayBox(title: "Result:")
@@ -631,9 +635,19 @@ public struct ToolsDialogView: View {
                 .font(.caption)
             }
 
-            CompatTextEditor(text: $inputText, font: .monospacedSystemFont(ofSize: 11, weight: .regular))
-                .frame(height: 100)
-                .overlay(RoundedRectangle(cornerRadius: 4).stroke(Color.gray.opacity(0.3), lineWidth: 1))
+            ZStack(alignment: .topLeading) {
+                CompatTextEditor(text: $inputText, font: .monospacedSystemFont(ofSize: 11, weight: .regular))
+                if inputText.isEmpty {
+                    Text(placeholder)
+                        .font(.system(size: 11, design: .monospaced))
+                        .foregroundColor(.secondary.opacity(0.65))
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 6)
+                        .allowsHitTesting(false)
+                }
+            }
+            .frame(height: 100)
+            .overlay(RoundedRectangle(cornerRadius: 4).stroke(Color.gray.opacity(0.3), lineWidth: 1))
         }
     }
 

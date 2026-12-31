@@ -52,6 +52,7 @@ public enum ConverterTools {
     public static func hexToAscii(_ hex: String) -> String {
         let clean = hex
             .replacingOccurrences(of: "0x", with: "")
+            .replacingOccurrences(of: "0X", with: "")
             .replacingOccurrences(of: " ", with: "")
             .replacingOccurrences(of: "\n", with: "")
             .replacingOccurrences(of: "\r", with: "")

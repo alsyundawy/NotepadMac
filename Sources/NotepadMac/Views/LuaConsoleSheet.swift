@@ -146,6 +146,7 @@ print("Current cursor line: " .. editor.getCurrentLine())
                             .font(.system(size: 11, weight: .semibold))
                         }
                         .buttonStyle(ProminentButtonStyle())
+                        .disabled(isRunning)
                         .compatCommandReturnShortcut()
 
                         Spacer()

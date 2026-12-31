@@ -256,7 +256,7 @@ extension ScintillaEditorCoordinator {
         do {
             var matched: RegexMatchResult?
             if options.backwards {
-                let stepBack = selStart == selEnd ? max(0, selStart - 1) : selStart
+                let stepBack = selStart == selEnd ? Self.retreatUTF8ByteOffset(in: fullText, from: selStart) : selStart
                 matched = try PCRE2RegexEngine.findPrevious(
                     pattern: query,
                     in: fullText,
@@ -274,7 +274,7 @@ extension ScintillaEditorCoordinator {
                     )
                 }
             } else {
-                let stepForward = selStart == selEnd ? min(fullText.utf8.count, selEnd + 1) : selEnd
+                let stepForward = selStart == selEnd ? Self.advanceUTF8ByteOffset(in: fullText, from: selEnd) : selEnd
                 matched = try PCRE2RegexEngine.findFirst(
                     pattern: query,
                     in: fullText,
@@ -486,12 +486,11 @@ extension ScintillaEditorCoordinator {
             return
         }
 
-        let count = countMatches(
+        let count = countLiteralMatches(
             in: fullText,
             query: query,
             matchCase: matchCase,
-            wholeWord: wholeWord,
-            isRegex: false
+            wholeWord: wholeWord
         )
 
         // Highlight counted matches visually for the user
@@ -500,22 +499,13 @@ extension ScintillaEditorCoordinator {
         notifySearchStatus("Count: \(count) occurrence(s) found")
     }
 
-    private func countMatches(
+    private func countLiteralMatches(
         in text: String,
         query: String,
         matchCase: Bool,
-        wholeWord: Bool,
-        isRegex: Bool
+        wholeWord: Bool
     ) -> Int {
         guard !text.isEmpty, !query.isEmpty else { return 0 }
-        if isRegex {
-            return (try? PCRE2RegexEngine.findAll(
-                pattern: query,
-                in: text,
-                matchCase: matchCase,
-                wholeWord: wholeWord
-            ).count) ?? 0
-        }
         let escaped = NSRegularExpression.escapedPattern(for: query)
         let pattern = wholeWord ? "\\b\(escaped)\\b" : escaped
 
@@ -653,7 +643,8 @@ extension ScintillaEditorCoordinator {
         for lineIdx in 0..<min(totalLines, linesArray.count) {
             let markerMask = view.message(UInt32(2046), wParam: UInt(lineIdx)) // SCI_MARKERGET
             if (markerMask & (1 << 20)) != 0 {
-                copiedLines.append(linesArray[lineIdx])
+                let rawLine = linesArray[lineIdx]
+                copiedLines.append(rawLine.hasSuffix("\r") ? String(rawLine.dropLast()) : rawLine)
             }
         }
 
@@ -661,7 +652,7 @@ extension ScintillaEditorCoordinator {
             let query = parent.documentManager?.searchQuery ?? ""
             if !query.isEmpty {
                 for line in linesArray where line.localizedCaseInsensitiveContains(query) {
-                    copiedLines.append(line)
+                    copiedLines.append(line.hasSuffix("\r") ? String(line.dropLast()) : line)
                 }
             }
         }
@@ -718,5 +709,29 @@ extension ScintillaEditorCoordinator {
             object: nil,
             userInfo: ["status": msg]
         )
+    }
+
+    /// Advances a byte offset to the start of the next UTF-8 scalar so PCRE2 never hits `BADUTFOFFSET`.
+    static func advanceUTF8ByteOffset(in text: String, from offset: Int) -> Int {
+        let bytes = Array(text.utf8)
+        let clamped = max(0, min(offset, bytes.count))
+        guard clamped < bytes.count else { return bytes.count }
+        var next = clamped + 1
+        while next < bytes.count && (bytes[next] & 0xC0) == 0x80 {
+            next += 1
+        }
+        return next
+    }
+
+    /// Retreats a byte offset to the start of the previous UTF-8 scalar.
+    static func retreatUTF8ByteOffset(in text: String, from offset: Int) -> Int {
+        let bytes = Array(text.utf8)
+        let clamped = max(0, min(offset, bytes.count))
+        guard clamped > 0 else { return 0 }
+        var prev = clamped - 1
+        while prev > 0 && (bytes[prev] & 0xC0) == 0x80 {
+            prev -= 1
+        }
+        return prev
     }
 }

@@ -182,6 +182,12 @@ private struct StatusBarRightDocumentInfo: View {
                     },
                     .action(title: "ISO-8859-1", checked: document.encoding == .isoLatin1) {
                         documentManager.setEncoding(.isoLatin1)
+                    },
+                    .action(title: "Windows-1252", checked: document.encoding == .windowsCP1252) {
+                        documentManager.setEncoding(.windowsCP1252)
+                    },
+                    .action(title: "Shift_JIS", checked: document.encoding == .shiftJIS) {
+                        documentManager.setEncoding(.shiftJIS)
                     }
                 ]
             }) {

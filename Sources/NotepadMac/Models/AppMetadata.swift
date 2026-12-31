@@ -24,8 +24,8 @@ import Foundation
 
 public enum AppMetadata {
     public static let appName = "NotepadMac"
-    public static let version = "1.3.0"
-    public static let buildNumber = "2026.12"
+    public static let version = "1.4.0"
+    public static let buildNumber = "2027.01"
     public static let license = "GPLv3"
     public static let scintillaVersion = "5.7.0"
     public static let lexillaVersion = "5.6.0"

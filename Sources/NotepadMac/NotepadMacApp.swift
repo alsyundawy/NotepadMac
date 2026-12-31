@@ -192,9 +192,16 @@ private enum CatalinaAppRunner {
         fileMenu.addItem(item(loc("new_document"), .notepadNewDocument, "n"))
         fileMenu.addItem(item(loc("open_file"), .notepadOpenDocument, "o"))
         fileMenu.addItem(NSMenuItem.separator())
+        fileMenu.addItem(item(loc("close_tab"), .notepadCloseTab, "w"))
+        fileMenu.addItem(item(loc("close_all_tabs"), .notepadCloseAllTabs, "w", [.command, .option]))
+        fileMenu.addItem(item(loc("rename_tab") + "...", .notepadRenameTab, "R"))
+        fileMenu.addItem(NSMenuItem.separator())
         fileMenu.addItem(item(loc("save"), .notepadSaveDocument, "s"))
         fileMenu.addItem(item(loc("save_as"), .notepadSaveAsDocument, "S"))
-        fileMenu.addItem(item(loc("close_tab"), .notepadCloseTab, "w"))
+        fileMenu.addItem(item(loc("save_all"), .notepadSaveAllDocuments, "s", [.command, .option]))
+        fileMenu.addItem(NSMenuItem.separator())
+        fileMenu.addItem(item(loc("page_setup"), .notepadPageSetup, "P"))
+        fileMenu.addItem(item(loc("print"), .notepadPrint, "p"))
         fileItem.submenu = fileMenu
 
         // Edit & Search Menu
@@ -210,14 +217,48 @@ private enum CatalinaAppRunner {
         editMenu.addItem(item(loc("duplicate_line"), .notepadDuplicateLine, "d"))
         editMenu.addItem(item(loc("delete_line"), .notepadDeleteLine, "k", [.command, .shift]))
         editMenu.addItem(item(loc("select_all"), .notepadSelectAll, "a"))
+        editMenu.addItem(item(loc("date_time"), .notepadInsertDateTime, "\u{F708}", []))
         editMenu.addItem(NSMenuItem.separator())
         editMenu.addItem(item(loc("check_spelling_while_typing"), .notepadToggleSpellCheck, ";", [.command, .option]))
         editMenu.addItem(NSMenuItem.separator())
         editMenu.addItem(item(loc("find_dots"), .notepadShowFindDialog, "f"))
-        editMenu.addItem(item(loc("find_next"), .notepadFindNext, "g"))
+        editMenu.addItem(item(loc("replace_dots"), .notepadShowReplaceDialog, "f", [.command, .option]))
+        editMenu.addItem(item(loc("mark") + "...", .notepadShowMarkDialog, "M"))
         editMenu.addItem(item(loc("find_bar"), .notepadToggleFind, "F"))
+        editMenu.addItem(NSMenuItem.separator())
+        editMenu.addItem(item(loc("find_next"), .notepadFindNext, "g"))
+        editMenu.addItem(item(loc("find_prev"), .notepadFindPrevious, "G"))
+        editMenu.addItem(item(loc("use_selection_for_find"), .notepadUseSelectionForFind, "e"))
         editMenu.addItem(item(loc("go_to_line"), .notepadPromptGoToLine, "l"))
         editItem.submenu = editMenu
+
+        // Format Menu
+        let formatItem = NSMenuItem()
+        mainMenu.addItem(formatItem)
+        let formatMenu = NSMenu(title: loc("format"))
+        formatMenu.addItem(item(loc("uppercase"), .notepadMakeUpperCase, "U"))
+        formatMenu.addItem(item(loc("lowercase"), .notepadMakeLowerCase, "u", [.command, .option]))
+        formatMenu.addItem(item(loc("capitalize"), .notepadCapitalize, ""))
+        formatMenu.addItem(item(loc("invert_case"), .notepadInvertCase, ""))
+        formatMenu.addItem(NSMenuItem.separator())
+        formatMenu.addItem(item(loc("word_wrap"), .notepadToggleWordWrap, "z", [.option]))
+        formatItem.submenu = formatMenu
+
+        // View Menu
+        let viewItem = NSMenuItem()
+        mainMenu.addItem(viewItem)
+        let viewMenu = NSMenu(title: loc("view"))
+        viewMenu.addItem(item(loc("line_numbers"), .notepadToggleLineNumbers, ""))
+        viewMenu.addItem(item(loc("code_folding"), .notepadToggleFolding, ""))
+        viewMenu.addItem(item(loc("white_space"), .notepadToggleWhiteSpace, ""))
+        viewMenu.addItem(item(loc("indent_guides"), .notepadToggleIndentGuides, ""))
+        viewMenu.addItem(item(loc("markdown_preview"), .notepadToggleMarkdownPreview, "m", [.command, .option]))
+        viewMenu.addItem(item(loc("symbol_outline"), .notepadToggleSymbolOutline, "o", [.command, .option]))
+        viewMenu.addItem(NSMenuItem.separator())
+        viewMenu.addItem(item(loc("zoom_in"), .notepadZoomIn, "+"))
+        viewMenu.addItem(item(loc("zoom_out"), .notepadZoomOut, "-"))
+        viewMenu.addItem(item(loc("reset_zoom"), .notepadResetZoom, "0"))
+        viewItem.submenu = viewMenu
 
         // Tools & Lua Menu
         let toolsItem = NSMenuItem()
@@ -225,15 +266,17 @@ private enum CatalinaAppRunner {
         let toolsMenu = NSMenu(title: loc("tools"))
         toolsMenu.addItem(item(loc("tools_hub"), .notepadShowTools, "t", [.control, .command]))
         toolsMenu.addItem(item(loc("lua_console"), .notepadToggleLuaConsole, "l", [.command, .option]))
-        toolsMenu.addItem(item(loc("markdown_preview"), .notepadToggleMarkdownPreview, "m", [.command, .option]))
-        toolsMenu.addItem(item(loc("symbol_outline"), .notepadToggleSymbolOutline, "o", [.command, .option]))
         toolsMenu.addItem(item(loc("compare_documents") + "...", .notepadShowDocumentCompare, ""))
-        toolsMenu.addItem(NSMenuItem.separator())
-        toolsMenu.addItem(item(loc("word_wrap"), .notepadToggleWordWrap, ""))
-        toolsMenu.addItem(item(loc("zoom_in"), .notepadZoomIn, "+"))
-        toolsMenu.addItem(item(loc("zoom_out"), .notepadZoomOut, "-"))
-        toolsMenu.addItem(item(loc("reset_zoom"), .notepadResetZoom, "0"))
         toolsItem.submenu = toolsMenu
+
+        // Help Menu
+        let helpItem = NSMenuItem()
+        mainMenu.addItem(helpItem)
+        let helpMenu = NSMenu(title: "Help")
+        helpMenu.addItem(item(loc("about"), .notepadShowAbout, ""))
+        helpMenu.addItem(item(loc("check_updates"), .notepadShowCheckUpdate, ""))
+        helpMenu.addItem(item(loc("keyboard_shortcuts"), .notepadShowPreferences, ""))
+        helpItem.submenu = helpMenu
 
         return mainMenu
     }

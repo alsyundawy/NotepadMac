@@ -332,6 +332,46 @@ public final class ScintillaEditorCoordinator: NSObject, ScintillaNotificationPr
             _ = view.message(UInt32(2170), wParam: 0, lParam: Int(bitPattern: cStr))
         }
     }
+
+    // MARK: - Live Lua Bridge Helpers
+
+    func selectedText() -> String {
+        guard let view = scintillaView else { return "" }
+        let start = max(0, view.message(UInt32(SCI_GETSELECTIONSTART)))
+        let end = max(0, view.message(UInt32(SCI_GETSELECTIONEND)))
+        guard end > start, let fullText = view.string() else { return "" }
+        let utf8 = fullText.utf8
+        guard let startIdx = utf8.index(utf8.startIndex, offsetBy: start, limitedBy: utf8.endIndex),
+              let endIdx = utf8.index(utf8.startIndex, offsetBy: end, limitedBy: utf8.endIndex) else {
+            return ""
+        }
+        return String(utf8[startIdx..<endIdx]) ?? ""
+    }
+
+    @discardableResult
+    func replaceSelection(with text: String) -> String {
+        guard let view = scintillaView else { return parent.text }
+        text.withCString { cStr in
+            _ = view.message(UInt32(2170), wParam: 0, lParam: Int(bitPattern: cStr)) // SCI_REPLACESEL
+        }
+        let updated = view.string() ?? ""
+        parent.text = updated
+        parent.isModified = (view.message(UInt32(SCI_GETMODIFY)) != 0)
+        return updated
+    }
+
+    func setFullText(_ text: String) {
+        guard let view = scintillaView else { return }
+        view.setString(text)
+        view.message(UInt32(4003), wParam: 0, lParam: -1) // SCI_COLOURISE
+        parent.text = text
+        parent.isModified = true
+    }
+
+    func refreshGitGutter(immediate: Bool = true) {
+        lastFileURL = parent.fileURL
+        scheduleGitGutterRefresh(immediate: immediate)
+    }
 }
 
 // MARK: - Scintilla Event Handling

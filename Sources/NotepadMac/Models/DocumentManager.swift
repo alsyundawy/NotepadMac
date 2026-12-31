@@ -89,6 +89,7 @@ public final class DocumentManager: ObservableObject, EditorActionDelegate {
     @Published public var searchStatus: String = ""
 
     public let luaEngine = LuaEngine()
+    weak var activeEditorCoordinator: ScintillaEditorCoordinator?
 
     public static var isHeadlessTesting: Bool {
         ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
@@ -275,6 +276,11 @@ public final class DocumentManager: ObservableObject, EditorActionDelegate {
 
     @discardableResult
     public func saveDocument(_ doc: EditorDocument, to url: URL) -> Bool {
+        if doc.isReadOnly,
+           let existingURL = doc.fileURL,
+           existingURL.resolvingSymlinksInPath().standardizedFileURL == url.resolvingSymlinksInPath().standardizedFileURL {
+            return false
+        }
         do {
             guard let data = doc.content.data(using: doc.encoding) else {
                 throw NSError(domain: "NotepadMac", code: 1, userInfo: [NSLocalizedDescriptionKey: "Encoding error"])
@@ -288,6 +294,9 @@ public final class DocumentManager: ObservableObject, EditorActionDelegate {
                 content: doc.content
             )
             recoveryManager.removeSnapshot(for: doc.id)
+            if activeDocument?.id == doc.id {
+                activeEditorCoordinator?.refreshGitGutter(immediate: true)
+            }
             return true
         } catch {
             print("Failed to save document to \(url): \(error.localizedDescription)")
@@ -496,27 +505,52 @@ public final class DocumentManager: ObservableObject, EditorActionDelegate {
 
     // MARK: - EditorActionDelegate (Lua Bridge)
 
+    private func runOnMain(_ action: @escaping () -> Void) {
+        if Thread.isMainThread {
+            action()
+        } else {
+            DispatchQueue.main.async(execute: action)
+        }
+    }
+
     public func editorGetText() -> String {
-        return activeDocument?.content ?? ""
+        if Thread.isMainThread {
+            return activeDocument?.content ?? ""
+        }
+        return DispatchQueue.main.sync {
+            activeDocument?.content ?? ""
+        }
     }
 
     public func editorSetText(_ text: String) {
-        DispatchQueue.main.async { [weak self] in
-            guard let doc = self?.activeDocument else { return }
+        runOnMain { [weak self] in
+            guard let self, let doc = self.activeDocument else { return }
+            if let coordinator = self.activeEditorCoordinator, coordinator.scintillaView != nil {
+                coordinator.setFullText(text)
+            }
             doc.content = text
             doc.isModified = true
         }
     }
 
     public func editorGetSelection() -> String {
-        // Selection text proxy
-        return ""
+        if Thread.isMainThread {
+            return activeEditorCoordinator?.selectedText() ?? ""
+        }
+        return DispatchQueue.main.sync {
+            activeEditorCoordinator?.selectedText() ?? ""
+        }
     }
 
     public func editorReplaceSelection(_ text: String) {
-        DispatchQueue.main.async { [weak self] in
-            guard let doc = self?.activeDocument else { return }
-            doc.content += text
+        runOnMain { [weak self] in
+            guard let self, let doc = self.activeDocument else { return }
+            if let coordinator = self.activeEditorCoordinator, coordinator.scintillaView != nil {
+                let updated = coordinator.replaceSelection(with: text)
+                doc.content = updated
+            } else {
+                doc.content += text
+            }
             doc.isModified = true
         }
     }
@@ -530,21 +564,28 @@ public final class DocumentManager: ObservableObject, EditorActionDelegate {
     }
 
     public func editorInsertText(at position: Int, text: String) {
-        DispatchQueue.main.async { [weak self] in
-            guard let doc = self?.activeDocument else { return }
+        runOnMain { [weak self] in
+            guard let self, let doc = self.activeDocument else { return }
             var current = doc.content
             let safePos = max(0, min(position, current.count))
             let idx = current.index(current.startIndex, offsetBy: safePos)
             current.insert(contentsOf: text, at: idx)
+            if let coordinator = self.activeEditorCoordinator, coordinator.scintillaView != nil {
+                coordinator.setFullText(current)
+            }
             doc.content = current
             doc.isModified = true
         }
     }
 
     public func editorClear() {
-        DispatchQueue.main.async { [weak self] in
-            self?.activeDocument?.content = ""
-            self?.activeDocument?.isModified = true
+        runOnMain { [weak self] in
+            guard let self, let doc = self.activeDocument else { return }
+            if let coordinator = self.activeEditorCoordinator, coordinator.scintillaView != nil {
+                coordinator.setFullText("")
+            }
+            doc.content = ""
+            doc.isModified = true
         }
     }
 
@@ -608,6 +649,7 @@ public final class DocumentManager: ObservableObject, EditorActionDelegate {
                 fileURL: fileURL,
                 content: snapshot.content,
                 isModified: true,
+                encoding: Self.encodingFromSnapshotName(snapshot.encodingName),
                 lineEnding: detectedLineEnding,
                 language: detectedLanguage,
                 cursorLine: snapshot.cursorLine
@@ -781,6 +823,30 @@ public final class DocumentManager: ObservableObject, EditorActionDelegate {
 
             isRenameTabPresented = false
             return true
+        }
+    }
+
+    private static func encodingFromSnapshotName(_ name: String) -> String.Encoding {
+        switch name.uppercased() {
+        case "UTF-8": return .utf8
+        case "UTF-16": return .utf16
+        case "UTF-16LE": return .utf16LittleEndian
+        case "UTF-16BE": return .utf16BigEndian
+        case "UTF-32LE": return .utf32LittleEndian
+        case "UTF-32BE": return .utf32BigEndian
+        case "ASCII": return .ascii
+        case "ISO-8859-1": return .isoLatin1
+        case "ISO-8859-2": return .isoLatin2
+        case "MAC ROMAN": return .macOSRoman
+        case "SHIFT_JIS": return .shiftJIS
+        case "EUC-JP": return .japaneseEUC
+        case "ISO-2022-JP": return .iso2022JP
+        case "WINDOWS-1250": return .windowsCP1250
+        case "WINDOWS-1251": return .windowsCP1251
+        case "WINDOWS-1252": return .windowsCP1252
+        case "WINDOWS-1253": return .windowsCP1253
+        case "WINDOWS-1254": return .windowsCP1254
+        default: return .utf8
         }
     }
 }

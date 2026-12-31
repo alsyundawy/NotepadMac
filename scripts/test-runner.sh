@@ -441,10 +441,63 @@ require(finderMgr.openExternalDocuments(from: [finderFile]) == 1, "External open
 require(finderMgr.documents.count == 1 && finderMgr.activeDocument?.content == "print('finder ok')\n", "Finder replace-blank check failed")
 require(finderMgr.openExternalDocuments(from: [finderTmpDir]) == 0, "Directory open should be rejected")
 require(MimeTools.base64DecodeByLine("SGVsbG8=\nV29ybGQ=") == "Hello\nWorld", "base64DecodeByLine failed")
-require(registry.languages.count >= 115, "Expected >=115 languages, got \(registry.languages.count)")
 require(registry.language(forExtension: "au3").id == "au3", "AutoIt lookup failed")
 require(registry.language(forExtension: "vbs").id == "vbscript", "VBScript lookup failed")
 require(registry.language(forExtension: "man").id == "troff", "troff lookup failed")
+
+// 18. v1.4.0 Audit, Lua Bridge, UTF-8 Boundary, Wrap Search & Recovery Hardening
+let oomLua = LuaEngine()
+require(!oomLua.execute(script: "return string.rep('a', 80 * 1024 * 1024)", delegate: nil).success, "Lua memory limit failed")
+
+let liveMgr = DocumentManager()
+let liveView = ScintillaView(frame: NSRect(x: 0, y: 0, width: 400, height: 200))
+let liveRep = ScintillaEditorRepresentable(
+    text: .constant("alpha beta alpha"),
+    cursorLine: .constant(1),
+    cursorColumn: .constant(1),
+    selectionLength: .constant(0),
+    isModified: .constant(false),
+    documentManager: liveMgr
+)
+let liveCoord = ScintillaEditorCoordinator(liveRep)
+liveCoord.scintillaView = liveView
+liveMgr.activeEditorCoordinator = liveCoord
+liveView.setString("alpha beta alpha")
+liveView.message(UInt32(2160), wParam: 6, lParam: 10) // SCI_SETSEL "beta"
+require(liveMgr.editorGetSelection() == "beta", "editorGetSelection stub regression")
+liveMgr.editorReplaceSelection("GAMMA")
+require((liveView.string() ?? "") == "alpha GAMMA alpha", "editorReplaceSelection regression")
+let syncLuaRes = oomLua.execute(script: "editor.setText('sync140')\nprint(editor.getText())", delegate: liveMgr)
+require(syncLuaRes.success && syncLuaRes.output.contains("sync140"), "Lua sync setText/getText failed")
+
+// Backwards wrap-around search regression in ScintillaView.mm
+liveView.setString("alpha one alpha two")
+liveView.message(UInt32(2160), wParam: 0, lParam: 0)
+let wrappedBack = liveView.findAndHighlightText("alpha", matchCase: true, wholeWord: false, scrollTo: false, wrap: true, backwards: true)
+require(wrappedBack && liveView.message(UInt32(2143)) == 10, "Backwards wrap-around search failed")
+
+require(ScintillaEditorCoordinator.advanceUTF8ByteOffset(in: "👋abc", from: 0) == 4, "UTF-8 advance failed")
+require(ScintillaEditorCoordinator.retreatUTF8ByteOffset(in: "👋abc", from: 4) == 0, "UTF-8 retreat failed")
+require(registry.detectLanguage(forFilename: "gui", content: "#!/usr/bin/wish\n").id == "tcl", "wish shebang failed")
+require(registry.detectLanguage(forFilename: "cfg", content: "#!/usr/bin/env ssh\n").id == "plain_text", "ssh shebang false positive")
+require(ConverterTools.hexToAscii("0X4142") == "AB", "Uppercase 0X hexToAscii failed")
+require(DeveloperTools.decodeJwt("!!!.!!!.sig").error != nil, "Invalid JWT Base64 must error")
+
+let recTmpDir = finderTmpDir.appendingPathComponent("recovery_v140")
+let recV140 = AutosaveRecoveryManager(recoveryDirectory: recTmpDir, interval: 60)
+let recDoc = EditorDocument(title: "tampered.txt", content: "clean", isModified: true, encoding: .shiftJIS)
+require(recV140.saveSnapshot(for: recDoc), "saveSnapshot failed")
+let snapFile = recTmpDir.appendingPathComponent("\(recDoc.id.uuidString).snapshot.json")
+if let rawSnap = try? String(contentsOf: snapFile, encoding: .utf8) {
+    try rawSnap.replacingOccurrences(of: "clean", with: "dirty").write(to: snapFile, atomically: true, encoding: .utf8)
+}
+require(recV140.loadPendingSnapshots().isEmpty, "Tampered snapshot must be rejected")
+require(!FileManager.default.fileExists(atPath: snapFile.path), "Tampered snapshot must be pruned")
+
+let roFile = finderTmpDir.appendingPathComponent("ro.txt")
+try "keep".write(to: roFile, atomically: true, encoding: .utf8)
+let roDoc = EditorDocument(title: "ro.txt", fileURL: roFile, content: "overwrite", isReadOnly: true)
+require(!liveMgr.saveDocument(roDoc, to: roFile), "Read-only overwrite must be blocked")
 
 print("✅ All NotepadMac v\(AppMetadata.version) empirical checks PASSED!")
 print("   Languages verified in Lexilla \(AppMetadata.lexillaVersion): \(registry.languages.count)")

@@ -54,14 +54,15 @@ public final class LuaEngine {
 
     deinit {
         if let state = luaStatePtr {
-            lua_close(state)
+            lua_close_sandbox_state(state)
         }
     }
 
     private static let maxInstructionsPerExecution: Int32 = 2_000_000
+    private static let maxMemoryBytes: Int = 64 * 1024 * 1024
 
     private func initLuaState() {
-        luaStatePtr = luaL_newstate()
+        luaStatePtr = lua_new_sandbox_state(Self.maxMemoryBytes)
         guard let state = luaStatePtr else { return }
         lua_open_sandbox_libs(state)
         hardenSandboxGlobals(state)
@@ -108,7 +109,7 @@ public final class LuaEngine {
 
     public func reset() {
         if let state = luaStatePtr {
-            lua_close(state)
+            lua_close_sandbox_state(state)
         }
         outputBuffer.removeAll()
         initLuaState()

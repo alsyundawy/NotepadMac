@@ -185,42 +185,9 @@ public final class LexerRegistry {
             .trimmingCharacters(in: .whitespaces) ?? ""
 
         if firstLine.hasPrefix("#!") {
-            let lower = firstLine.lowercased()
-            if lower.contains("bash") || lower.contains("zsh") || lower.contains("sh") || lower.contains("fish") {
-                return language(forId: "bash")
-            }
-            if lower.contains("python") {
-                return language(forId: "python")
-            }
-            if lower.contains("ts-node") || lower.contains("tsx") {
-                return language(forId: "typescript")
-            }
-            if lower.contains("node") || lower.contains("deno") || lower.contains("bun") || lower.contains("javascript") {
-                return language(forId: "javascript")
-            }
-            if lower.contains("perl") {
-                return language(forId: "perl")
-            }
-            if lower.contains("ruby") {
-                return language(forId: "ruby")
-            }
-            if lower.contains("lua") {
-                return language(forId: "lua")
-            }
-            if lower.contains("php") {
-                return language(forId: "php")
-            }
-            if lower.contains("pwsh") || lower.contains("powershell") {
-                return language(forId: "powershell")
-            }
-            if lower.contains("julia") {
-                return language(forId: "julia")
-            }
-            if lower.contains("raku") || lower.contains("perl6") {
-                return language(forId: "raku")
-            }
-            if lower.contains("rscript") {
-                return language(forId: "r")
+            if let interp = Self.extractShebangInterpreter(firstLine),
+               let langID = Self.languageID(forInterpreter: interp) {
+                return language(forId: langID)
             }
         }
 
@@ -236,6 +203,57 @@ public final class LexerRegistry {
         }
 
         return nil
+    }
+
+    private static func extractShebangInterpreter(_ firstLine: String) -> String? {
+        let raw = firstLine.dropFirst(2).trimmingCharacters(in: .whitespaces)
+        let parts = raw.split(whereSeparator: { $0 == " " || $0 == "\t" }).map(String.init)
+        guard let first = parts.first else { return nil }
+        let execName = (first as NSString).lastPathComponent.lowercased()
+        if execName == "env" {
+            for token in parts.dropFirst() {
+                if token.hasPrefix("-") || token.contains("=") { continue }
+                return (token as NSString).lastPathComponent.lowercased()
+            }
+            return nil
+        }
+        return execName
+    }
+
+    private static func languageID(forInterpreter interp: String) -> String? {
+        switch interp {
+        case "sh", "bash", "zsh", "dash", "ash", "ksh", "mksh", "fish", "csh", "tcsh":
+            return "bash"
+        case "tclsh", "wish":
+            return "tcl"
+        case "ts-node", "tsx":
+            return "typescript"
+        case "node", "nodejs", "deno", "bun", "javascript":
+            return "javascript"
+        case "perl":
+            return "perl"
+        case "ruby":
+            return "ruby"
+        case "lua":
+            return "lua"
+        case "php":
+            return "php"
+        case "pwsh", "powershell":
+            return "powershell"
+        case "julia":
+            return "julia"
+        case "raku", "perl6":
+            return "raku"
+        case "rscript":
+            return "r"
+        default:
+            if interp.hasPrefix("python") { return "python" }
+            if interp.hasPrefix("lua5") || interp.hasPrefix("luau") { return "lua" }
+            if interp.hasPrefix("php") { return "php" }
+            if interp.hasPrefix("perl5") { return "perl" }
+            if interp.hasPrefix("tclsh") || interp.hasPrefix("wish") { return "tcl" }
+            return nil
+        }
     }
 
     public func language(forId id: String) -> LanguageDefinition {

@@ -165,6 +165,9 @@ public enum DeveloperTools {
             .replacingOccurrences(of: "_", with: "/")
         let headerStr = MimeTools.base64Decode(normalizedHeader)
         let payloadStr = MimeTools.base64Decode(normalizedPayload)
+        if headerStr.hasPrefix("Error:") || payloadStr.hasPrefix("Error:") {
+            return (nil, "Invalid JWT: Header or payload is not valid Base64URL UTF-8")
+        }
         let signature = parts[2]
 
         let formattedHeader = formatJson(headerStr).result
@@ -175,10 +178,10 @@ public enum DeveloperTools {
 
         if let data = payloadStr.data(using: .utf8),
            let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
-            if let exp = json["exp"] as? TimeInterval {
+            if let exp = (json["exp"] as? NSNumber)?.doubleValue {
                 expDate = Date(timeIntervalSince1970: exp)
             }
-            if let iat = json["iat"] as? TimeInterval {
+            if let iat = (json["iat"] as? NSNumber)?.doubleValue {
                 iatDate = Date(timeIntervalSince1970: iat)
             }
         }

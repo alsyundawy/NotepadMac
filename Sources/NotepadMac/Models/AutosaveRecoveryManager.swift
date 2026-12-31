@@ -111,6 +111,8 @@ public final class AutosaveRecoveryManager: ObservableObject {
             } catch {
                 print("Failed to create recovery directory at \(recoveryDirectory.path): \(error)")
             }
+        } else {
+            try? fileManager.setAttributes([.posixPermissions: 0o700], ofItemAtPath: recoveryDirectory.path)
         }
     }
 
@@ -167,7 +169,7 @@ public final class AutosaveRecoveryManager: ObservableObject {
             cursorLine: doc.cursorLine,
             timestamp: Date(),
             checksum: checksum,
-            encodingName: doc.encoding == .utf8 ? "utf-8" : "other",
+            encodingName: doc.encodingName,
             lineEndingRaw: doc.lineEnding.separator,
             languageIdentifier: doc.language.id
         )
@@ -240,7 +242,8 @@ public final class AutosaveRecoveryManager: ObservableObject {
                 if calculatedChecksum == snapshot.checksum {
                     results.append(snapshot)
                 } else {
-                    print("Corrupted recovery snapshot rejected (checksum mismatch): \(file.lastPathComponent)")
+                    print("Corrupted recovery snapshot rejected and pruned (checksum mismatch): \(file.lastPathComponent)")
+                    try? fileManager.removeItem(at: file)
                 }
             } catch {
                 print("Failed to decode snapshot \(file.lastPathComponent): \(error)")

@@ -78,6 +78,7 @@ public enum CryptoTools {
                 }
             }
         }
+        defer { derivedKey.resetBytes(in: 0..<derivedKey.count) }
 
         guard result == kCCSuccess else { return nil }
         return SymmetricKey(data: derivedKey)

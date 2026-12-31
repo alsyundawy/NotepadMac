@@ -652,9 +652,13 @@ final class NotepadMacTests: XCTestCase {
             try? jsonStr.data(using: .utf8)?.write(to: snapshotFile)
         }
 
-        // When loading, corrupted snapshot with mismatched SHA-256 must be rejected
+        // When loading, corrupted snapshot with mismatched SHA-256 must be rejected and pruned
         let pending = recoveryManager.loadPendingSnapshots()
         XCTAssertEqual(pending.count, 0, "Corrupted snapshot must be rejected due to SHA-256 mismatch")
+        XCTAssertFalse(
+            FileManager.default.fileExists(atPath: snapshotFile.path),
+            "Corrupted snapshot file must be pruned from disk"
+        )
     }
 
     func testAutosaveSnapshotRemovalOnSave() {
@@ -761,10 +765,10 @@ final class NotepadMacTests: XCTestCase {
         XCTAssertEqual(testColor.toHex(), "#FF5F57")
     }
 
-    // MARK: - v1.1.0 Scintilla 5.7.0, Lexilla 5.6.0 & Tab Reorder Tests
+    // MARK: - v1.4.0 Scintilla 5.7.0, Lexilla 5.6.0 & Audit Hardening Tests
 
-    func testAppMetadataV130() {
-        XCTAssertEqual(AppMetadata.version, "1.3.0")
+    func testAppMetadataV140() {
+        XCTAssertEqual(AppMetadata.version, "1.4.0")
         XCTAssertEqual(AppMetadata.minimumMacOS, "macOS 10.15")
         XCTAssertEqual(AppMetadata.scintillaVersion, "5.7.0")
         XCTAssertEqual(AppMetadata.lexillaVersion, "5.6.0")
@@ -1383,6 +1387,58 @@ final class NotepadMacTests: XCTestCase {
         let missingFile = tempDir.appendingPathComponent("missing.txt")
         XCTAssertEqual(guardMgr.openExternalDocuments(from: [tempDir, missingFile]), 0)
         XCTAssertEqual(guardMgr.documents.count, 1)
+    }
+
+    func testV140AuditFixesAndSandboxHardening() throws {
+        // 1. Lua 5.5.1 memory cap blocks excessive allocation cleanly
+        let lua = LuaEngine()
+        let oomRes = lua.execute(script: "return string.rep('a', 80 * 1024 * 1024)", delegate: nil)
+        XCTAssertFalse(oomRes.success, "Lua sandbox must reject >64MB allocation")
+
+        // 2. Synchronous Lua editor.setText / editor.getText inside single script
+        let mgr = DocumentManager()
+        let syncRes = lua.execute(
+            script: "editor.setText('synced_v140')\nprint(editor.getText())",
+            delegate: mgr
+        )
+        XCTAssertTrue(syncRes.success)
+        XCTAssertTrue(syncRes.output.contains("synced_v140"))
+
+        // 3. UTF-8 byte boundary stepping avoids mid-codepoint PCRE2 BADUTFOFFSET
+        let emojiText = "👋abc"
+        XCTAssertEqual(ScintillaEditorCoordinator.advanceUTF8ByteOffset(in: emojiText, from: 0), 4)
+        XCTAssertEqual(ScintillaEditorCoordinator.retreatUTF8ByteOffset(in: emojiText, from: 4), 0)
+
+        // 4. Shebang interpreter parsing avoids wish/ssh -> bash false positives
+        let registry = LexerRegistry.shared
+        XCTAssertEqual(registry.detectLanguage(forFilename: "gui", content: "#!/usr/bin/wish\n").id, "tcl")
+        XCTAssertEqual(registry.detectLanguage(forFilename: "cfg", content: "#!/usr/bin/env ssh\n").id, "plain_text")
+        XCTAssertEqual(registry.detectLanguage(forFilename: "run", content: "#!/usr/bin/env bash\n").id, "bash")
+
+        // 5. Converter uppercase 0X prefix & JWT invalid Base64 error reporting
+        XCTAssertEqual(ConverterTools.hexToAscii("0X4142"), "AB")
+        XCTAssertNotNil(DeveloperTools.decodeJwt("!!!.!!!.sig").error)
+
+        // 6. Read-only document cannot overwrite its source path
+        let tempDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("notepadmac_ro_\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: tempDir) }
+        let roFile = tempDir.appendingPathComponent("readonly.txt")
+        try "original".write(to: roFile, atomically: true, encoding: .utf8)
+        let roDoc = EditorDocument(title: "readonly.txt", fileURL: roFile, content: "mutated", isReadOnly: true)
+        XCTAssertFalse(mgr.saveDocument(roDoc, to: roFile))
+        XCTAssertEqual(try String(contentsOf: roFile, encoding: .utf8), "original")
+
+        // 7. Recovery snapshot preserves encoding name (Shift_JIS)
+        let recDir = tempDir.appendingPathComponent("rec")
+        let recMgr = AutosaveRecoveryManager(recoveryDirectory: recDir, interval: 60)
+        let sjisDoc = EditorDocument(title: "jp.txt", content: "日本語", isModified: true, encoding: .shiftJIS)
+        XCTAssertTrue(recMgr.saveSnapshot(for: sjisDoc))
+        let snaps = recMgr.loadPendingSnapshots()
+        XCTAssertEqual(snaps.first?.encodingName, "Shift_JIS")
+        mgr.recoverSnapshots(snaps)
+        XCTAssertEqual(mgr.activeDocument?.encoding, .shiftJIS)
     }
 }
 #endif

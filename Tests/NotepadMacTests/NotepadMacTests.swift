@@ -1439,6 +1439,21 @@ final class NotepadMacTests: XCTestCase {
         XCTAssertEqual(snaps.first?.encodingName, "Shift_JIS")
         mgr.recoverSnapshots(snaps)
         XCTAssertEqual(mgr.activeDocument?.encoding, .shiftJIS)
+
+        // 8. Follow-up audit hardening: read-only Lua guard, QP combining marks, strict GitHub release URL check
+        let roGuardMgr = DocumentManager()
+        roGuardMgr.activeDocument?.content = "locked"
+        roGuardMgr.activeDocument?.isReadOnly = true
+        roGuardMgr.editorSetText("hacked")
+        roGuardMgr.editorReplaceSelection("!")
+        roGuardMgr.editorInsertText(at: 0, text: "X")
+        roGuardMgr.editorClear()
+        XCTAssertEqual(roGuardMgr.activeDocument?.content, "locked")
+        XCTAssertEqual(MimeTools.quotedPrintableDecode("e\u{0301}=21"), "e\u{0301}!")
+        XCTAssertTrue(CheckUpdateDialogView.isAllowedReleaseURL("https://github.com/alsyundawy/NotepadMac/releases/tag/v1.4.0"))
+        XCTAssertFalse(CheckUpdateDialogView.isAllowedReleaseURL("https://github.com/alsyundawy/NotepadMac.evil.com/releases"))
+        XCTAssertFalse(CheckUpdateDialogView.isAllowedReleaseURL("https://github.com/alsyundawy/NotepadMac/../other/releases"))
+        XCTAssertFalse(CheckUpdateDialogView.isAllowedReleaseURL("http://github.com/alsyundawy/NotepadMac/releases"))
     }
 }
 #endif

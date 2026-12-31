@@ -26,6 +26,7 @@ import AppKit
 public struct CheckUpdateDialogView: View {
     @ObservedObject var documentManager: DocumentManager
     @State private var isChecking: Bool = true
+    @State private var checkFailed: Bool = false
     @State private var statusMessage: String = loc("checking_for_updates")
     @State private var latestVersion: String?
     @State private var releaseUrl: String = "https://github.com/alsyundawy/NotepadMac/releases"
@@ -102,6 +103,9 @@ public struct CheckUpdateDialogView: View {
                 if isChecking {
                     CompatProgressView()
                         .scaleEffect(0.9)
+                } else if checkFailed {
+                    CompatSymbol("exclamationmark.triangle", size: 26)
+                        .foregroundColor(.orange)
                 } else {
                     CompatSymbol("checkmark.circle", size: 26)
                         .foregroundColor(.green)
@@ -151,6 +155,7 @@ public struct CheckUpdateDialogView: View {
 
     private func checkForUpdates() {
         isChecking = true
+        checkFailed = false
         statusMessage = loc("checking_for_updates")
         latestVersion = nil
 
@@ -170,14 +175,15 @@ public struct CheckUpdateDialogView: View {
                       let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
                     self.finishChecking(
                         status: String(format: loc("update_check_failed"), AppMetadata.version),
-                        version: "v\(AppMetadata.version)"
+                        version: "v\(AppMetadata.version)",
+                        failed: true
                     )
                     return
                 }
 
                 let tag = json["tag_name"] as? String ?? "v\(AppMetadata.version)"
                 if let htmlUrl = json["html_url"] as? String,
-                   htmlUrl.hasPrefix("https://github.com/alsyundawy/NotepadMac") {
+                   Self.isAllowedReleaseURL(htmlUrl) {
                     self.releaseUrl = htmlUrl
                 }
 
@@ -191,6 +197,18 @@ public struct CheckUpdateDialogView: View {
                 }
             }
         }.resume()
+    }
+
+    public static func isAllowedReleaseURL(_ rawURL: String) -> Bool {
+        guard let url = URL(string: rawURL),
+              url.scheme?.lowercased() == "https",
+              url.host?.lowercased() == "github.com",
+              url.user == nil,
+              url.password == nil else {
+            return false
+        }
+        let path = url.standardized.path
+        return path == "/alsyundawy/NotepadMac" || path.hasPrefix("/alsyundawy/NotepadMac/")
     }
 
     private static func isRemoteVersion(_ remote: String, newerThan current: String) -> Bool {
@@ -211,8 +229,9 @@ public struct CheckUpdateDialogView: View {
         return false
     }
 
-    private func finishChecking(status: String, version: String) {
+    private func finishChecking(status: String, version: String, failed: Bool = false) {
         self.isChecking = false
+        self.checkFailed = failed
         self.statusMessage = status
         self.latestVersion = version
     }

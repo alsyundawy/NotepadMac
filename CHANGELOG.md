@@ -25,15 +25,16 @@ NotepadMac v1.4.0 completes a repository-wide recursive audit across all Swift s
   - Fixed upstream backwards wrap-around bug in `ScintillaView.mm` (`SCI_SEARCHNEXT` -> `SCI_SEARCHPREV`) so Find Previous wraps cleanly from top to end of document.
   - Added `advanceUTF8ByteOffset` / `retreatUTF8ByteOffset` so forward/backward PCRE2 regex stepping never lands mid-codepoint (`PCRE2_ERROR_BADUTFOFFSET`) on emoji or multi-byte UTF-8 text.
   - Removed the unreachable `isRegex` branch in `countLiteralMatches` and stripped trailing `\r` on CRLF lines in `handleCopyMarkedText`.
-- **Recovery, Security, Thread Safety & Tooling Fixes (`AutosaveRecoveryManager.swift`, `DocumentManager.swift`, `SpellCheckService.swift`, `LexerRegistry.swift`, `ConverterTools.swift`, `DeveloperTools.swift`)**:
+- **Recovery, Security, Thread Safety & Tooling Fixes (`AutosaveRecoveryManager.swift`, `DocumentManager.swift`, `CheckUpdateDialogView.swift`, `SpellCheckService.swift`, `LexerRegistry.swift`, `ConverterTools.swift`, `DeveloperTools.swift`, `MimeTools.swift`)**:
   - Actually pruned tampered `.snapshot.json` files on SHA-256 mismatch, re-enforced POSIX `0700` on existing recovery directories, preserved exact encoding names across snapshots, and restored them on recovery.
-  - Blocked `saveDocument(_:to:)` from overwriting `isReadOnly` documents at their original path and triggered `refreshGitGutter(immediate: true)` after save.
+  - Blocked `saveDocument(_:to:)` from overwriting `isReadOnly` documents at their original path, blocked Lua `editorSetText` / `editorReplaceSelection` / `editorInsertText` / `editorClear` mutations on `isReadOnly` documents, and triggered `refreshGitGutter(immediate: true)` after save.
+  - Hardened `CheckUpdateDialogView.isAllowedReleaseURL(_:)` with strict `URL` validation (`https`, exact `github.com` host, no userinfo, `standardized.path` under `/alsyundawy/NotepadMac`) and added an orange warning icon state on update check failure.
   - Marshaled `NSSpellChecker.shared.closeSpellDocument(withTag:)` onto the main thread when invoked off-main.
   - Replaced substring shebang matching (`lower.contains("sh")`) with exact interpreter basename parsing so `#!/usr/bin/wish` maps to Tcl and `#!/usr/bin/env ssh` no longer false-matches Bash.
-  - Fixed uppercase `0X` prefix handling in `ConverterTools.hexToAscii`, explicit invalid Base64URL errors and `NSNumber` timestamp parsing in `DeveloperTools.decodeJwt`.
+  - Fixed uppercase `0X` prefix handling in `ConverterTools.hexToAscii`, explicit invalid Base64URL errors and `NSNumber` timestamp parsing in `DeveloperTools.decodeJwt`, and multi-scalar combining-character preservation in `MimeTools.quotedPrintableDecode`.
 - **Dead-Parameter / UI State Cleanup, Encoding & Catalina Parity (`ToolsDialogView.swift`, `LuaConsoleSheet.swift`, `NotepadMacApp.swift`, `NotepadMenuCommands.swift`, `NotepadStatusBar.swift`, `SymbolOutlineService.swift`)**:
-  - Rendered the `placeholder` hint inside `ToolsDialogView.inputEditorBox`, exposed a compact `Padding (=)` toggle wired to `isBase64Padding`, and wired `.disabled(isRunning)` on `LuaConsoleSheet`'s Run Script button.
-  - Brought `CatalinaAppRunner.buildMainMenu()` into full parity across File, Edit/Search, Format, View, Tools, and Help menus on macOS 10.15 Catalina.
+  - Rendered the `placeholder` hint inside `ToolsDialogView.inputEditorBox`, exposed a compact `Padding (=)` toggle wired to `isBase64Padding`, exposed compact `Indent: 2 / 4` and `UUID: A-Z / { } / -` controls in Developer Tools, and wired `.disabled(isRunning)` on `LuaConsoleSheet`'s Run Script button.
+  - Brought `CatalinaAppRunner.buildMainMenu()` into full parity across File, Edit/Search, Format, View, Tools, and localized Help (`loc("notepad_help")`) menus on macOS 10.15 Catalina.
   - Added `Windows-1252` and `Shift_JIS` options to both `Format -> File Encoding` and the Status Bar encoding selector.
   - Documented clearly in `SymbolOutlineService.swift` that C/C++/Obj-C outline extraction uses the bundled MIT `tree-sitter-c` grammar.
 - **Scripts, Tests & CI Reliability (`scripts/generate_sbom.sh`, `scripts/test-runner.sh`, `Tests/NotepadMacTests/NotepadMacTests.swift`, `.github/workflows/*.yml`)**:

@@ -524,7 +524,7 @@ public final class DocumentManager: ObservableObject, EditorActionDelegate {
 
     public func editorSetText(_ text: String) {
         runOnMain { [weak self] in
-            guard let self, let doc = self.activeDocument else { return }
+            guard let self, let doc = self.activeDocument, !doc.isReadOnly else { return }
             if let coordinator = self.activeEditorCoordinator, coordinator.scintillaView != nil {
                 coordinator.setFullText(text)
             }
@@ -544,7 +544,7 @@ public final class DocumentManager: ObservableObject, EditorActionDelegate {
 
     public func editorReplaceSelection(_ text: String) {
         runOnMain { [weak self] in
-            guard let self, let doc = self.activeDocument else { return }
+            guard let self, let doc = self.activeDocument, !doc.isReadOnly else { return }
             if let coordinator = self.activeEditorCoordinator, coordinator.scintillaView != nil {
                 let updated = coordinator.replaceSelection(with: text)
                 doc.content = updated
@@ -565,7 +565,7 @@ public final class DocumentManager: ObservableObject, EditorActionDelegate {
 
     public func editorInsertText(at position: Int, text: String) {
         runOnMain { [weak self] in
-            guard let self, let doc = self.activeDocument else { return }
+            guard let self, let doc = self.activeDocument, !doc.isReadOnly else { return }
             var current = doc.content
             let safePos = max(0, min(position, current.count))
             let idx = current.index(current.startIndex, offsetBy: safePos)
@@ -580,7 +580,7 @@ public final class DocumentManager: ObservableObject, EditorActionDelegate {
 
     public func editorClear() {
         runOnMain { [weak self] in
-            guard let self, let doc = self.activeDocument else { return }
+            guard let self, let doc = self.activeDocument, !doc.isReadOnly else { return }
             if let coordinator = self.activeEditorCoordinator, coordinator.scintillaView != nil {
                 coordinator.setFullText("")
             }

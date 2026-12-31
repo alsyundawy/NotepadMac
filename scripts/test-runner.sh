@@ -499,6 +499,18 @@ try "keep".write(to: roFile, atomically: true, encoding: .utf8)
 let roDoc = EditorDocument(title: "ro.txt", fileURL: roFile, content: "overwrite", isReadOnly: true)
 require(!liveMgr.saveDocument(roDoc, to: roFile), "Read-only overwrite must be blocked")
 
+// Follow-up audit hardening checks
+let roLuaMgr = DocumentManager()
+roLuaMgr.activeDocument?.content = "locked"
+roLuaMgr.activeDocument?.isReadOnly = true
+roLuaMgr.editorSetText("mutated")
+roLuaMgr.editorClear()
+require(roLuaMgr.activeDocument?.content == "locked", "Read-only Lua mutation must be blocked")
+require(MimeTools.quotedPrintableDecode("e\u{0301}=21") == "e\u{0301}!", "QP combining scalar lost")
+require(CheckUpdateDialogView.isAllowedReleaseURL("https://github.com/alsyundawy/NotepadMac/releases/tag/v1.4.0"), "Valid release URL rejected")
+require(!CheckUpdateDialogView.isAllowedReleaseURL("https://github.com/alsyundawy/NotepadMac.evil.com/releases"), "Spoofed release URL prefix allowed")
+require(!CheckUpdateDialogView.isAllowedReleaseURL("https://github.com/alsyundawy/NotepadMac/../other/releases"), "Release URL path traversal allowed")
+
 print("✅ All NotepadMac v\(AppMetadata.version) empirical checks PASSED!")
 print("   Languages verified in Lexilla \(AppMetadata.lexillaVersion): \(registry.languages.count)")
 print("   Scintilla Cocoa \(AppMetadata.scintillaVersion) + CLua \(AppMetadata.luaVersion) verified OK")

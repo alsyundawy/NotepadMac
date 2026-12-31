@@ -154,13 +154,11 @@ public enum MimeTools {
                 }
             }
 
-            let scalar = clean[i].unicodeScalars.first?.value ?? 0
-            if scalar <= 255 {
+            let scalars = clean[i].unicodeScalars
+            if scalars.count == 1, let scalar = scalars.first?.value, scalar <= 255 {
                 outputBytes.append(UInt8(scalar))
             } else {
-                if let utf8Data = String(clean[i]).data(using: .utf8) {
-                    outputBytes.append(contentsOf: utf8Data)
-                }
+                outputBytes.append(contentsOf: String(clean[i]).utf8)
             }
             i = clean.index(after: i)
         }

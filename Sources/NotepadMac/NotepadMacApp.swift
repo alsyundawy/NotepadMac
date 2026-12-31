@@ -272,7 +272,7 @@ private enum CatalinaAppRunner {
         // Help Menu
         let helpItem = NSMenuItem()
         mainMenu.addItem(helpItem)
-        let helpMenu = NSMenu(title: "Help")
+        let helpMenu = NSMenu(title: loc("notepad_help"))
         helpMenu.addItem(item(loc("about"), .notepadShowAbout, ""))
         helpMenu.addItem(item(loc("check_updates"), .notepadShowCheckUpdate, ""))
         helpMenu.addItem(item(loc("keyboard_shortcuts"), .notepadShowPreferences, ""))

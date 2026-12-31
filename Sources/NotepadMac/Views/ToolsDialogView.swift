@@ -593,6 +593,39 @@ public struct ToolsDialogView: View {
                 Spacer()
             }
 
+            HStack(spacing: 12) {
+                HStack(spacing: 4) {
+                    Text("Indent:")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                    Picker("", selection: $jsonIndentSpaces) {
+                        Text("2").tag(2)
+                        Text("4").tag(4)
+                    }
+                    .pickerStyle(SegmentedPickerStyle())
+                    .frame(width: 72)
+                }
+
+                Divider().frame(height: 14)
+
+                HStack(spacing: 8) {
+                    Text("UUID:")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                    Toggle("A-Z", isOn: $uuidUppercase)
+                        .toggleStyle(CheckboxToggleStyle())
+                        .font(.caption)
+                    Toggle("{ }", isOn: $uuidBraces)
+                        .toggleStyle(CheckboxToggleStyle())
+                        .font(.caption)
+                    Toggle("-", isOn: $uuidHyphens)
+                        .toggleStyle(CheckboxToggleStyle())
+                        .font(.caption)
+                }
+
+                Spacer()
+            }
+
             outputDisplayBox(title: loc("processed_output"))
         }
     }
